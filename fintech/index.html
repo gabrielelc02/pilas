@@ -42,13 +42,25 @@
 --splash-bg:var(--primary);--cele-bg:var(--primary);--cele-ink:var(--on-primary);
 --c-in:var(--primary);--c-out:#7C8BA1;--prog:var(--btn-bg);
 }
-/* 0 · Señal (recomendada): marino de banco + amarillo de alerta; lo cobrado en verde */
-html[data-p="pl"]{--bg:#F6F8FB;--surface:#FFFFFF;--ink:#0F1E36;--muted:#4B5875;--line:rgba(15,30,54,.10);--line-strong:rgba(15,30,54,.24);
---primary:#122B52;--on-primary:#FFFFFF;--accent:#FFD23F;--on-accent:#122B52;--soft:#EDF1F7;--cta-ring:inset 0 0 0 1.5px rgba(18,43,82,.30);
+/* 0 · Señal — colores oficiales "Noche y señal": noche #0F1B3D, marfil #F5F3EE, señal #FFD23F */
+html[data-p^="p"]{--bg:#F5F3EE;--surface:#FFFFFF;--ink:#0F1B3D;--muted:#515A73;--line:rgba(15,27,61,.10);--line-strong:rgba(15,27,61,.24);
+--primary:#0F1B3D;--on-primary:#F5F3EE;--accent:#FFD23F;--on-accent:#0F1B3D;--soft:#EBE8DF;--cta-ring:inset 0 0 0 1.5px rgba(15,27,61,.30);
 --bar-fill:#22C55E;--prog:#15803D}
-html[data-p="pl"] .tip.alert{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
-html[data-p="pl"] .tip.alert .t{color:var(--muted);opacity:1}
-html[data-p="pl"] .tip.alert .ico{background:var(--bad-bg);color:var(--bad-ink)}
+html[data-p^="p"] .tip.alert{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+html[data-p^="p"] .tip.alert .t{color:var(--muted);opacity:1}
+html[data-p^="p"] .tip.alert .ico{background:var(--bad-bg);color:var(--bad-ink)}
+/* Menos amarillo: los botones van en noche y la etiqueta de ejemplo en marfil */
+html[data-p="pa"],html[data-p="pb"],html[data-p="pc"]{--cta-bg:var(--primary);--cta-ink:var(--on-primary);--cta-ring:none;--demo-bg:transparent;--demo-ink:var(--on-primary)}
+html[data-p="pa"] .demo,html[data-p="pb"] .demo,html[data-p="pc"] .demo{box-shadow:inset 0 0 0 1.5px rgba(245,243,238,.5)}
+html[data-p="pa"] nav.tabs button[aria-current="page"]>svg,html[data-p="pb"] nav.tabs button[aria-current="page"]>svg,html[data-p="pc"] nav.tabs button[aria-current="page"]>svg{color:var(--on-primary)}
+/* el + de la barra de abajo siempre es amarillo */
+html[data-p="pa"] nav.tabs .c,html[data-p="pb"] nav.tabs .c,html[data-p="pc"] nav.tabs .c{background:var(--accent);color:var(--on-accent)}
+/* Plata y De noche: amarillo en las acciones de cobro que están sobre noche */
+html[data-p="pa"] .hero .go,html[data-p="pa"] .paybar .btn,html[data-p="pb"] .hero .go,html[data-p="pb"] .paybar .btn{background:var(--accent);color:var(--on-accent)}
+/* Plata: también en las acciones que meten plata sobre fondo claro */
+html[data-p="pa"] .btns3 .pri,html[data-p="pa"] .rbtns .ok,html[data-p="pa"] .btn[data-act="guardar-pago"],html[data-p="pa"] .btn[data-act="rep-ok"],html[data-p="pa"] .btn[data-act="rep-enviar"],html[data-p="pa"] .btn:not(.sec)[data-act="rep-tab"]{background:var(--accent);color:var(--on-accent);box-shadow:inset 0 0 0 1.5px rgba(15,27,61,.30)}
+/* Solo el ojo: sobre noche, los botones van en marfil */
+html[data-p="pc"] .hero .go,html[data-p="pc"] .paybar .btn{background:var(--on-primary);color:var(--primary)}
 /* 1 · Grand Slam */
 html[data-p="gs"]{--bg:#F8FAFC;--surface:#FFFFFF;--ink:#1E293B;--muted:#475569;--line:rgba(30,41,59,.10);--line-strong:rgba(30,41,59,.24);
 --primary:#0F3D2E;--on-primary:#F8FAFC;--accent:#D9F93B;--on-accent:#0F3D2E;--soft:#E6EFEA;--cta-ring:inset 0 0 0 1.5px rgba(15,61,46,.28)}
@@ -1263,12 +1275,28 @@ function rechazarReporte(id){
 
 // ---------- Paletas (regla 60-30-10) ----------
 const PAL={
-pl:{nombre:'Señal',armonia:'La que te recomiendo: marino de banco + amarillo de alerta',meta:'#122B52',
- roles:[['Fondo · 60 %','Blanco frío','#F6F8FB','Fondo claro: se lee mejor bajo el sol de la cancha.'],['Primario · 30 %','Marino banca','#122B52','Encabezado, barra de abajo y tarjeta de lo que falta por cobrar.'],['Acento · 10 %','Amarillo señal','#FFD23F','Solo acciones (Cobrar, Registrar, Guardar) y el ojo del logo.'],['Texto','Tinta marina','#0F1E36','Números y nombres con el máximo contraste.']],
- porque:'Se ve como una app de banco (confianza al primer vistazo) y el amarillo dice «¡pilas!» justo donde hay que tocar.',
- pares:[['Texto sobre fondo','#0F1E36','#F6F8FB'],['Botón: marino sobre amarillo','#122B52','#FFD23F'],['Amarillo sobre marino (barra de abajo)','#FFD23F','#122B52'],['Verde de lo cobrado sobre marino','#22C55E','#122B52',true]],
- extra:['El amarillo no lo usa ningún estado: si es amarillo, se toca.','Lo cobrado se pinta en verde y avanza: da ganas de completar la barra.','El rojo queda en el número y el ojo de quien debe, nunca en tarjetas enteras: así el dueño no le huye a la pantalla.','Sin rojo ni celeste de marca: en Venezuela los dos tienen carga política.'],
- ojo:'El amarillo casi no se separa del blanco (1,4:1): en fondos claros el botón se reconoce por su texto marino y un borde fino. Hay que probarlo al sol.'},
+pl:{nombre:'Señal · actual',armonia:'Como estaba: amarillo en todos los botones principales',meta:'#0F1B3D',
+ roles:[['Fondo · 60 %','Marfil','#F5F3EE','Fondo claro: se lee mejor bajo el sol de la cancha.'],['Marca · 30 %','Noche','#0F1B3D','Encabezado, barra de abajo, tarjeta de lo que falta por cobrar y textos.'],['Acento','Señal','#FFD23F','Todos los botones principales, la etiqueta de ejemplo, la pestaña activa y el ojo.'],['Estados','Verde, ámbar y rojo','#15803D','Solo para decir quién está al día, quién pagó menos y quién debe.']],
+ porque:'Es la referencia: la identidad está, pero el amarillo aparece en casi todas las pantallas.',
+ pares:[['Texto noche sobre marfil','#0F1B3D','#F5F3EE'],['Botón: noche sobre señal','#0F1B3D','#FFD23F'],['Señal sobre el blanco de las hojas','#FFD23F','#FFFFFF',true]],
+ ojo:'El amarillo sobre fondos claros apenas se separa (1,4:1): el botón se reconoce solo por su texto.'},
+pa:{nombre:'Plata',armonia:'Amarillo solo donde entra plata',meta:'#0F1B3D',
+ roles:[['Fondo · 60 %','Marfil','#F5F3EE','Fondo claro: se lee mejor bajo el sol de la cancha.'],['Marca · 30 %','Noche','#0F1B3D','Encabezado, barra de abajo, tarjeta de lo que falta por cobrar y textos.'],['Acento','Señal','#FFD23F','Cobrar ahora, el +, Guardar pago, Registrar pago, Aprobar y Enviar comprobante. Nada más.'],['Estados','Verde, ámbar y rojo','#15803D','Solo para decir quién está al día, quién pagó menos y quién debe.']],
+ porque:'El amarillo deja de ser «botón principal» y pasa a significar algo: aquí cobras. Crear alumnos, guardar ajustes o gastos va en noche.',
+ pares:[['Botón: noche sobre señal','#0F1B3D','#FFD23F'],['Botón: marfil sobre noche','#F5F3EE','#0F1B3D'],['Señal sobre el blanco de las hojas','#FFD23F','#FFFFFF',true]],
+ extra:['Si es amarillo, entra plata: el dueño aprende la regla sin que nadie se la explique.','Un gasto no lleva amarillo: sale plata, no entra.'],
+ ojo:'Sigue habiendo amarillo sobre hojas claras (Aprobar, Registrar pago), con el mismo 1,4:1 de antes.'},
+pb:{nombre:'De noche',armonia:'El amarillo solo se enciende sobre noche',meta:'#0F1B3D',
+ roles:[['Fondo · 60 %','Marfil','#F5F3EE','Fondo claro: se lee mejor bajo el sol de la cancha.'],['Marca · 30 %','Noche','#0F1B3D','Encabezado, barra de abajo, tarjeta de lo que falta por cobrar y textos.'],['Acento','Señal','#FFD23F','Solo sobre noche: Cobrar ahora, Guardar pago y el +. Y el ojo del logo.'],['Estados','Verde, ámbar y rojo','#15803D','Solo para decir quién está al día, quién pagó menos y quién debe.']],
+ porque:'Como una señal de noche: el amarillo vive en el encabezado, la tarjeta de lo que falta por cobrar y la barra de abajo. En las hojas claras, los botones van en noche.',
+ pares:[['Señal sobre noche','#FFD23F','#0F1B3D'],['Botón: marfil sobre noche','#F5F3EE','#0F1B3D'],['Texto noche sobre marfil','#0F1B3D','#F5F3EE']],
+ extra:['Resuelve el punto débil de antes: ya no hay amarillo sobre fondo claro.','Cada pantalla conserva un solo punto amarillo grande: la acción de cobrar.'],
+ ojo:'En las hojas, el botón principal (noche) y el secundario (borde) se distinguen por relleno: hay que verificar que no se confundan.'},
+pc:{nombre:'Solo el ojo',armonia:'El amarillo queda en el ojo del logo y en el +',meta:'#0F1B3D',
+ roles:[['Fondo · 60 %','Marfil','#F5F3EE','Fondo claro: se lee mejor bajo el sol de la cancha.'],['Marca · 30 %','Noche','#0F1B3D','Encabezado, barra de abajo, tarjeta de lo que falta por cobrar y textos.'],['Acento','Señal','#FFD23F','Solo el ojo del logo y el botón + de la barra de abajo.'],['Estados','Verde, ámbar y rojo','#15803D','Solo para decir quién está al día, quién pagó menos y quién debe.']],
+ porque:'La versión más sobria, casi de banco: la marca vive en el ojo y el resto es noche y marfil.',
+ pares:[['Botón: noche sobre marfil','#0F1B3D','#F5F3EE'],['Botón: marfil sobre noche','#F5F3EE','#0F1B3D'],['Señal sobre noche (el +)','#FFD23F','#0F1B3D']],
+ ojo:'Sin un color de acción, «Cobrar ahora» pesa casi lo mismo que cualquier otro botón: la app avisa menos.'},
 gs:{nombre:'Grand Slam',armonia:'Armonía complementaria dividida',meta:'#0F3D2E',
  roles:[['Fondo · 60 %','Blanco hielo','#F8FAFC','Fondos de pantalla y tarjetas.'],['Primario · 30 %','Verde cancha profundo','#0F3D2E','Encabezado, barra de abajo y tarjeta principal.'],['Acento · 10 %','Amarillo pelota','#D9F93B','Registrar pago y botones de acción. El ojo del logo.'],['Texto','Carbón oscuro','#1E293B','Números, nombres y fechas.']],
  porque:'El verde oscuro da estabilidad de banco y tradición de tenis; el lima lleva el ojo directo al botón de pago.',
@@ -1303,7 +1331,7 @@ function ponerPal(p,avisar){
 function infoPal(){
   const P=PAL[palActual()];
   const r=P.roles;
-  const barra=`<div class="pr" aria-hidden="true"><i style="width:60%;background:${r[0][2]};color:${r[3][2]==='#EBF3FA'?'#112A46':r[3][2]}">60</i><i style="width:30%;background:${r[1][2]};color:#fff">30</i><i style="width:10%;background:${r[2][2]};color:${contraste(r[2][2],'#FFFFFF')>=4.5?'#fff':'#0F172A'}">10</i></div>`;
+  const barra=`<div class="pr" aria-hidden="true"><i style="width:60%;background:${r[0][2]};color:${contraste(r[0][2],'#0F172A')>=4.5?'#0F172A':'#fff'}">60</i><i style="width:30%;background:${r[1][2]};color:#fff">30</i><i style="width:10%;background:${r[2][2]};color:${contraste(r[2][2],'#FFFFFF')>=4.5?'#fff':'#0F172A'}">10</i></div>`;
   const filas=r.map(x=>`<div class="swrow"><span class="c" style="background:${x[2]}"></span><div class="tx"><div class="n">${esc(x[1])} <span class="muted num">${x[2]}</span></div><div class="s">${esc(x[0])} · ${esc(x[3])}</div></div></div>`).join('');
   const sem=[['ok','Al día','#15803D','#DCFCE7'],['par','Pagó menos','#B45309','#FEF3C7'],['debe','Debe','#B91C1C','#FEE2E2']];
   const semH=sem.map(s=>`<div class="swrow"><span class="ic" style="width:auto">${icon(s[0],40)}</span><div class="tx"><div class="n"><span class="pill ${s[0]}">${s[1]}</span></div><div class="s num">${s[2]} sobre ${s[3]}</div></div></div>`).join('');
