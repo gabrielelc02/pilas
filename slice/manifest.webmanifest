@@ -1,0 +1,33 @@
+{
+  "id": "/pilas/slice/",
+  "name": "Pilas · Slice",
+  "short_name": "Pilas Slice",
+  "description": "Pilas con los datos de Slice, traídos del Excel de la app madre.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F1B3D",
+  "theme_color": "#0F1B3D",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

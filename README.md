@@ -8,3 +8,4 @@
 - Cada marca se instala en el teléfono como app (PWA) y funciona sin internet.
 - Usa datos de ejemplo y guarda todo solo en el teléfono de quien la prueba.
 - Versión definitiva para enseñar: `app/` (Señal «De noche»: noche, marfil y amarillo solo sobre noche). Link: https://gabrielelc02.github.io/pilas/app/
+- `slice/` (Pilas · Slice): la misma app sin datos de ejemplo, que trae los datos de Slice desde el Excel del Sheet de la app madre (`slice/importar.js`). El Excel se lee dentro del teléfono y no se sube a ningún lado; **nunca subas datos reales a este repositorio, que es público**. Guarda sus datos aparte (`pilas-slice`) y no los borra al cambiar de año. Es una copia de `app/index.html` con cambios marcados «Pilas · Slice»: si cambias `app/`, repite el cambio aquí.
