@@ -701,6 +701,7 @@ function pintarInicio(){
   const pct=c.esp?Math.min(100,Math.round(c.cob/c.esp*100)):0;
   let h=`<h1>${saludo()}${AJ().usuario?', '+esc(AJ().usuario):''}</h1><p class="sub">${cap(fechaLarga(HOY))}</p>`;
   if(WEB&&!instalada())h+=`<button class="tip" data-act="instalar"><span class="ico">${ic('out')}</span><span><b>Instala Pilas en tu teléfono</b><span class="t">Queda en tu pantalla de inicio con su ícono, como una app.</span></span></button>`;
+  if(pideResp())h+=`<button class="tip" data-act="respaldo"><span class="ico">${ic('out')}</span><span><b>Haz un respaldo de tus datos</b><span class="t">${diasResp()<0?'Nunca has hecho uno.':'El último fue hace '+diasResp()+' días.'} Viven solo en este teléfono.</span></span></button>`;
   const pend=pendientes().length;
   if(pend)h+=`<button class="tip" data-act="ir-bandeja"><span class="ico" style="background:var(--warn-bg);color:var(--warn-ink)">${ic('inbox')}</span><span><b>${pend} pago${pend>1?'s':''} por confirmar</b><span class="t">${pend>1?'Las familias enviaron':'Una familia envió'} su comprobante. Revísalo y apruébalo.</span></span></button>`;
   h+=avisosImport();
@@ -1114,6 +1115,7 @@ ${f==='propia'?`<label class="sr" for="ajTasa">Tasa propia</label><input class="
 <div class="muted" style="margin:10px 0 8px">Aplica a estos métodos:</div><div class="chips">${METODOS.map(x=>`<button class="chip${metsDesc.indexOf(x)>=0?' on':''}" data-act="ajmet" data-v="${esc(x)}" aria-pressed="${metsDesc.indexOf(x)>=0}">${esc(x)}</button>`).join('')}</div>
 <button class="btn" data-act="guardar-ajustes">Guardar ajustes</button>
 <label class="f" style="margin-top:26px">Reporte semanal por correo</label><div class="card flat"><div class="muted" style="margin-bottom:10px">Cada lunes a las 8:00 le llega a los dueños un correo con quién debe el mes anterior y el mes en curso.</div><button class="btn sec sm" data-act="reporte">${ic('mail','s')}Ver ejemplo del reporte</button></div>
+<label class="f" style="margin-top:20px">Respaldo</label><div class="card flat"><div class="muted" style="margin-bottom:10px">Tus datos viven solo en este teléfono. Si borras la app o pierdes el teléfono, se pierden. Descarga un respaldo cada semana y guárdalo fuera del teléfono. ${textoResp()}</div><button class="btn sec sm" data-act="respaldo">${ic('out','s')}Descargar respaldo</button> <button class="btn sec sm" data-act="restaurar" style="margin-top:8px">Restaurar un respaldo</button></div>
 ${OPINION_WA||WEB?`<label class="f" style="margin-top:20px">Sobre este prototipo</label><div class="card flat">${OPINION_WA?`<a class="btn wa" style="margin-top:0" href="${esc(opinionHref())}" target="_blank" rel="noopener">${ic('wa','s')}Danos tu opinión</a>`:''}${WEB?`${instalada()?'':`<button class="btn sec" data-act="instalar">${ic('out','s')}Cómo instalarla</button>`}`:''}</div>`:''}
 <label class="f" style="margin-top:20px">Datos de Slice</label><div class="card flat"><div class="muted" style="margin-bottom:10px">${S.importado?`Traídos del Excel el ${esc(fechaImp())}: ${S.importado.alumnos} alumnos y ${S.importado.movs} movimientos de ${S.importado.anio}. Se guardan solo en este teléfono; el Sheet sigue siendo el oficial.`:'Todavía no has traído el Excel de Slice. Pilas lo lee en este teléfono y no lo sube a ningún lado.'}</div>
 <button class="btn sec sm" data-act="importar">${ic('doc','s')}${S.importado?'Actualizar desde el Excel':'Elegir el Excel'}</button><button class="btn sec sm" data-act="como-excel" style="margin-top:8px">Cómo sacar el Excel del Sheet</button>${D.alumnos.length?'<button class="btn warn sm" data-act="vaciar" style="margin-top:8px">Borrar los datos de este teléfono</button>':''}</div>`,keep);
@@ -1360,20 +1362,23 @@ ${P.extra?`<label class="f">Por qué esta paleta</label><div class="card" style=
 
 // ---------- Instalación y opinión (versión web) ----------
 let promptInstalar=null;
+const esMovil=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const esIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function instalada(){try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}catch(e){return false;}}
 function opinionHref(){return waHref(OPINION_WA,'Hola 👋 Probé Pilas ('+MARCA+'). Mi opinión: ');}
 function instalar(){
-  const ios=`<div class="card"><b>En iPhone (Safari)</b><div class="muted" style="margin-top:6px;line-height:1.55">1. Toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).<br>2. Toca <b>Agregar a inicio</b> o <b>Agregar a pantalla de inicio</b>. Si no aparece, desliza la lista hacia abajo.<br>3. Toca <b>Agregar</b>.</div></div>`;
+  const ios=`<div class="card"><b>En iPhone (Safari)</b><div class="muted" style="margin-top:6px;line-height:1.55">1. Toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).<br>2. Toca <b>Agregar a inicio</b> o <b>Agregar a pantalla de inicio</b>. Si no aparece, desliza la lista hacia abajo.<br>3. Toca <b>Agregar</b>.</div><div class="muted" style="margin-top:8px;line-height:1.5"><b>Instálala antes de anotar nada:</b> en iPhone, Safari y la app instalada no comparten lo guardado.</div></div>`;
   const and=`<div class="card"><b>En Android (Chrome)</b><div class="muted" style="margin-top:6px;line-height:1.55">1. Toca el menú <b>⋮</b> arriba a la derecha.<br>2. Toca <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.<br>3. Confirma.</div></div>`;
+  const win=`<div class="card"><b>En la computadora (Windows, con Edge o Chrome)</b><div class="muted" style="margin-top:6px;line-height:1.55">1. Abre este link en <b>Edge</b> o <b>Chrome</b>.<br>2. Toca el ícono de <b>Instalar</b> a la derecha de la barra de direcciones. Si no lo ves, abre el menú <b>⋯</b> o <b>⋮</b> y busca <b>Instalar</b>.<br>3. Confirma. Queda en el menú Inicio y puedes anclarla a la barra de tareas.</div></div>`;
   abrir(`<h2 id="sheetTitle">Instalar Pilas</h2><p class="muted" style="margin:6px 0 14px">Queda en tu pantalla de inicio con su ícono y abre a pantalla completa, como una app.</p>
-${promptInstalar?`<button class="btn" data-act="instalar-ya" style="margin:0 0 14px">${ic('out','s')}Instalar ahora</button>`:''}${esIOS()?ios+and:and+ios}
+${promptInstalar?`<button class="btn" data-act="instalar-ya" style="margin:0 0 14px">${ic('out','s')}Instalar ahora</button>`:''}${esIOS()?ios+and+win:esMovil()?and+ios+win:win+and+ios}
 <p class="muted">Lo que traigas del Excel y lo que anotes se guarda solo en tu teléfono. El Sheet de Slice sigue siendo el oficial.</p>`);
 }
 if(WEB){
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e;});
   window.addEventListener('appinstalled',()=>{promptInstalar=null;try{refrescar();}catch(e){}});
   if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
 }
 
 // ---------- Pilas · Slice: traer los datos desde el Excel de la app madre ----------
@@ -1471,6 +1476,36 @@ function recargarCon(t){try{sessionStorage.setItem('pilas-slice-aviso',t);}catch
 function toastTrasRecarga(){try{const t=sessionStorage.getItem('pilas-slice-aviso');if(t){sessionStorage.removeItem('pilas-slice-aviso');setTimeout(()=>toast(t),1400);}}catch(e){}}
 $('archivoExcel').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f){cerrar();leerExcel(f);}});
 
+// ---------- Respaldo: descargar y restaurar los datos de este teléfono ----------
+const RESP_KEY=KEY+'-ultimo-respaldo';
+const anioValido=a=>typeof a==='number'&&a<=HOYREAL.getFullYear();
+let respPend=null;
+function ultimoResp(){try{return localStorage.getItem(RESP_KEY)||'';}catch(e){return '';}}
+function diasResp(){const u=ultimoResp();return u?Math.floor((Date.now()-new Date(u).getTime())/864e5):-1;}
+function textoResp(){const d=diasResp();return d<0?'Todavía no has descargado ningún respaldo.':'Último respaldo: '+(d<1?'hoy':d===1?'ayer':'hace '+d+' días')+'.';}
+function pideResp(){return !S.demo&&S.alumnos&&S.alumnos.length>0&&(diasResp()<0||diasResp()>=14);}
+async function descargarResp(){
+  const f=new Date(),nom=KEY+'-respaldo-'+f.getFullYear()+'-'+pad(f.getMonth()+1)+'-'+pad(f.getDate())+'.json';
+  const txt=JSON.stringify({app:'Pilas',key:KEY,fecha:f.toISOString(),datos:S});
+  const listo=()=>{try{localStorage.setItem(RESP_KEY,f.toISOString());}catch(e){}cerrar();refrescar();toast('✓ Respaldo listo. Guárdalo fuera del teléfono: Drive, correo o un WhatsApp a ti mismo.');};
+  if(esMovil()){try{const file=new File([txt],nom,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Respaldo de Pilas'});listo();return;}}catch(e){if(e&&e.name==='AbortError')return;}}
+  const url=URL.createObjectURL(new Blob([txt],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);listo();
+}
+const inpResp=document.createElement('input');inpResp.type='file';inpResp.accept='.json,application/json';inpResp.tabIndex=-1;inpResp.setAttribute('aria-hidden','true');inpResp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(inpResp);
+inpResp.addEventListener('change',()=>{const f=inpResp.files&&inpResp.files[0];inpResp.value='';if(!f)return;const r=new FileReader();
+  r.onload=()=>{let o=null;try{o=JSON.parse(r.result);}catch(e){}const d=o&&o.datos;
+    if(!o||o.app!=='Pilas'||!d||d.v!==2||!Array.isArray(d.alumnos)){err('Ese archivo no es un respaldo de Pilas');return;}
+    if(o.key!==KEY){err('Ese respaldo es de otra versión de Pilas');return;}
+    if(!anioValido(d.anio)){err('Ese respaldo es de un año que todavía no empieza');return;}
+    respPend=o;const fe=new Date(o.fecha);
+    abrir(`<h2 id="sheetTitle">¿Restaurar este respaldo?</h2><div class="muted" style="margin:6px 0 4px">Es del ${fe.getDate()}/${pad(fe.getMonth()+1)}/${fe.getFullYear()} y trae ${d.alumnos.length} alumnos, ${(d.ingresos||[]).length} pagos y ${(d.gastos||[]).length} gastos. Reemplaza todo lo que hay en este teléfono, ajustes incluidos.</div><button class="btn warn" data-act="confirm-restaurar">Sí, restaurar</button><button class="btn sec" data-act="ajustes">Volver</button>`);};
+  r.onerror=()=>err('No pude leer el archivo');r.readAsText(f);});
+function confirmarResp(){if(!respPend)return;
+  try{localStorage.setItem(KEY,JSON.stringify(respPend.datos));}catch(e){err('No hubo espacio en el teléfono para guardar el respaldo');return;}
+  try{sessionStorage.setItem('pilas-resp-aviso','✓ Listo: respaldo restaurado');}catch(e){}
+  respPend=null;location.reload();}
+try{const t=sessionStorage.getItem('pilas-resp-aviso');if(t){sessionStorage.removeItem('pilas-resp-aviso');setTimeout(()=>toast(t),1400);}}catch(e){}
+
 // ---------- Eventos ----------
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab]');if(t){ir(t.dataset.tab);return;}
@@ -1538,6 +1573,9 @@ document.addEventListener('click',e=>{
     case 'avmodelo':aviso.t=v;pintarAviso(true,true);break;
     case 'copiar':{const ta=$('waTxt');if(ta)copiar(ta.value);break;}
     case 'instalar':instalar();break;
+    case 'respaldo':descargarResp();break;
+    case 'restaurar':inpResp.click();break;
+    case 'confirm-restaurar':confirmarResp();break;
     case 'pal':ponerPal(el.dataset.v,true);break;
     case 'pal-info':infoPal();break;
     case 'rep-ver':cerrar();abrirRep(n);break;
