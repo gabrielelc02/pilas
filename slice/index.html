@@ -701,6 +701,7 @@ function pintarInicio(){
   const pct=c.esp?Math.min(100,Math.round(c.cob/c.esp*100)):0;
   let h=`<h1>${saludo()}${AJ().usuario?', '+esc(AJ().usuario):''}</h1><p class="sub">${cap(fechaLarga(HOY))}</p>`;
   if(WEB&&!instalada())h+=`<button class="tip" data-act="instalar"><span class="ico">${ic('out')}</span><span><b>Instala Pilas en tu teléfono</b><span class="t">Queda en tu pantalla de inicio con su ícono, como una app.</span></span></button>`;
+  h+=tipSh();
   if(pideResp())h+=`<button class="tip" data-act="respaldo"><span class="ico">${ic('out')}</span><span><b>Haz un respaldo de tus datos</b><span class="t">${diasResp()<0?'Nunca has hecho uno.':'El último fue hace '+diasResp()+' días.'} Viven solo en este teléfono.</span></span></button>`;
   const pend=pendientes().length;
   if(pend)h+=`<button class="tip" data-act="ir-bandeja"><span class="ico" style="background:var(--warn-bg);color:var(--warn-ink)">${ic('inbox')}</span><span><b>${pend} pago${pend>1?'s':''} por confirmar</b><span class="t">${pend>1?'Las familias enviaron':'Una familia envió'} su comprobante. Revísalo y apruébalo.</span></span></button>`;
@@ -1117,8 +1118,9 @@ ${f==='propia'?`<label class="sr" for="ajTasa">Tasa propia</label><input class="
 <label class="f" style="margin-top:26px">Reporte semanal por correo</label><div class="card flat"><div class="muted" style="margin-bottom:10px">Cada lunes a las 8:00 le llega a los dueños un correo con quién debe el mes anterior y el mes en curso.</div><button class="btn sec sm" data-act="reporte">${ic('mail','s')}Ver ejemplo del reporte</button></div>
 <label class="f" style="margin-top:20px">Respaldo</label><div class="card flat"><div class="muted" style="margin-bottom:10px">Tus datos viven solo en este teléfono. Si borras la app o pierdes el teléfono, se pierden. Descarga un respaldo cada semana y guárdalo fuera del teléfono. ${textoResp()}</div><button class="btn sec sm" data-act="respaldo">${ic('out','s')}Descargar respaldo</button> <button class="btn sec sm" data-act="restaurar" style="margin-top:8px">Restaurar un respaldo</button></div>
 ${OPINION_WA||WEB?`<label class="f" style="margin-top:20px">Sobre este prototipo</label><div class="card flat">${OPINION_WA?`<a class="btn wa" style="margin-top:0" href="${esc(opinionHref())}" target="_blank" rel="noopener">${ic('wa','s')}Danos tu opinión</a>`:''}${WEB?`${instalada()?'':`<button class="btn sec" data-act="instalar">${ic('out','s')}Cómo instalarla</button>`}`:''}</div>`:''}
-<label class="f" style="margin-top:20px">Datos de Slice</label><div class="card flat"><div class="muted" style="margin-bottom:10px">${S.importado?`Traídos del Excel el ${esc(fechaImp())}: ${esc(S.importado.alumnos)} alumnos y ${esc(S.importado.movs)} movimientos de ${esc(S.importado.anio)}. Se guardan solo en este teléfono; el Sheet sigue siendo el oficial.`:'Todavía no has traído el Excel de Slice. Pilas lo lee en este teléfono y no lo sube a ningún lado.'}</div>
-<button class="btn sec sm" data-act="importar">${ic('doc','s')}${S.importado?'Actualizar desde el Excel':'Elegir el Excel'}</button><button class="btn sec sm" data-act="como-excel" style="margin-top:8px">Cómo sacar el Excel del Sheet</button>${D.alumnos.length?'<button class="btn warn sm" data-act="vaciar" style="margin-top:8px">Borrar los datos de este teléfono</button>':''}</div>`,keep);
+<label class="f" style="margin-top:20px">Conexión con el Sheet</label><div class="card flat">${conectado()?`<div class="muted" style="margin-bottom:10px">Tú y quien tenga el link ven y anotan lo mismo: lo que anotes aquí se guarda en el Sheet de Slice. <span id="shEstado">${esc(textoEstadoSh())}</span></div><button class="btn sec sm" data-act="sh-sync">Actualizar ahora</button> <button class="btn sec sm" data-act="sh-retraer" style="margin-top:8px">Traer de nuevo el Sheet</button> <button class="btn warn sm" data-act="sh-desconectar" style="margin-top:8px">Desconectar</button>`:`<div class="muted" style="margin-bottom:10px">Conéctala al Sheet de Slice para que tú y Gustavo vean y anoten lo mismo, al instante.</div><button class="btn sm" data-act="sh-abrir">Conectar con el Sheet</button>`}</div>
+${conectado()?'':`<label class="f" style="margin-top:20px">Datos de Slice</label><div class="card flat"><div class="muted" style="margin-bottom:10px">${S.importado?`Traídos del Excel el ${esc(fechaImp())}: ${esc(S.importado.alumnos)} alumnos y ${esc(S.importado.movs)} movimientos de ${esc(S.importado.anio)}. Se guardan solo en este teléfono; el Sheet sigue siendo el oficial.`:'Todavía no has traído el Excel de Slice. Pilas lo lee en este teléfono y no lo sube a ningún lado.'}</div>
+<button class="btn sec sm" data-act="importar">${ic('doc','s')}${S.importado?'Actualizar desde el Excel':'Elegir el Excel'}</button><button class="btn sec sm" data-act="como-excel" style="margin-top:8px">Cómo sacar el Excel del Sheet</button>${D.alumnos.length?'<button class="btn warn sm" data-act="vaciar" style="margin-top:8px">Borrar los datos de este teléfono</button>':''}</div>`}`,keep);
 }
 function guardarAjustesUI(){
   leerAjustes();
@@ -1389,7 +1391,8 @@ const fechaCorta=iso=>{const d=new Date(iso);return d.getDate()+' '+MESC[d.getMo
 function fechaImp(){const i=S.importado;if(!i)return '';const d=new Date(i.fecha);return fechaCorta(i.fecha)+' a las '+hora12(d);}
 function lista(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];}
 function pintarSello(){const el=$('sello');if(!el)return;
-  if(S.importado){el.textContent='Excel · '+fechaCorta(S.importado.fecha);el.setAttribute('aria-label','Datos del Excel del '+fechaCorta(S.importado.fecha)+': abrir ajustes');}
+  if(conectado()){el.textContent=shEst.pend||shEst.error?'Sheet · pendiente':'Sheet · en vivo';el.setAttribute('aria-label','Conectado al Sheet de Slice: abrir ajustes');}
+  else if(S.importado){el.textContent='Excel · '+fechaCorta(S.importado.fecha);el.setAttribute('aria-label','Datos del Excel del '+fechaCorta(S.importado.fecha)+': abrir ajustes');}
   else{el.textContent='Sin datos';el.setAttribute('aria-label','Todavía no hay datos: abrir ajustes');}}
 function tarjetaTraer(){
   return `<div class="card traer"><div class="k">Pilas · Slice</div><h2>Trae a Slice desde su Sheet</h2>
@@ -1482,7 +1485,7 @@ let respPend=null,respArchivo=null;
 function diasResp(){const u=S.ultimoResp,t=u?new Date(u):null;if(!t||isNaN(t))return -1;
   const a=new Date(t.getFullYear(),t.getMonth(),t.getDate()),h=new Date(),b=new Date(h.getFullYear(),h.getMonth(),h.getDate());return Math.max(0,Math.round((b-a)/864e5));}
 function textoResp(){const d=diasResp();return d<0?'Todavía no has guardado ningún respaldo de estos datos.':'Último respaldo: '+(d===0?'hoy':d===1?'ayer':'hace '+d+' días')+'.';}
-function pideResp(){return !S.demo&&S.alumnos&&S.alumnos.length>0&&(diasResp()<0||diasResp()>=14);}
+function pideResp(){return !conectado()&&!S.demo&&S.alumnos&&S.alumnos.length>0&&(diasResp()<0||diasResp()>=14);}
 function pedirPersistencia(){try{if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(p=>{if(!p&&navigator.storage.persist)return navigator.storage.persist();}).catch(()=>{});}catch(e){}}
 function desdeAjustes(){return !!$('ajAcad');}
 function volverAjustes(){if(ajE)pintarAjustes(true);else cerrar();}
@@ -1535,13 +1538,127 @@ inpResp.addEventListener('change',()=>{const f=inpResp.files&&inpResp.files[0];i
     respPend=limpio;const fe=new Date(o.fecha),fTxt=isNaN(fe)?'fecha desconocida':fe.getDate()+'/'+pad(fe.getMonth()+1)+'/'+fe.getFullYear();
     abrir(`<h2 id="sheetTitle">¿Restaurar este respaldo?</h2><div class="muted" style="margin:6px 0 4px">Es del ${esc(fTxt)} y trae ${limpio.alumnos.length} alumnos, ${limpio.ingresos.length} pagos y ${limpio.gastos.length} gastos. Reemplaza todo lo que hay en este teléfono, ajustes incluidos.</div><button class="btn warn" data-act="confirm-restaurar">Sí, restaurar</button><button class="btn sec" data-act="resp-volver">Volver</button>`);};
   r.onerror=()=>err('No pude leer el archivo');r.readAsText(f);});
-function abrirRestaurar(){if(desdeAjustes())leerAjustes();inpResp.click();}
+function abrirRestaurar(){if(conectado()){err('Estás conectado al Sheet: desconéctalo antes de restaurar un respaldo.');return;}if(desdeAjustes())leerAjustes();inpResp.click();}
 function confirmarResp(){if(!respPend)return;
   try{localStorage.setItem(KEY,JSON.stringify(respPend));}catch(e){err('No hubo espacio en el teléfono para guardar el respaldo');return;}
   pedirPersistencia();
   try{sessionStorage.setItem('pilas-resp-aviso','✓ Listo: respaldo restaurado');}catch(e){}
   respPend=null;location.reload();}
 try{const t=sessionStorage.getItem('pilas-resp-aviso');if(t){sessionStorage.removeItem('pilas-resp-aviso');setTimeout(()=>toast(t),1400);}}catch(e){}
+
+
+// ---------- Pilas Slice · Conexión con el Sheet (puente temporal hasta la v1) ----------
+// Lee el Sheet de Slice y le anota los cambios hechos aquí. "shBase" es lo último que se sabe que está en el Sheet:
+// lo que cambió desde ahí (pagos, gastos, no vino, precios, alumnos) se sube como operaciones.
+const SH_KEY='pilas-slice-sheet',SH_BASE='pilas-slice-sheet-base';
+let shUrl=(()=>{try{return localStorage.getItem(SH_KEY)||'';}catch(e){return '';}})();
+let shBase=(()=>{try{return JSON.parse(localStorage.getItem(SH_BASE)||'null');}catch(e){return null;}})();
+let shEst={ultimo:'',error:'',pend:0},shTimer=null,shCorriendo=false,shOtraVez=false,shAplicando=false;
+const conectado=()=>!!shUrl&&!!shBase;
+const shExec=()=>shUrl.split('?')[0];
+const shK=()=>{try{return new URL(shUrl).searchParams.get('k')||'';}catch(e){return '';}};
+const copia=x=>JSON.parse(JSON.stringify(x));
+const snapSh=()=>copia({alumnos:S.alumnos,ingresos:S.ingresos,gastos:S.gastos,marcas:S.marcas,precios:S.precios});
+function guardarBase(b){shBase=b;try{if(b)localStorage.setItem(SH_BASE,JSON.stringify(b));else localStorage.removeItem(SH_BASE);}catch(e){}}
+const CONC_SHEET=c=>c==='Otro ingreso'?'Otro':c;
+const partir=k=>{const i=k.lastIndexOf('|');return [k.slice(0,i),k.slice(i+1)];};
+function opsPendientes(){
+  if(!conectado())return [];
+  const b=shBase,ops=[],bA={};b.alumnos.forEach(a=>bA[a.nombre]=a);
+  S.alumnos.forEach(a=>{const o=bA[a.nombre];
+    if(!o){ops.push({op:{t:'alu+',nombre:a.nombre,tarifa:a.tarifa,alta:a.alta,whatsapp:a.whatsapp,familia:a.familia},ap:B=>B.alumnos.push(copia(a))});return;}
+    const c={};['tarifa','activo','whatsapp','familia'].forEach(k=>{if((o[k]||'')!==(a[k]||''))c[k]=a[k];});
+    if(Object.keys(c).length)ops.push({op:{t:'alu~',nombre:a.nombre,campos:c},ap:B=>{const x=B.alumnos.find(y=>y.nombre===a.nombre);if(x)Object.assign(x,c);}});});
+  const sI=new Set(S.ingresos.map(r=>r.id)),bI=new Set(b.ingresos.map(r=>r.id)),sG=new Set(S.gastos.map(g=>g.id)),bG=new Set(b.gastos.map(g=>g.id));
+  b.ingresos.filter(r=>!sI.has(r.id)).forEach(r=>ops.push({ajeno:!r._local,op:{t:'ing-',fecha:r.fecha,alumno:r.alumno,concepto:CONC_SHEET(r.concepto),monto:r.monto,mes:r.ym},ap:B=>{B.ingresos=B.ingresos.filter(x=>x.id!==r.id);}}));
+  b.gastos.filter(g=>!sG.has(g.id)).forEach(g=>ops.push({ajeno:!g._local,op:{t:'gas-',fecha:g.fecha,descripcion:g.descripcion,monto:g.monto},ap:B=>{B.gastos=B.gastos.filter(x=>x.id!==g.id);}}));
+  const km=new Set(Object.keys(b.marcas).concat(Object.keys(S.marcas)));
+  km.forEach(k=>{const bv=b.marcas[k]||'',sv=S.marcas[k]||'';if(bv===sv)return;const [al,ym]=partir(k);
+    if(bv)ops.push({op:{t:'marca-',alumno:al,mes:ym,concepto:bv},ap:B=>{delete B.marcas[k];}});
+    if(sv)ops.push({op:{t:'marca+',alumno:al,mes:ym,concepto:sv},ap:B=>{B.marcas[k]=sv;}});});
+  const kp=new Set(Object.keys(b.precios).concat(Object.keys(S.precios)));
+  kp.forEach(k=>{const bv=b.precios[k],sv=S.precios[k];const [al,ym]=partir(k);
+    if(sv&&(!bv||bv.precio!==sv.precio||(bv.motivo||'')!==(sv.motivo||'')))ops.push({op:{t:'pre+',alumno:al,mes:ym,precio:sv.precio,motivo:sv.motivo||''},ap:B=>{B.precios[k]=copia(sv);}});
+    else if(bv&&!sv)ops.push({op:{t:'pre-',alumno:al,mes:ym},ap:B=>{delete B.precios[k];}});});
+  S.ingresos.filter(r=>!bI.has(r.id)).forEach(r=>ops.push({op:{t:'ing+',fecha:r.fecha,alumno:r.alumno,concepto:CONC_SHEET(r.concepto),metodo:r.metodo,monto:r.monto,mes:r.ym,nota:r.nota,bs:r.bs,tasa:r.tasa},ap:B=>B.ingresos.push(Object.assign(copia(r),{_local:1}))}));
+  S.gastos.filter(g=>!bG.has(g.id)).forEach(g=>ops.push({op:{t:'gas+',fecha:g.fecha,categoria:g.categoria,descripcion:g.descripcion,metodo:g.metodo,monto:g.monto,nota:g.nota},ap:B=>B.gastos.push(Object.assign(copia(g),{_local:1}))}));
+  return ops;
+}
+async function shFetch(url,opt){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),30000);
+  try{const r=await fetch(url,Object.assign({signal:ctl.signal,redirect:'follow'},opt||{}));const j=await r.json();return j;}
+  catch(e){throw new Error(navigator.onLine===false?'SIN_RED':'RED');}finally{clearTimeout(t);}}
+async function shEnviar(ops){
+  const j=await shFetch(shExec(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:shK(),por:AJ().usuario||'',ops:ops.map(o=>o.op)})});
+  const n=Math.max(0,Math.min(ops.length,+j.hechos||0)),B=copia(shBase);ops.slice(0,n).forEach(o=>o.ap(B));guardarBase(B);
+  if(!j.ok)throw new Error(j.error||'ERROR');
+}
+function datosDesdeSheet(hojas){
+  const d=PilasImportar.convertir(hojas,{metodos:METODOS,conceptos:CONCEPTOS,categorias:CAT_GASTOS,anioHoy:HOYREAL.getFullYear()});
+  if(!d.alumnos.length)throw new Error('SIN_ALUMNOS');
+  const b=base();b.ajustes=S.ajustes;b.anio=d.anio;b.alumnos=d.alumnos;b.marcas=d.marcas;b.precios=d.precios;b.ultimoResp=S.ultimoResp;
+  d.ingresos.forEach(x=>{x.id=++b.seq;b.ingresos.push(x);});d.gastos.forEach(x=>{x.id=++b.seq;b.gastos.push(x);});
+  b.importado={fecha:new Date().toISOString(),archivo:'Google Sheet',anio:d.anio,alumnos:d.alumnos.length,movs:d.ingresos.length+d.gastos.length+Object.keys(d.marcas).length};
+  return b;
+}
+async function shLeer(){
+  const j=await shFetch(shExec()+'?k='+encodeURIComponent(shK())+'&t='+Date.now());
+  if(!j.ok)throw new Error(j.error||'ERROR');
+  const b=datosDesdeSheet(j.hojas),cambioAnio=b.anio!==S.anio;
+  S=b;shAplicando=true;guardar();shAplicando=false;guardarBase(snapSh());
+  if(cambioAnio){location.reload();return;}
+  ultimo=null;ultimoGasto=null;refrescar();
+}
+const puedoRefrescar=()=>!document.querySelector('.sheet.on')&&tab!=='reg';
+function programarSync(ms,leer){clearTimeout(shTimer);shTimer=setTimeout(()=>shSync(!!leer),ms==null?1200:ms);}
+async function shSync(leer){
+  if(!conectado())return;
+  if(shCorriendo){shOtraVez=true;return;}
+  shCorriendo=true;pintarEstadoSh();
+  try{
+    const ops=opsPendientes();
+    // Pilas solo borra en el Sheet lo que anotó ella misma (deshacer). Otro borrado no se sube: se avisa.
+    if(ops.some(o=>o.ajeno)||ops.filter(o=>/-$/.test(o.op.t)).length>5)throw new Error('MUCHOS');
+    if(ops.length)await shEnviar(ops);
+    if(leer&&!opsPendientes().length&&puedoRefrescar())await shLeer();
+    shEst.ultimo=new Date().toISOString();shEst.error='';
+  }catch(e){const m=e&&e.message||'ERROR';if(m!==shEst.error&&m!=='SIN_RED'&&m!=='RED')toast('⚠️ Sheet: '+textoErrSh(m),'OK',ocultarToast,6000);shEst.error=m;}
+  finally{shCorriendo=false;shEst.pend=opsPendientes().length;pintarEstadoSh();if(shOtraVez){shOtraVez=false;programarSync(400);}}
+}
+function textoErrSh(m){return ({CLAVE:'el link no es válido o lo cambiaron. Pide el link nuevo.',SIN_RED:'sin internet. Se sube cuando vuelva.',RED:'no pude hablar con el Sheet. Lo intento de nuevo.',
+  MUCHOS:'hay borrados que no subí por seguridad. En Ajustes toca «Traer de nuevo el Sheet».',OCUPADO:'el Sheet está ocupado. Lo intento de nuevo.',SIN_ALUMNOS:'el Sheet no trae alumnos.',SIN_PESTANAS:'al Sheet le falta una pestaña.'})[m]||('no se pudo guardar ('+m+').');}
+function pintarEstadoSh(){try{pintarSello();}catch(e){}if(tab==='ini'&&!shCorriendo)try{pintarInicio();}catch(e){}if($('shEstado'))$('shEstado').textContent=textoEstadoSh();}
+function textoEstadoSh(){if(shCorriendo)return 'Sincronizando con el Sheet…';
+  if(shEst.error)return 'Problema: '+textoErrSh(shEst.error)+(shEst.pend?' Cambios sin subir: '+shEst.pend+'.':'');
+  if(shEst.pend)return 'Cambios sin subir: '+shEst.pend+'.';
+  if(shEst.ultimo){const d=new Date(shEst.ultimo);return 'Al día con el Sheet ('+hora12(d)+').';}return 'Conectado al Sheet.';}
+function tipSh(){if(!conectado()||(!shEst.error&&!shEst.pend))return '';
+  return `<button class="tip" data-act="sh-sync"><span class="ico">${ic('bell')}</span><span><b>${shEst.pend?shEst.pend+(shEst.pend===1?' cambio sin subir al Sheet':' cambios sin subir al Sheet'):'No pude leer el Sheet'}</b><span class="t">${esc(textoErrSh(shEst.error||'RED'))} Toca para reintentar.</span></span></button>`;}
+function abrirConexion(){
+  if(desdeAjustes())leerAjustes();
+  abrir(`<h2 id="sheetTitle">Conectar con el Sheet</h2><div class="muted" style="margin:6px 0 10px">Pega el link que te dio el script del Sheet de Slice. Lo que hay en este teléfono se reemplaza por lo del Sheet, y desde ahí lo que anotes aquí se guarda también allá.</div>
+<label class="sr" for="shLink">Link del Sheet</label><input class="inp" id="shLink" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec?k=…">
+<button class="btn" data-act="sh-conectar">Conectar</button><button class="btn sec" data-act="resp-volver">Volver</button>`);
+}
+async function conectarSh(){
+  const v=($('shLink').value||'').trim();
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?k=[A-Za-z0-9]{20,}$/.test(v)){err('Ese link no se ve como el del script. Cópialo completo, con el ?k= del final.');return;}
+  const prevU=shUrl;shUrl=v;toast('Conectando con el Sheet…');
+  try{const j=await shFetch(shExec()+'?k='+encodeURIComponent(shK())+'&t='+Date.now());if(!j.ok)throw new Error(j.error||'ERROR');
+    const b=datosDesdeSheet(j.hojas);
+    try{localStorage.setItem(SH_KEY,v);}catch(e){}
+    S=b;shAplicando=true;guardar();shAplicando=false;guardarBase(snapSh());shEst={ultimo:new Date().toISOString(),error:'',pend:0};
+    try{sessionStorage.setItem('pilas-slice-aviso','✓ Conectado: '+b.alumnos.length+' alumnos del Sheet');}catch(e){}location.reload();
+  }catch(e){shUrl=prevU;err('No pude conectar: '+textoErrSh(e&&e.message||'ERROR'));}
+}
+function desconectarSh(){shUrl='';guardarBase(null);try{localStorage.removeItem(SH_KEY);}catch(e){}shEst={ultimo:'',error:'',pend:0};volverAjustes();toast('Desconectado. Los datos se quedan en este teléfono.');}
+async function retraerSh(){if(!conectado())return;try{toast('Trayendo el Sheet…');guardarBase(snapSh());await shLeer();shEst.error='';shEst.pend=0;shEst.ultimo=new Date().toISOString();cerrar();toast('✓ Al día con el Sheet');}catch(e){shEst.error=e.message;err(textoErrSh(e.message));}pintarEstadoSh();}
+// Cada guardado se sube solo; al volver a la app y cada 2 minutos se trae lo nuevo del Sheet.
+const guardarLocal=guardar;
+guardar=function(){const r=guardarLocal();if(conectado()&&!shAplicando)programarSync(1200,false);return r;};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&conectado())programarSync(200,true);});
+window.addEventListener('online',()=>{if(conectado())programarSync(200,true);});
+setInterval(()=>{if(document.visibilityState==='visible'&&conectado()&&!shCorriendo)shSync(true);},120000);
+if(conectado())setTimeout(()=>shSync(true),800);
 
 // ---------- Eventos ----------
 document.addEventListener('click',e=>{
@@ -1614,6 +1731,11 @@ document.addEventListener('click',e=>{
     case 'restaurar':abrirRestaurar();break;
     case 'resp-ok':marcarResp();break;
     case 'resp-volver':volverAjustes();break;
+    case 'sh-abrir':abrirConexion();break;
+    case 'sh-conectar':conectarSh();break;
+    case 'sh-sync':shSync(true);break;
+    case 'sh-retraer':retraerSh();break;
+    case 'sh-desconectar':desconectarSh();break;
     case 'confirm-restaurar':confirmarResp();break;
     case 'pal':ponerPal(el.dataset.v,true);break;
     case 'pal-info':infoPal();break;
