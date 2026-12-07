@@ -474,7 +474,7 @@ function num(v){let s=String(v||'').replace(/\s/g,'').replace(/^bs\.?/i,'').repl
   const n=parseFloat(s);return isNaN(n)?0:n;}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isBs=met=>/\bbs\b|bol[ií]var|pago m[oó]vil/i.test(met||'');
-const isoDMY=iso=>{const f=iso.split('-');return f[2]+'/'+f[1]+'/'+f[0];};
+const isoDMY=iso=>{const f=String(iso).split('-');return esc(f[2]+'/'+f[1]+'/'+f[0]);};
 function fechaLarga(iso){const f=iso.split('-'),d=new Date(+f[0],+f[1]-1,+f[2]);return DIAS[d.getDay()]+' '+d.getDate()+' de '+MESL[d.getMonth()].toLowerCase();}
 const cap=s=>s.replace(/^./,x=>x.toUpperCase());
 const coma=v=>String(v).replace('.',',');
@@ -1117,7 +1117,7 @@ ${f==='propia'?`<label class="sr" for="ajTasa">Tasa propia</label><input class="
 <label class="f" style="margin-top:26px">Reporte semanal por correo</label><div class="card flat"><div class="muted" style="margin-bottom:10px">Cada lunes a las 8:00 le llega a los dueños un correo con quién debe el mes anterior y el mes en curso.</div><button class="btn sec sm" data-act="reporte">${ic('mail','s')}Ver ejemplo del reporte</button></div>
 <label class="f" style="margin-top:20px">Respaldo</label><div class="card flat"><div class="muted" style="margin-bottom:10px">Tus datos viven solo en este teléfono. Si borras la app o pierdes el teléfono, se pierden. Descarga un respaldo cada semana y guárdalo fuera del teléfono. ${textoResp()}</div><button class="btn sec sm" data-act="respaldo">${ic('out','s')}Descargar respaldo</button> <button class="btn sec sm" data-act="restaurar" style="margin-top:8px">Restaurar un respaldo</button></div>
 ${OPINION_WA||WEB?`<label class="f" style="margin-top:20px">Sobre este prototipo</label><div class="card flat">${OPINION_WA?`<a class="btn wa" style="margin-top:0" href="${esc(opinionHref())}" target="_blank" rel="noopener">${ic('wa','s')}Danos tu opinión</a>`:''}${WEB?`${instalada()?'':`<button class="btn sec" data-act="instalar">${ic('out','s')}Cómo instalarla</button>`}`:''}</div>`:''}
-<label class="f" style="margin-top:20px">Datos de Slice</label><div class="card flat"><div class="muted" style="margin-bottom:10px">${S.importado?`Traídos del Excel el ${esc(fechaImp())}: ${S.importado.alumnos} alumnos y ${S.importado.movs} movimientos de ${S.importado.anio}. Se guardan solo en este teléfono; el Sheet sigue siendo el oficial.`:'Todavía no has traído el Excel de Slice. Pilas lo lee en este teléfono y no lo sube a ningún lado.'}</div>
+<label class="f" style="margin-top:20px">Datos de Slice</label><div class="card flat"><div class="muted" style="margin-bottom:10px">${S.importado?`Traídos del Excel el ${esc(fechaImp())}: ${esc(S.importado.alumnos)} alumnos y ${esc(S.importado.movs)} movimientos de ${esc(S.importado.anio)}. Se guardan solo en este teléfono; el Sheet sigue siendo el oficial.`:'Todavía no has traído el Excel de Slice. Pilas lo lee en este teléfono y no lo sube a ningún lado.'}</div>
 <button class="btn sec sm" data-act="importar">${ic('doc','s')}${S.importado?'Actualizar desde el Excel':'Elegir el Excel'}</button><button class="btn sec sm" data-act="como-excel" style="margin-top:8px">Cómo sacar el Excel del Sheet</button>${D.alumnos.length?'<button class="btn warn sm" data-act="vaciar" style="margin-top:8px">Borrar los datos de este teléfono</button>':''}</div>`,keep);
 }
 function guardarAjustesUI(){
@@ -1235,18 +1235,18 @@ function enviarReporte(){
 }
 // ---------- Bandeja "Por confirmar" (lo que ve el dueño) ----------
 function tarjetaReporte(r){
-  return `<div class="rcard">${r.img?`<button class="thumb" data-act="rep-img" data-id="${r.id}" aria-label="Ver comprobante de ${esc(r.nombre)}"><img src="${r.img}" alt=""></button>`:`<span class="thumb" style="display:flex;align-items:center;justify-content:center;color:var(--muted)">${ic('doc')}</span>`}
+  return `<div class="rcard">${r.img?`<button class="thumb" data-act="rep-img" data-id="${esc(r.id)}" aria-label="Ver comprobante de ${esc(r.nombre)}"><img src="${esc(r.img)}" alt=""></button>`:`<span class="thumb" style="display:flex;align-items:center;justify-content:center;color:var(--muted)">${ic('doc')}</span>`}
 <div class="tx"><div class="n">${esc(r.nombre)}</div><div class="s">${r.moneda==='Bs'?moneyBs(r.monto)+' ≈ '+money(r.montoUsd):money(r.monto)} · ${esc(r.metodo)}</div><div class="s">${horaRep(r.fecha)}${r.ref?' · ref '+esc(r.ref):''}</div>
 <div class="rbtns"><button class="ok" data-act="rep-aprobar" data-id="${r.id}">Aprobar</button><button class="no" data-act="rep-rechazar" data-id="${r.id}">Rechazar</button></div></div></div>`;
 }
 function pintarBandeja(){const l=pendientes();$('bandeja').innerHTML=l.length?`<div class="sech" style="margin-top:6px"><span>Por confirmar · ${l.length}</span></div><div class="card list" style="padding:0 4px">${l.map(tarjetaReporte).join('')}</div>`:'';}
-function verImagen(id){const r=S.reportes.find(x=>x.id===id);if(!r||!r.img)return;abrir(`<h2 id="sheetTitle">Comprobante · ${esc(r.nombre)}</h2><img class="full" src="${r.img}" alt="Comprobante de ${esc(r.nombre)}"><button class="btn sec" data-act="${r.estado==='pendiente'?'rep-aprobar':'cerrar'}" data-id="${r.id}">${r.estado==='pendiente'?'Aprobar o rechazar':'Cerrar'}</button>`);}
+function verImagen(id){const r=S.reportes.find(x=>x.id===id);if(!r||!r.img)return;abrir(`<h2 id="sheetTitle">Comprobante · ${esc(r.nombre)}</h2><img class="full" src="${esc(r.img)}" alt="Comprobante de ${esc(r.nombre)}"><button class="btn sec" data-act="${r.estado==='pendiente'?'rep-aprobar':'cerrar'}" data-id="${r.id}">${r.estado==='pendiente'?'Aprobar o rechazar':'Cerrar'}</button>`);}
 function alumnoDe(r){for(const n of r.alumnos){const a=buscar(n);if(a)return a;}return null;}
 function abrirAprobar(id){
   const r=S.reportes.find(x=>x.id===id);if(!r)return;const a=alumnoDe(r);if(!a){err('Esa familia ya no está en Pilas');return;}
   const p=repartir(a,r.montoUsd);
   abrir(`<h2 id="sheetTitle">Aprobar pago</h2><div class="muted" style="margin-top:4px">${esc(r.nombre)} · ${horaRep(r.fecha)}</div>
-${r.img?`<img class="full lim" src="${r.img}" alt="Comprobante de ${esc(r.nombre)}" data-act="rep-img" data-id="${r.id}">`:''}
+${r.img?`<img class="full lim" src="${esc(r.img)}" alt="Comprobante de ${esc(r.nombre)}" data-act="rep-img" data-id="${r.id}">`:''}
 <div class="card"><div class="kv first"><span>Reportó</span><b class="num">${r.moneda==='Bs'?moneyBs(r.monto)+'<br><span class="muted">≈ '+money(r.montoUsd)+'</span>':money(r.monto)}</b></div><div class="kv"><span>Método</span><b>${esc(r.metodo)}</b></div>${r.ref?`<div class="kv"><span>Referencia</span><b>${esc(r.ref)}</b></div>`:''}</div>
 ${p.items.length?`<label class="f">Se anota así</label><div class="card">${p.items.map((x,k)=>`<div class="kv${k?'':' first'}"><span>${esc(x.alumno)} · ${MESL[x.m]}</span><b class="num">${money(x.monto)}</b></div>`).join('')}${p.sobra?`<div class="muted" style="margin-top:8px">Sobran ${money(p.sobra)} que no cubren ninguna deuda: ajústalo antes de anotar.</div>`:''}</div>
 <p class="muted">Antes de aprobar, revisa en tu banco que el pago llegó.</p>
@@ -1378,7 +1378,6 @@ if(WEB){
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e;});
   window.addEventListener('appinstalled',()=>{promptInstalar=null;try{refrescar();}catch(e){}});
   if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
 }
 
 // ---------- Pilas · Slice: traer los datos desde el Excel de la app madre ----------
@@ -1477,31 +1476,69 @@ function toastTrasRecarga(){try{const t=sessionStorage.getItem('pilas-slice-avis
 $('archivoExcel').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f){cerrar();leerExcel(f);}});
 
 // ---------- Respaldo: descargar y restaurar los datos de este teléfono ----------
-const RESP_KEY=KEY+'-ultimo-respaldo';
-const anioValido=a=>typeof a==='number'&&a<=HOYREAL.getFullYear();
-let respPend=null;
-function ultimoResp(){try{return localStorage.getItem(RESP_KEY)||'';}catch(e){return '';}}
-function diasResp(){const u=ultimoResp();return u?Math.floor((Date.now()-new Date(u).getTime())/864e5):-1;}
-function textoResp(){const d=diasResp();return d<0?'Todavía no has descargado ningún respaldo.':'Último respaldo: '+(d<1?'hoy':d===1?'ayer':'hace '+d+' días')+'.';}
+// La fecha del último respaldo va dentro de los datos (S.ultimoResp): si los datos se reemplazan, el aviso vuelve.
+const anioValido=a=>Number.isInteger(a)&&a>=2020&&a<=HOYREAL.getFullYear();
+let respPend=null,respArchivo=null;
+function diasResp(){const u=S.ultimoResp,t=u?new Date(u):null;if(!t||isNaN(t))return -1;
+  const a=new Date(t.getFullYear(),t.getMonth(),t.getDate()),h=new Date(),b=new Date(h.getFullYear(),h.getMonth(),h.getDate());return Math.max(0,Math.round((b-a)/864e5));}
+function textoResp(){const d=diasResp();return d<0?'Todavía no has guardado ningún respaldo de estos datos.':'Último respaldo: '+(d===0?'hoy':d===1?'ayer':'hace '+d+' días')+'.';}
 function pideResp(){return !S.demo&&S.alumnos&&S.alumnos.length>0&&(diasResp()<0||diasResp()>=14);}
+function pedirPersistencia(){try{if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(p=>{if(!p&&navigator.storage.persist)return navigator.storage.persist();}).catch(()=>{});}catch(e){}}
+function desdeAjustes(){return !!$('ajAcad');}
+function volverAjustes(){if(ajE)pintarAjustes(true);else cerrar();}
+function marcarResp(){S.ultimoResp=new Date().toISOString();guardar();pedirPersistencia();refrescar();
+  if(desdeAjustes()||ajE)volverAjustes();else cerrar();
+  toast('✓ Respaldo listo. Guárdalo fuera del teléfono: Drive, correo o un WhatsApp a ti mismo.');}
 async function descargarResp(){
-  const f=new Date(),nom=KEY+'-respaldo-'+f.getFullYear()+'-'+pad(f.getMonth()+1)+'-'+pad(f.getDate())+'.json';
-  const txt=JSON.stringify({app:'Pilas',key:KEY,fecha:f.toISOString(),datos:S});
-  const listo=()=>{try{localStorage.setItem(RESP_KEY,f.toISOString());}catch(e){}cerrar();refrescar();toast('✓ Respaldo listo. Guárdalo fuera del teléfono: Drive, correo o un WhatsApp a ti mismo.');};
-  if(esMovil()){try{const file=new File([txt],nom,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Respaldo de Pilas'});listo();return;}}catch(e){if(e&&e.name==='AbortError')return;}}
-  const url=URL.createObjectURL(new Blob([txt],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);listo();
+  if(desdeAjustes())leerAjustes();else ajE=null;
+  const f=new Date(),fe=f.getFullYear()+'-'+pad(f.getMonth()+1)+'-'+pad(f.getDate());
+  const datos=Object.assign({},S,{ultimoResp:f.toISOString()});
+  const txt=JSON.stringify({app:'Pilas',key:KEY,fecha:f.toISOString(),datos});
+  // En el teléfono se comparte como .txt: Chrome en Android no deja compartir archivos .json.
+  if(esMovil()){try{const file=new File([txt],KEY+'-respaldo-'+fe+'.txt',{type:'text/plain'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Respaldo de Pilas'});marcarResp();return;}}catch(e){if(e&&e.name==='AbortError')return;}}
+  const url=URL.createObjectURL(new Blob([txt],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=KEY+'-respaldo-'+fe+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  abrir(`<h2 id="sheetTitle">¿Se guardó el archivo?</h2><div class="muted" style="margin:6px 0 4px">Revisa tus descargas. Si está, guárdalo fuera de este equipo: Drive, correo o un WhatsApp a ti mismo.</div><button class="btn" data-act="resp-ok">Sí, se guardó</button><button class="btn sec" data-act="resp-volver">No, volver</button>`);
 }
-const inpResp=document.createElement('input');inpResp.type='file';inpResp.accept='.json,application/json';inpResp.tabIndex=-1;inpResp.setAttribute('aria-hidden','true');inpResp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(inpResp);
+// Revisa y limpia un respaldo antes de usarlo: tipos correctos, campos que falten y capturas solo como imagen.
+const IMG_OK=/^data:image\/(png|jpe?g|webp|gif|svg\+xml)[;,]/; // solo se muestra dentro de <img> y escapada
+const esObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const txt_=x=>x==null?'':String(x);
+const num_=x=>{const n=Number(x);return isFinite(n)?n:0;};
+const fechaOk=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
+function limpiarResp(d){
+  const b=base();if(!esObj(d))return null;
+  for(const k of ['alumnos','ingresos','gastos'])if(!Array.isArray(d[k]))return null;
+  for(const k of ['marcas','precios','ajustes'])if(d[k]!=null&&!esObj(d[k]))return null;
+  const o=Object.assign({},b,{v:2,anio:d.anio,seq:num_(d.seq),demo:!!d.demo,ultimoResp:txt_(d.ultimoResp)});
+  o.ajustes=Object.assign({},b.ajustes);const aj=d.ajustes||{};
+  Object.keys(b.ajustes).forEach(k=>{const v=aj[k],t=b.ajustes[k];if(v==null)return;
+    o.ajustes[k]=Array.isArray(t)?(Array.isArray(v)?v.map(txt_):t):typeof t==='number'?num_(v):txt_(v);});
+  if(aj.tasaPropiaTxt!=null)o.ajustes.tasaPropiaTxt=txt_(aj.tasaPropiaTxt);
+  o.alumnos=d.alumnos.filter(a=>esObj(a)&&a.nombre).map(a=>({nombre:txt_(a.nombre),tarifa:num_(a.tarifa),activo:!!a.activo,tipo:txt_(a.tipo)||'Mensual',alta:txt_(a.alta),whatsapp:txt_(a.whatsapp),familia:txt_(a.familia)}));
+  o.ingresos=d.ingresos.filter(r=>esObj(r)&&fechaOk(r.fecha)).map(r=>{const x={};Object.keys(r).forEach(k=>{x[k]=(k==='id'||k==='monto')?num_(r[k]):(typeof r[k]==='number'?r[k]:txt_(r[k]));});return x;});
+  o.gastos=d.gastos.filter(g=>esObj(g)&&fechaOk(g.fecha)).map(g=>{const x={};Object.keys(g).forEach(k=>{x[k]=(k==='id'||k==='monto')?num_(g[k]):(typeof g[k]==='number'?g[k]:txt_(g[k]));});return x;});
+  o.marcas={};Object.keys(d.marcas||{}).forEach(k=>{o.marcas[txt_(k)]=txt_(d.marcas[k]);});
+  o.precios={};Object.keys(d.precios||{}).forEach(k=>{const p=d.precios[k];if(esObj(p))o.precios[txt_(k)]=Object.assign({},p,{precio:num_(p.precio)});});
+  o.reportes=(Array.isArray(d.reportes)?d.reportes:[]).filter(esObj).map(r=>{const x={};Object.keys(r).forEach(k=>{const v=r[k];
+    x[k]=k==='img'?(typeof v==='string'&&IMG_OK.test(v)?v:''):k==='alumnos'?(Array.isArray(v)?v.map(txt_):[]):(k==='id'||k==='monto'||k==='montoUsd')?num_(v):(typeof v==='number'||typeof v==='boolean'||v==null)?v:esObj(v)||Array.isArray(v)?JSON.parse(JSON.stringify(v)):txt_(v);});return x;});
+  if(esObj(d.tasaManual))o.tasaManual={valor:num_(d.tasaManual.valor),fecha:txt_(d.tasaManual.fecha),fuente:txt_(d.tasaManual.fuente)};
+  if(esObj(d.importado))o.importado={fecha:txt_(d.importado.fecha),archivo:txt_(d.importado.archivo),anio:num_(d.importado.anio),alumnos:num_(d.importado.alumnos),movs:num_(d.importado.movs)};
+  return o;
+}
+const inpResp=document.createElement('input');inpResp.type='file';inpResp.accept='.json,.txt,application/json,text/plain';inpResp.tabIndex=-1;inpResp.setAttribute('aria-hidden','true');inpResp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(inpResp);
 inpResp.addEventListener('change',()=>{const f=inpResp.files&&inpResp.files[0];inpResp.value='';if(!f)return;const r=new FileReader();
   r.onload=()=>{let o=null;try{o=JSON.parse(r.result);}catch(e){}const d=o&&o.datos;
-    if(!o||o.app!=='Pilas'||!d||d.v!==2||!Array.isArray(d.alumnos)){err('Ese archivo no es un respaldo de Pilas');return;}
+    if(!o||o.app!=='Pilas'||!esObj(d)||d.v!==2){err('Ese archivo no es un respaldo de Pilas');return;}
     if(o.key!==KEY){err('Ese respaldo es de otra versión de Pilas');return;}
-    if(!anioValido(d.anio)){err('Ese respaldo es de un año que todavía no empieza');return;}
-    respPend=o;const fe=new Date(o.fecha);
-    abrir(`<h2 id="sheetTitle">¿Restaurar este respaldo?</h2><div class="muted" style="margin:6px 0 4px">Es del ${fe.getDate()}/${pad(fe.getMonth()+1)}/${fe.getFullYear()} y trae ${d.alumnos.length} alumnos, ${(d.ingresos||[]).length} pagos y ${(d.gastos||[]).length} gastos. Reemplaza todo lo que hay en este teléfono, ajustes incluidos.</div><button class="btn warn" data-act="confirm-restaurar">Sí, restaurar</button><button class="btn sec" data-act="ajustes">Volver</button>`);};
+    if(!anioValido(d.anio)){err('Ese respaldo no trae un año válido');return;}
+    const limpio=limpiarResp(d);if(!limpio){err('Ese respaldo está incompleto o dañado');return;}
+    respPend=limpio;const fe=new Date(o.fecha),fTxt=isNaN(fe)?'fecha desconocida':fe.getDate()+'/'+pad(fe.getMonth()+1)+'/'+fe.getFullYear();
+    abrir(`<h2 id="sheetTitle">¿Restaurar este respaldo?</h2><div class="muted" style="margin:6px 0 4px">Es del ${esc(fTxt)} y trae ${limpio.alumnos.length} alumnos, ${limpio.ingresos.length} pagos y ${limpio.gastos.length} gastos. Reemplaza todo lo que hay en este teléfono, ajustes incluidos.</div><button class="btn warn" data-act="confirm-restaurar">Sí, restaurar</button><button class="btn sec" data-act="resp-volver">Volver</button>`);};
   r.onerror=()=>err('No pude leer el archivo');r.readAsText(f);});
+function abrirRestaurar(){if(desdeAjustes())leerAjustes();inpResp.click();}
 function confirmarResp(){if(!respPend)return;
-  try{localStorage.setItem(KEY,JSON.stringify(respPend.datos));}catch(e){err('No hubo espacio en el teléfono para guardar el respaldo');return;}
+  try{localStorage.setItem(KEY,JSON.stringify(respPend));}catch(e){err('No hubo espacio en el teléfono para guardar el respaldo');return;}
+  pedirPersistencia();
   try{sessionStorage.setItem('pilas-resp-aviso','✓ Listo: respaldo restaurado');}catch(e){}
   respPend=null;location.reload();}
 try{const t=sessionStorage.getItem('pilas-resp-aviso');if(t){sessionStorage.removeItem('pilas-resp-aviso');setTimeout(()=>toast(t),1400);}}catch(e){}
@@ -1574,7 +1611,9 @@ document.addEventListener('click',e=>{
     case 'copiar':{const ta=$('waTxt');if(ta)copiar(ta.value);break;}
     case 'instalar':instalar();break;
     case 'respaldo':descargarResp();break;
-    case 'restaurar':inpResp.click();break;
+    case 'restaurar':abrirRestaurar();break;
+    case 'resp-ok':marcarResp();break;
+    case 'resp-volver':volverAjustes();break;
     case 'confirm-restaurar':confirmarResp();break;
     case 'pal':ponerPal(el.dataset.v,true);break;
     case 'pal-info':infoPal();break;
