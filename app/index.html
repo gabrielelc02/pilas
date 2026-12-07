@@ -310,7 +310,7 @@ nav.tabs button.plus{color:var(--nav-ink)}nav.tabs button.plus[aria-current="pag
 <div id="splash" aria-hidden="true"><div id="splashLogo"></div><p>Tú enseñas. Pilas avisa.</p></div>
 <div class="app">
 <header class="top">
-<div class="top-row"><div id="logoSmall"></div><button class="demo" data-act="ajustes" aria-label="Datos de ejemplo: abrir ajustes">Datos de ejemplo</button></div>
+<div class="top-row"><div id="logoSmall"></div><button class="demo" id="sello" data-act="ajustes" aria-label="Datos de ejemplo: abrir ajustes">Datos de ejemplo</button></div>
 <div class="academy" id="academyLine"></div>
 </header>
 <main id="main">
@@ -350,6 +350,7 @@ nav.tabs button.plus{color:var(--nav-ink)}nav.tabs button.plus[aria-current="pag
 <section class="view" id="v-alu" aria-label="Alumnos">
 <h1>Alumnos</h1>
 <p class="sub" id="aluSub"></p>
+<button class="btn sec sm" data-act="imp-alu" style="margin:0 0 14px">Subir alumnos desde Excel</button>
 <div class="search" data-ic="search" data-ics="s"><label class="sr" for="busLista">Buscar alumno o familia</label><input id="busLista" type="search" placeholder="Buscar por nombre o familia…" autocomplete="off"></div>
 <div class="scroll" id="aluFiltros" role="group" aria-label="Filtros"></div>
 <div class="card list" id="listaAlu"></div>
@@ -380,6 +381,7 @@ nav.tabs button.plus{color:var(--nav-ink)}nav.tabs button.plus[aria-current="pag
 <div class="rep" id="rep" role="dialog" aria-modal="true" aria-label="Link de la familia"><div class="rep-bar"><span>Así lo ve la familia en su teléfono</span><button data-act="rep-cerrar">Cerrar</button></div><div class="rep-in" id="repIn"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastTxt"></span><button id="toastBtn" data-act="toast-btn" class="hidden"></button></div>
 
+<script src="importar.js"></script>
 <script>
 const LABEL={ok:'Al día',par:'Pagó menos',debe:'Debe',pausa:'No vino',gris:'Sin cobro',fut:'Próximo'};
 const WEB=true,OPINION_WA='+393201183623',MARCA='muestra';
@@ -690,6 +692,7 @@ const vacio=(e,t,s)=>`<div class="card empty"><div class="e">${e}</div><b>${t}</
 const badge=a=>a.familia?`<span class="badge">${esc(a.familia)}</span>`:'';
 function refrescar(){derivar();pintarTodo();}
 function pintarTodo(){
+  {const el=$('sello');if(el){el.textContent=S.demo?'Datos de ejemplo':'Prototipo';el.setAttribute('aria-label',(S.demo?'Datos de ejemplo':'Prototipo: tus datos viven en este teléfono')+': abrir ajustes');}}
   $('academyLine').textContent=ACAD()+' · '+MESL[MES_HOY]+' '+ANIO;
   pintarInicio();pintarBandeja();pintarSeg();pintarPend();pintarAlumnos();pintarResumen();
   if(reg.al){const a=buscar(reg.al.nombre);reg.al=a;}
@@ -1020,7 +1023,7 @@ function abrirNuevo(){
 <label class="f" for="nvMes">Empieza en</label><select id="nvMes">${opts}</select>
 <label class="f" for="nvWa">WhatsApp del representante (opcional)</label><input class="inp" id="nvWa" type="tel" placeholder="0414 123 4567">
 <label class="f" for="nvFam">Familia (opcional)</label><input class="inp" id="nvFam" list="dlFam" placeholder="Si tiene hermanos en la academia">${familiasDatalist()}
-<button class="btn" data-act="crear-alumno">${ic('userplus','s')}Agregar alumno</button><button class="btn sec" data-act="cerrar">Cancelar</button>`);
+<button class="btn" data-act="crear-alumno">${ic('userplus','s')}Agregar alumno</button><button class="btn sec" data-act="cerrar">Cancelar</button><button class="linkbtn" data-act="imp-alu" style="display:block;margin:14px auto 0">¿Son muchos? Súbelos desde un Excel</button>`);
 }
 function crearAlumno(){
   const n=$('nvNom').value.trim().replace(/\s+/g,' '),t=num($('nvTar').value),m=$('nvMes').value,wa=$('nvWa').value.trim(),fam=$('nvFam').value.trim().replace(/\s+/g,' ');
@@ -1500,7 +1503,7 @@ ${p>0||cfg.pctOtro?`<div class="muted" style="margin:14px 0 8px">Aplica a:</div>
 <label class="f" for="cfgTar">Mensualidad</label><div class="money"><span>$</span><input id="cfgTar" type="text" inputmode="decimal" placeholder="60" value="${cfg.tarifaBase>0?coma(cfg.tarifaBase):''}"></div>`;break;
     case 'listo':{const t=TIPOS.find(x=>x[0]===cfg.tipo)||['','🏅'];h+=`<h2 id="sheetTitle">${t[1]} ${esc(cfg.academia.trim())} está lista</h2>
 <div class="card" style="margin-top:12px"><div class="kv first"><span>Cobras con</span><b style="text-align:right">${esc(cfg.metodos.join(', '))}</b></div>${cfg.metodos.some(isBs)?`<div class="kv"><span>Tasa</span><b>${cfg.tasaFuente==='propia'?'Propia':cfg.tasaFuente==='euro'?'BCV euro':'BCV dólar'}</b></div>`:''}${cfg.descuentoPct>0?`<div class="kv"><span>Descuento en divisas</span><b>${fmt(cfg.descuentoPct,0)} %</b></div>`:''}${cfg.tarifaBase>0?`<div class="kv"><span>Mensualidad</span><b>${money(cfg.tarifaBase)}</b></div>`:''}</div>
-${cfg.desdeAj||!S.demo?`<button class="btn" data-act="cfg-fin" data-v="seguir">Guardar</button>`:`<p class="muted" style="margin:14px 0 0">¿Cómo quieres empezar?</p><button class="btn" data-act="cfg-fin" data-v="blanco">Empezar con mis alumnos</button><button class="btn sec" data-act="cfg-fin" data-v="demo">Ver primero con datos de ejemplo</button>`}
+${cfg.desdeAj||!S.demo?`<button class="btn" data-act="cfg-fin" data-v="seguir">Guardar</button>`:`<p class="muted" style="margin:14px 0 0">¿Cómo quieres empezar?</p><button class="btn" data-act="cfg-fin" data-v="excel">Subir mis alumnos desde Excel</button><button class="btn sec" data-act="cfg-fin" data-v="blanco">Agregarlos uno por uno</button><button class="btn sec" data-act="cfg-fin" data-v="demo">Ver primero con datos de ejemplo</button>`}
 <button class="btn sec" data-act="cfg-atras">Atrás</button>`;break;}
   }
   if(cfg.paso!=='listo')h+=`<button class="btn" data-act="cfg-sig">Siguiente</button>${i>0?'<button class="btn sec" data-act="cfg-atras">Atrás</button>':cfg.desdeAj?'<button class="btn sec" data-act="ajustes">Volver</button>':''}`;
@@ -1524,10 +1527,109 @@ function terminarSetup(modo){
     tasaFuente:cfg.metodos.some(isBs)?(cfg.tasaFuente||'dolar'):'dolar',tasaPropia:cfg.tasaPropia||0,descuentoPct:cfg.metodos.some(m=>!isBs(m))?(cfg.descuentoPct||0):0,
     descuentoMetodos:(cfg.descuentoMetodos||[]).filter(m=>cfg.metodos.indexOf(m)>=0&&!isBs(m)),datosPago:(cfg.datosPago||'').trim(),tarifaBase:cfg.tarifaBase||0,configurada:true});
   delete a.tasaPropiaTxt;
-  if(modo==='blanco'){const b=base();b.demo=false;b.ajustes=a;S=b;ultimo=null;reg=nuevoReg();}else S.ajustes=a;
+  if(modo==='blanco'||modo==='excel'){const b=base();b.demo=false;b.ajustes=a;S=b;ultimo=null;reg=nuevoReg();}else S.ajustes=a;
   enSetup=false;cfg=null;$('sclose').classList.remove('hidden');guardar();cerrar();refrescar();ir('ini');
+  if(modo==='excel'){abrirImpAlu();return;}
   toast(modo==='demo'?'✓ Listo. Estos son datos de ejemplo: en Ajustes empiezas en blanco.':modo==='blanco'?'✓ Listo. Agrega tu primer alumno con el +':'✓ Academia configurada');
 }
+
+
+// ---------- Subir alumnos desde un Excel, un CSV o una lista pegada ----------
+// Todo se lee en el teléfono. Se reconocen solas las columnas y la persona confirma antes de guardar.
+let imp=null;
+const CAMPOS=[['nombre','Nombre',/^(nombre|alumno|estudiante|jugador|atleta|participante|nombre y apellido|nombres)/],['tarifa','Mensualidad',/^(mensualidad|tarifa|monto|precio|cuota|pago|mensual)/],['whatsapp','WhatsApp',/^(whatsapp|wsp|telefono|tlf|tel|celular|movil|numero|contacto)/],['familia','Familia',/^(familia|apellido familia|grupo familiar)/]];
+const normT=x=>String(x==null?'':x).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+function abrirImpAlu(){if(S.demo&&D.alumnos.length){abrir(`<h2 id="sheetTitle">Primero, sal de los datos de ejemplo</h2><div class="muted" style="margin:6px 0 4px">Tus alumnos van a una academia en blanco: se borran los 14 de ejemplo. Tus ajustes se mantienen.</div><button class="btn" data-act="imp-blanco">Empezar en blanco y subir</button><button class="btn sec" data-act="cerrar">Cancelar</button>`);return;}
+  imp={filas:null,map:{},desde:1,mes:ymDe(MES_HOY),tarifaDef:AJ().tarifaBase>0?AJ().tarifaBase:''};pintarImpAlu();}
+function pintarImpAlu(keep){
+  if(!imp.filas){abrir(`<h2 id="sheetTitle">Subir alumnos desde Excel</h2><p class="muted" style="margin:6px 0 12px">Sirve cualquier Excel o Google Sheets con una columna de nombres. Si además trae mensualidad, WhatsApp o familia, mejor: Pilas reconoce las columnas sola.</p>
+<button class="btn" data-act="imp-archivo">${ic('doc','s')}Elegir el archivo</button>
+<div class="muted" style="margin:6px 2px 0;font-size:13px">Excel (.xlsx) o CSV. En Google Sheets: Archivo → Descargar → Microsoft Excel.</div>
+<label class="f" for="impTxt" style="margin-top:22px">O pega la lista aquí</label><textarea id="impTxt" style="min-height:120px" placeholder="Sofía Martínez, 60, 0414 1234567&#10;Diego Pérez, 60, 0412 7654321"></textarea>
+<button class="btn sec" data-act="imp-pegar">Usar esta lista</button>
+<button class="linkbtn" data-act="imp-plantilla" style="display:block;margin:16px auto 0">Descargar una plantilla de ejemplo</button>`,keep);return;}
+  const f=imp.filas,cab=imp.desde?f[0]:null,nc=Math.max(...f.map(r=>r.length)),datos=f.slice(imp.desde);
+  const nomCol=c=>cab&&String(cab[c]||'').trim()?String(cab[c]).trim():'Columna '+String.fromCharCode(65+c);
+  const sel=k=>`<select id="impC_${k}" data-act="imp-col" data-k="${k}"><option value="-1">${k==='nombre'?'Elige la columna':'No tiene'}</option>${Array.from({length:nc},(_,c)=>`<option value="${c}"${imp.map[k]===c?' selected':''}>${esc(nomCol(c))}${datos[0]&&datos[0][c]!=null?' (ej: '+esc(String(datos[0][c]).slice(0,18))+')':''}</option>`).join('')}</select>`;
+  const L=filasImp(),nuevos=L.filter(x=>!x.problema),rep=L.filter(x=>x.problema==='repetido'),sinT=nuevos.filter(x=>!(x.tarifa>0));
+  let opts='';for(let k=Math.max(0,MES_HOY-2);k<=Math.min(11,MES_HOY+1);k++)opts+=`<option value="${ymDe(k)}"${ymDe(k)===imp.mes?' selected':''}>${MESL[k]} ${ANIO}</option>`;
+  abrir(`<h2 id="sheetTitle">Revisa tus alumnos</h2><p class="muted" style="margin:6px 0 4px">${imp.archivo?esc(imp.archivo)+' · ':''}${datos.length} fila${datos.length===1?'':'s'}. Dinos qué es cada columna.</p>
+<label class="chk" style="display:flex;gap:8px;align-items:center;margin:10px 0 4px"><input type="checkbox" data-act="imp-cab" ${imp.desde?'checked':''}> La primera fila son los títulos</label>
+${CAMPOS.map(c=>`<label class="f" for="impC_${c[0]}">${c[1]}</label>${sel(c[0])}`).join('')}
+${imp.map.nombre>=0?`<div class="card" style="margin-top:16px;padding:4px 14px">${nuevos.slice(0,6).map(x=>`<div class="kv"><span>${esc(x.nombre)}${x.familia?' <span class="muted">· '+esc(x.familia)+'</span>':''}</span><b>${x.tarifa>0?money(x.tarifa):'—'}</b></div>`).join('')}${nuevos.length>6?`<div class="muted" style="padding:10px 0">y ${nuevos.length-6} más</div>`:''}</div>
+${rep.length?`<div class="muted" style="margin-top:8px">${rep.length} ya está${rep.length===1?'':'n'} en Pilas y no se repite${rep.length===1?'':'n'}: ${esc(rep.slice(0,3).map(x=>x.nombre).join(', '))}${rep.length>3?'…':''}</div>`:''}
+${sinT.length?`<label class="f" for="impTar">Mensualidad para los ${sinT.length} que no la tienen</label><div class="money"><span>$</span><input id="impTar" type="text" inputmode="decimal" placeholder="60" value="${esc(String(imp.tarifaDef||''))}"></div>`:''}
+<label class="f" for="impMes">Empiezan a pagar en</label><select id="impMes" data-act="imp-mes">${opts}</select>
+<button class="btn" data-act="imp-ok"${nuevos.length?'':' disabled'}>Agregar ${nuevos.length} alumno${nuevos.length===1?'':'s'}</button>`:'<div class="muted" style="margin-top:12px">Elige la columna de los nombres para ver la vista previa.</div>'}
+<button class="btn sec" data-act="imp-otro">Usar otro archivo</button>`,keep);
+}
+function tarifaDe(v){if(typeof v==='number')return Math.round(v*100)/100;let x=String(v||'').replace(/[^\d.,]/g,'');if(!x)return 0;
+  if(x.indexOf(',')>=0&&x.indexOf('.')>=0)x=x.lastIndexOf(',')>x.lastIndexOf('.')?x.replace(/\./g,'').replace(',','.'):x.replace(/,/g,'');
+  else if(x.indexOf(',')>=0)x=/,\d{3}$/.test(x)&&x.length>4?x.replace(/,/g,''):x.replace(',','.');
+  else if(/\.\d{3}$/.test(x))x=x.replace(/\./g,'');
+  const n=parseFloat(x);return n>0&&n<100000?Math.round(n*100)/100:0;}
+const telImp=v=>{if(typeof v==='number')v=String(Math.round(v));let t=String(v||'').replace(/[^\d+]/g,'');if(/^4\d{9}$/.test(t))t='0'+t; // Excel le quita el 0 a 0414…
+  return t.length>=7?t:'';};
+const nombreDe=v=>{let n=String(v==null?'':v).replace(/\s+/g,' ').trim();if(n&&n===n.toUpperCase()&&/[A-ZÁÉÍÓÚÑ]/.test(n))n=n.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());return n.slice(0,80);};
+function filasImp(){
+  if(!(imp.map.nombre>=0))return [];
+  const ya=new Set(S.alumnos.map(a=>normT(a.nombre))),vistos=new Set(),out=[];
+  imp.filas.slice(imp.desde).forEach(r=>{const nombre=nombreDe(r[imp.map.nombre]);if(!nombre||/^(total|totales|suma)$/i.test(normT(nombre)))return;
+    const k=normT(nombre),x={nombre,tarifa:imp.map.tarifa>=0?tarifaDe(r[imp.map.tarifa]):0,whatsapp:imp.map.whatsapp>=0?telImp(r[imp.map.whatsapp]):'',familia:imp.map.familia>=0?nombreDe(r[imp.map.familia]):''};
+    if(ya.has(k)||vistos.has(k))x.problema='repetido';vistos.add(k);out.push(x);});
+  return out;
+}
+// Adivina qué es cada columna: por el título y, si no hay títulos, por lo que trae.
+function adivinar(){
+  const f=imp.filas,nc=Math.max(...f.map(r=>r.length)),cab=(f[0]||[]).map(normT);
+  const porTitulo=cab.some(h=>CAMPOS.some(c=>c[2].test(h)));imp.desde=porTitulo?1:0;imp.map={};
+  if(porTitulo)CAMPOS.forEach(c=>{const i=cab.findIndex((h,ix)=>c[2].test(h)&&!Object.values(imp.map).includes(ix));if(i>=0)imp.map[c[0]]=i;});
+  const d=f.slice(imp.desde,imp.desde+30),usada=c=>Object.values(imp.map).includes(c);
+  const frac=(c,fn)=>{const v=d.map(r=>r[c]).filter(x=>x!=null&&String(x).trim()!=='');return v.length?v.filter(fn).length/v.length:0;};
+  for(let c=0;c<nc;c++){if(usada(c))continue;
+    if(!(imp.map.whatsapp>=0)&&frac(c,v=>{const t=String(typeof v==='number'?Math.round(v):v).replace(/[^\d]/g,'');return t.length>=10&&t.length<=13;})>.6){imp.map.whatsapp=c;continue;}
+    if(!(imp.map.tarifa>=0)&&frac(c,v=>{const n=tarifaDe(v);return n>=5&&n<=2000&&String(v).replace(/[^\d]/g,'').length<=7;})>.6){imp.map.tarifa=c;continue;}
+    if(!(imp.map.nombre>=0)&&frac(c,v=>typeof v==='string'&&/[a-záéíóúñ]{2,}/i.test(v)&&!/\d{4}/.test(v))>.6){imp.map.nombre=c;continue;}}
+}
+function cargarFilas(filas,archivo){
+  filas=(filas||[]).map(r=>(r||[]).map(v=>v==null?null:(typeof v==='string'?v.trim():v))).filter(r=>r.some(v=>v!=null&&v!==''));
+  if(!filas.length){err('No encontré filas con datos');return;}
+  if(filas.length>1000){err('Son demasiadas filas (máximo 1.000)');return;}
+  // Si arriba hay un título ("Lista de alumnos"), arranca en la fila de los encabezados
+  const h=filas.slice(0,6).findIndex(r=>r.filter(v=>CAMPOS.some(c=>c[2].test(normT(v)))).length>=1&&r.filter(v=>v!=null&&v!=='').length>=2);
+  if(h>0)filas=filas.slice(h);
+  imp.filas=filas;imp.archivo=archivo||'';adivinar();pintarImpAlu();
+}
+function partirTexto(t){
+  const lineas=String(t||'').replace(/\r/g,'').split('\n').filter(l=>l.trim());if(!lineas.length)return [];
+  const sep=lineas.some(l=>l.indexOf('\t')>=0)?'\t':(lineas.filter(l=>l.indexOf(';')>=0).length>=lineas.length/2?';':',');
+  return lineas.map(l=>{const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];
+    if(q){if(ch==='"'&&l[i+1]==='"'){cur+='"';i++;}else if(ch==='"')q=false;else cur+=ch;}
+    else if(ch==='"')q=true;else if(ch===sep){out.push(cur);cur='';}else cur+=ch;}out.push(cur);return out;});
+}
+const inpImp=document.createElement('input');inpImp.type='file';inpImp.accept='.xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv';inpImp.tabIndex=-1;inpImp.setAttribute('aria-hidden','true');inpImp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(inpImp);
+inpImp.addEventListener('change',async()=>{const f=inpImp.files&&inpImp.files[0];inpImp.value='';if(!f)return;
+  if(f.size>8e6){err('El archivo es muy grande');return;}
+  try{
+    if(/\.xlsx$/i.test(f.name)||/spreadsheetml/.test(f.type)){
+      const hojas=await PilasImportar.leerLibro(await f.arrayBuffer());
+      const nom=Object.keys(hojas).sort((a,b)=>(hojas[b]||[]).filter(Boolean).length-(hojas[a]||[]).filter(Boolean).length)[0];
+      if(!nom){err('Ese Excel no tiene hojas con datos');return;}
+      cargarFilas(hojas[nom].map(r=>r?Array.from(r,v=>v===undefined?null:v):[]),f.name);
+    }else if(/\.xls$/i.test(f.name)){err('Ese es un Excel viejo (.xls). Ábrelo y guárdalo como .xlsx');}
+    else cargarFilas(partirTexto(await f.text()),f.name);
+  }catch(e){err(e&&e.message==='NAVEGADOR'?'Tu navegador no puede abrir Excel. Prueba con Chrome o pega la lista.':'No pude leer ese archivo. ¿Es un Excel (.xlsx) o CSV?');}
+});
+function confirmarImpAlu(){
+  const def=$('impTar')?num($('impTar').value):0,L=filasImp().filter(x=>!x.problema);
+  if(L.some(x=>!(x.tarifa>0))&&!(def>0)){err('Escribe la mensualidad para los que no la tienen');return;}
+  const mes=($('impMes')&&$('impMes').value)||ymDe(MES_HOY);
+  L.forEach(x=>S.alumnos.push({nombre:x.nombre,tarifa:x.tarifa>0?x.tarifa:def,activo:true,tipo:'Mensual',alta:mes,whatsapp:x.whatsapp,familia:x.familia}));
+  S.demo=false;imp=null;guardar();cerrar();filtroAlu='act';refrescar();ir('alu');toast('✓ '+L.length+' alumno'+(L.length===1?'':'s')+' agregado'+(L.length===1?'':'s'));
+}
+function plantillaImp(){const txt='﻿Nombre;Mensualidad;WhatsApp;Familia\r\nSofía Martínez;60;0414 1234567;Martínez\r\nDiego Martínez;60;0414 1234567;Martínez\r\nValentina Rojas;50;0412 7654321;\r\n';
+  const url=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='plantilla-alumnos-pilas.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  toast('Plantilla descargada. Ábrela con Excel o Google Sheets, llénala y súbela.');}
 
 // ---------- Eventos ----------
 document.addEventListener('click',e=>{
@@ -1596,6 +1698,13 @@ document.addEventListener('click',e=>{
     case 'copiar':{const ta=$('waTxt');if(ta)copiar(ta.value);break;}
     case 'instalar':instalar();break;
     case 'cfg-abrir':abrirSetup(true);break;
+    case 'imp-alu':abrirImpAlu();break;
+    case 'imp-blanco':{const aj=S.ajustes,b0=base();b0.ajustes=aj;b0.demo=false;S=b0;ultimo=null;reg=nuevoReg();guardar();refrescar();abrirImpAlu();break;}
+    case 'imp-archivo':inpImp.click();break;
+    case 'imp-pegar':{const t=$('impTxt').value;if(!t.trim()){err('Pega la lista primero');break;}cargarFilas(partirTexto(t),'');break;}
+    case 'imp-plantilla':plantillaImp();break;
+    case 'imp-otro':imp.filas=null;pintarImpAlu();break;
+    case 'imp-ok':confirmarImpAlu();break;
     case 'cfg-sig':setupSig();break;
     case 'cfg-atras':setupAtras();break;
     case 'cfg-fin':terminarSetup(v);break;
@@ -1653,6 +1762,9 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(imp&&t.dataset&&t.dataset.act==='imp-col'){const k=t.dataset.k,c=+t.value;Object.keys(imp.map).forEach(x=>{if(imp.map[x]===c&&x!==k)delete imp.map[x];});if(c>=0)imp.map[k]=c;else delete imp.map[k];imp.tarifaDef=$('impTar')?$('impTar').value:imp.tarifaDef;pintarImpAlu(true);return;}
+  if(imp&&t.dataset&&t.dataset.act==='imp-cab'){imp.desde=t.checked?1:0;imp.tarifaDef=$('impTar')?$('impTar').value:imp.tarifaDef;pintarImpAlu(true);return;}
+  if(imp&&t.id==='impMes'){imp.mes=t.value;return;}
   if(t.id==='repFile'&&t.files&&t.files[0]){leerRep();leerImagen(t.files[0],url=>{if(!url){err('No pude leer esa imagen. Prueba con otra captura.');return;}rep.img=url;pintarRep(true);});return;}
   if(t.dataset&&t.dataset.esp!==undefined){reg.especial[t.dataset.esp]=t.checked;pintarTotal();}
   else if(t.dataset&&t.dataset.her!==undefined){reg.hermanos[t.dataset.her]=t.checked;pintarTotal();}
