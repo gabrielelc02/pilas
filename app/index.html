@@ -145,6 +145,7 @@ h2{font-family:var(--display);font-weight:var(--display-w);font-size:24px;letter
 .mini .v{font-weight:700;font-size:18px;margin-top:2px}
 .vin{color:var(--in-num)}.vout{color:var(--out-num)}.vbad{color:var(--bad-ink)}
 /* Controles */
+.setbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:2px}.setbar span{display:block;height:100%;background:var(--primary);border-radius:3px;transition:width .3s}
 .seg{display:flex;gap:4px;background:var(--surface);padding:4px;border-radius:16px;box-shadow:0 0 0 1px var(--line);margin-bottom:12px}
 .seg button{flex:1;border:0;background:none;border-radius:12px;min-height:42px;font-weight:700;font-size:14px;color:var(--muted)}
 .seg button.on{background:var(--btn-bg);color:var(--btn-ink)}
@@ -402,7 +403,7 @@ const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'
 const METODOS=['Zelle','Pago móvil','Transferencia Bs','Efectivo USD','Efectivo Bs','Binance'];
 const CONCEPTOS=['Mensualidad','Inscripción','Clase suelta','Clase particular','Otro ingreso'];
 const CAT_GASTOS=['Alquiler de cancha','Entrenadores','Material deportivo','Mantenimiento','Marketing','Servicios','Otro'];
-const EMOJIS=['🏅','🎾','⚽','🏊','🥋','🏀'];
+const EMOJIS=['🏅','🎾','⚽','🏊','🥋','🏀','🏐','💃','🤸','🎵','💬','📚'];
 // Tasa de ejemplo: el prototipo no se conecta al BCV
 const TASA_EJEMPLO={dolar:245.5,euro:284.2};
 
@@ -478,7 +479,7 @@ const DEMO=[
 function base(){return {v:2,anio:ANIO,seq:0,demo:true,tasaManual:null,
   ajustes:{academia:'Academia de ejemplo',usuario:WEB?'':'Gabriele',emoji:'🏅',
     datosPago:'Pago móvil: Banco de ejemplo · 0414 000 0000 · V-00.000.000\nZelle: pagos@academia-ejemplo.com',
-    tasaFuente:'dolar',tasaPropia:0,descuentoPct:10,descuentoMetodos:['Zelle','Efectivo USD','Binance']},
+    tasaFuente:'dolar',tasaPropia:0,descuentoPct:10,descuentoMetodos:['Zelle','Efectivo USD','Binance'],tipo:'',metodos:[],tarifaBase:0,configurada:false},
   alumnos:[],ingresos:[],marcas:{},precios:{},gastos:[],reportes:[]};}
 function semilla(){
   const S0=base(),tasa=TASA_EJEMPLO.dolar,pagos=[];
@@ -537,8 +538,25 @@ function TE(){const f=AJ().tasaFuente;return f==='euro'?'BCV euro':(f==='propia'
 function tasaActual(){const a=AJ();
   if(a.tasaFuente==='propia')return a.tasaPropia>0?{valor:a.tasaPropia,propia:true}:null;
   if(S.tasaManual&&S.tasaManual.fecha===HOY&&S.tasaManual.fuente===a.tasaFuente)return {valor:S.tasaManual.valor,manual:true};
+  const b=BCV[a.tasaFuente==='euro'?'euro':'dolar'];
+  if(b&&b.valor>0)return {valor:b.valor,bcv:true,fecha:b.fecha};
   return {valor:TASA_EJEMPLO[a.tasaFuente]||TASA_EJEMPLO.dolar,ejemplo:true};}
-const notaTasa=t=>t.propia?'de la academia':(t.manual?'escrita a mano hoy':'valor de ejemplo');
+// Tasa oficial del BCV (dólar y euro), leída de ve.dolarapi.com, que la toma de bcv.org.ve. Se guarda y se renueva cada 3 horas.
+const BCV_KEY='pilas-bcv';
+let BCV=(()=>{try{return JSON.parse(localStorage.getItem(BCV_KEY)||'{}')||{};}catch(e){return {};}})();
+const fechaBCV=f=>{const d=new Date(f);return isNaN(d)?'':d.getDate()+'/'+pad(d.getMonth()+1);};
+async function leerBCV(forzar){
+  if(!forzar&&BCV.leida&&Date.now()-BCV.leida<3*3600e3)return false;
+  try{
+    const r=await Promise.all(['dolares','euros'].map(x=>fetch('https://ve.dolarapi.com/v1/'+x+'/oficial',{cache:'no-store'}).then(y=>y.ok?y.json():null).catch(()=>null)));
+    const v=j=>{const n=j&&Number(j.promedio||j.venta||j.compra);return n>0&&n<1e7?{valor:Math.round(n*10000)/10000,fecha:String(j.fechaActualizacion||'')}:null;};
+    const d=v(r[0]),e=v(r[1]);if(!d&&!e)return false;
+    BCV={dolar:d||BCV.dolar,euro:e||BCV.euro,leida:Date.now()};try{localStorage.setItem(BCV_KEY,JSON.stringify(BCV));}catch(x){}
+    return true;
+  }catch(x){return false;}
+}
+async function refrescarBCV(forzar){const ok=await leerBCV(forzar);if(ok&&S){derivar();pintarTodo();}if(forzar)toast(ok?'✓ Tasa BCV actualizada':'⚠️ No pude leer el BCV ahora. Intenta en un rato.');return ok;}
+const notaTasa=t=>t.propia?'de la academia':(t.manual?'escrita a mano hoy':(t.bcv?'BCV'+(t.fecha&&fechaBCV(t.fecha)?' del '+fechaBCV(t.fecha):''):'valor de ejemplo, sin conexión al BCV'));
 
 // Arma la vista de datos: lo pagado, marcas y precios especiales de cada alumno por mes
 function derivar(){
@@ -828,7 +846,7 @@ function pintarReg(){
   const hs=hermanosItems();
   const fam=hs.length?`<div class="fam"><b style="font-size:14px">Cobrar también a la familia ${esc(a.familia)}</b>${hs.map(x=>{const txt=x.items.length?x.items.map(i=>MES[i.m]+' '+money(i.monto)).join(' · '):'ya pagó esos meses';
     return `<label><input type="checkbox" data-her="${esc(x.a.nombre)}"${x.on?' checked':''}${x.items.length?'':' disabled'}><span>${esc(x.a.nombre)} <span class="muted">· ${txt}</span></span></label>`;}).join('')}</div>`:'';
-  const met=METODOS.map(x=>`<button class="chip${x===reg.metodo?' on':''}" data-act="metodo" data-v="${esc(x)}" aria-pressed="${x===reg.metodo}">${esc(x)}</button>`).join('');
+  const met=MET().map(x=>`<button class="chip${x===reg.metodo?' on':''}" data-act="metodo" data-v="${esc(x)}" aria-pressed="${x===reg.metodo}">${esc(x)}</button>`).join('');
   const desc=descAplica()?`<div class="desc"><span>${ic('tag')}</span><div class="tx"><b>Descuento por pago en divisas (−${AJ().descuentoPct}%)</b><div>${reg.desc?'Aplicado: el mes queda pagado con el monto rebajado.':'Sin aplicar en este pago.'}</div></div><button class="sw${reg.desc?' on':''}" data-act="desc" role="switch" aria-checked="${reg.desc}" aria-label="Aplicar descuento"></button></div>`:'';
   const con=CONCEPTOS.map(x=>`<button class="chip${x===reg.concepto?' on':''}" data-act="concepto" data-v="${esc(x)}" aria-pressed="${x===reg.concepto}">${esc(x)}</button>`).join('');
   $('regResto').innerHTML=`<div class="card"><h3>¿Qué meses paga?</h3><div class="chips">${chips}</div>${montos}${fam}</div>
@@ -998,7 +1016,7 @@ function quitarPrecio(n,m){delete S.precios[n+'|'+ymDe(m)];guardar();cerrar();re
 function abrirNuevo(){
   let opts='';for(let k=Math.max(0,MES_HOY-1);k<=Math.min(11,MES_HOY+1);k++)opts+=`<option value="${ymDe(k)}"${k===MES_HOY?' selected':''}>${MESL[k]} ${ANIO}</option>`;
   abrir(`<h2 id="sheetTitle">Nuevo alumno</h2><label class="f" for="nvNom">Nombre y apellido</label><input class="inp" id="nvNom" placeholder="Ej: Sofía Martínez" autocapitalize="words" autocomplete="off">
-<label class="f" for="nvTar">Mensualidad</label><div class="money"><span>$</span><input id="nvTar" type="text" inputmode="decimal" placeholder="60"></div>
+<label class="f" for="nvTar">Mensualidad</label><div class="money"><span>$</span><input id="nvTar" type="text" inputmode="decimal" placeholder="60" value="${AJ().tarifaBase>0?coma(AJ().tarifaBase):''}"></div>
 <label class="f" for="nvMes">Empieza en</label><select id="nvMes">${opts}</select>
 <label class="f" for="nvWa">WhatsApp del representante (opcional)</label><input class="inp" id="nvWa" type="tel" placeholder="0414 123 4567">
 <label class="f" for="nvFam">Familia (opcional)</label><input class="inp" id="nvFam" list="dlFam" placeholder="Si tiene hermanos en la academia">${familiasDatalist()}
@@ -1045,7 +1063,7 @@ function pintarGasto(keep){
   abrir(`<h2 id="sheetTitle">Registrar gasto</h2>
 <label class="f">Categoría</label><div class="chips">${CAT_GASTOS.map(x=>`<button class="chip${x===gasto.categoria?' on':''}" data-act="gcat" data-v="${esc(x)}" aria-pressed="${x===gasto.categoria}">${esc(x)}</button>`).join('')}</div>
 <label class="f" for="gDesc">Descripción</label><input class="inp" id="gDesc" placeholder="Ej: alquiler de canchas de ${MESL[MES_HOY].toLowerCase()}" value="${esc(gasto.desc)}">
-<label class="f">¿Cómo se pagó?</label><div class="chips">${METODOS.map(x=>`<button class="chip${x===gasto.metodo?' on':''}" data-act="gmet" data-v="${esc(x)}" aria-pressed="${x===gasto.metodo}">${esc(x)}</button>`).join('')}</div>
+<label class="f">¿Cómo se pagó?</label><div class="chips">${MET().map(x=>`<button class="chip${x===gasto.metodo?' on':''}" data-act="gmet" data-v="${esc(x)}" aria-pressed="${x===gasto.metodo}">${esc(x)}</button>`).join('')}</div>
 ${isBs(gasto.metodo)?cajaTasa('gConv'):''}
 <label class="f" for="gMonto">Monto</label><div class="money"><span>$</span><input id="gMonto" type="text" inputmode="decimal" placeholder="0" value="${esc(gasto.monto)}"></div>
 <label class="f" for="gFecha">Fecha</label><input class="inp" id="gFecha" type="date" value="${esc(gasto.fecha)}">
@@ -1070,7 +1088,7 @@ function deshacerGasto(){S.gastos=S.gastos.filter(g=>g.id!==ultimoGasto);ultimoG
 function editarTasa(){
   const t=D.tasa,prop=AJ().tasaFuente==='propia';
   abrir(`<h2 id="sheetTitle">Tasa ${esc(TE())}</h2><div class="muted" style="margin-top:4px">${t?'Actual: '+fmt(t.valor,4)+' ('+notaTasa(t)+')':'Sin tasa'}</div>
-${prop?'':'<div class="card flat" style="margin-top:12px"><b style="font-size:14px">En la app real se lee sola del BCV</b><div class="muted">Se actualiza cada 3 horas desde bcv.org.ve y hay un botón para actualizarla al momento. Este prototipo no se conecta al BCV: usa un valor de ejemplo.</div></div>'}
+${prop?'':`<div class="card flat" style="margin-top:12px"><b style="font-size:14px">Se lee sola del BCV</b><div class="muted">Pilas toma la tasa oficial del BCV (${AJ().tasaFuente==='euro'?'euro':'dólar'}) y la renueva cada 3 horas. Si ves que no coincide, escríbela a mano: vale solo por hoy.</div><button class="btn sec sm" data-act="bcv-ya" style="margin-top:10px">Actualizar ahora</button></div>`}
 <label class="f" for="tasaMan">${prop?'Tasa de la academia':'O escríbela a mano (vale por hoy)'}</label><input class="inp" id="tasaMan" type="text" inputmode="decimal" placeholder="Ej: 245,50">
 <button class="btn" data-act="guardar-tasa">Guardar tasa</button>
 <div class="muted" style="margin-top:12px;text-align:center">¿Usar BCV euro, dólar o una tasa propia? Finanzas → Ajustes.</div>`);
@@ -1096,11 +1114,12 @@ function pintarAjustes(keep){
 <label class="f" for="ajPago">Datos para pagar</label><textarea id="ajPago" style="min-height:110px" placeholder="Pago móvil: Banco · teléfono · cédula&#10;Zelle: correo&#10;Binance: correo">${esc(ajE.datosPago||'')}</textarea>
 <div class="muted" style="margin-top:6px">Se agregan al final de cada cobro, aviso y estado de cuenta.</div>
 <label class="f">Tasa para pagos en bolívares</label><div class="seg" style="margin-bottom:8px">${[['dolar','BCV dólar'],['euro','BCV euro'],['propia','Propia']].map(x=>`<button class="${f===x[0]?'on':''}" data-act="ajtasa" data-v="${x[0]}" aria-pressed="${f===x[0]}">${x[1]}</button>`).join('')}</div>
-${f==='propia'?`<label class="sr" for="ajTasa">Tasa propia</label><input class="inp" id="ajTasa" type="text" inputmode="decimal" placeholder="Bs por cada $ (ej. 245,50)" value="${esc(ajE.tasaPropiaTxt!==undefined?ajE.tasaPropiaTxt:(ajE.tasaPropia?coma(ajE.tasaPropia):''))}"><div class="muted" style="margin-top:6px">La tasa propia no vence: queda hasta que la cambies.</div>`:'<div class="muted">En la app real se lee sola de bcv.org.ve cada 3 horas. Aquí es un valor de ejemplo.</div>'}
+${f==='propia'?`<label class="sr" for="ajTasa">Tasa propia</label><input class="inp" id="ajTasa" type="text" inputmode="decimal" placeholder="Bs por cada $ (ej. 245,50)" value="${esc(ajE.tasaPropiaTxt!==undefined?ajE.tasaPropiaTxt:(ajE.tasaPropia?coma(ajE.tasaPropia):''))}"><div class="muted" style="margin-top:6px">La tasa propia no vence: queda hasta que la cambies.</div>`:'<div class="muted">Se lee sola del BCV y se renueva cada 3 horas.</div>'}
 <label class="f" for="ajPct">Descuento por pagar en divisas</label><div style="display:flex;gap:10px;align-items:center"><input class="inp" id="ajPct" type="text" inputmode="decimal" style="width:110px" value="${ajE.descuentoPct||0}"><span class="muted">% de descuento (0 = sin descuento)</span></div>
-<div class="muted" style="margin:10px 0 8px">Aplica a estos métodos:</div><div class="chips">${METODOS.map(x=>`<button class="chip${metsDesc.indexOf(x)>=0?' on':''}" data-act="ajmet" data-v="${esc(x)}" aria-pressed="${metsDesc.indexOf(x)>=0}">${esc(x)}</button>`).join('')}</div>
+<div class="muted" style="margin:10px 0 8px">Aplica a estos métodos:</div><div class="chips">${MET().filter(x=>!isBs(x)).map(x=>`<button class="chip${metsDesc.indexOf(x)>=0?' on':''}" data-act="ajmet" data-v="${esc(x)}" aria-pressed="${metsDesc.indexOf(x)>=0}">${esc(x)}</button>`).join('')}</div>
 <button class="btn" data-act="guardar-ajustes">Guardar ajustes</button>
 <label class="f" style="margin-top:26px">Reporte semanal por correo</label><div class="card flat"><div class="muted" style="margin-bottom:10px">Cada lunes a las 8:00 le llega a los dueños un correo con quién debe el mes anterior y el mes en curso.</div><button class="btn sec sm" data-act="reporte">${ic('mail','s')}Ver ejemplo del reporte</button></div>
+<label class="f" style="margin-top:20px">Tu academia</label><div class="card flat"><div class="muted" style="margin-bottom:10px">${AJ().tipo?esc(AJ().tipo)+' · ':''}${esc(MET().join(', '))}</div><button class="btn sec sm" data-act="cfg-abrir">Configurar de nuevo</button></div>
 <label class="f" style="margin-top:20px">Respaldo</label><div class="card flat"><div class="muted" style="margin-bottom:10px">Tus datos viven solo en este teléfono. Si borras la app o pierdes el teléfono, se pierden. Descarga un respaldo cada semana y guárdalo fuera del teléfono. ${textoResp()}</div><button class="btn sec sm" data-act="respaldo">${ic('out','s')}Descargar respaldo</button> <button class="btn sec sm" data-act="restaurar" style="margin-top:8px">Restaurar un respaldo</button></div>
 ${OPINION_WA||WEB?`<label class="f" style="margin-top:20px">Sobre este prototipo</label><div class="card flat">${OPINION_WA?`<a class="btn wa" style="margin-top:0" href="${esc(opinionHref())}" target="_blank" rel="noopener">${ic('wa','s')}Danos tu opinión</a>`:''}${WEB?`${instalada()?'':`<button class="btn sec" data-act="instalar">${ic('out','s')}Cómo instalarla</button>`}`:''}</div>`:''}
 <label class="f" style="margin-top:20px">Datos de ejemplo</label><div class="card flat"><div class="muted" style="margin-bottom:10px">${S.demo?'Estás usando 14 alumnos de ejemplo con pagos, deudas y gastos. Todo lo que registres se guarda solo en este teléfono.':'Empezaste en blanco. Puedes volver a cargar los datos de ejemplo cuando quieras.'}</div>
@@ -1190,7 +1209,7 @@ ${rep.img?`<button class="ghost" style="margin-top:8px" data-act="rep-quitar">${
 <label class="f">¿En qué moneda pagaste?</label><div class="seg" style="margin-bottom:0" role="group" aria-label="Moneda">${[['USD','Dólares'],['Bs','Bolívares']].map(x=>`<button class="${rep.moneda===x[0]?'on':''}" data-act="rep-moneda" data-v="${x[0]}" aria-pressed="${rep.moneda===x[0]}">${x[1]}</button>`).join('')}</div>
 <label class="f" for="repMonto">Monto pagado</label><div class="money"><span>${rep.moneda==='Bs'?'Bs':'$'}</span><input id="repMonto" type="text" inputmode="decimal" value="${esc(sug)}"></div>
 ${rep.moneda==='Bs'&&tasa?'<div class="muted" id="repEq" style="margin-top:6px"></div>':''}
-<label class="f">¿Cómo pagaste?</label><div class="chips">${METODOS.map(x=>`<button class="chip${x===rep.metodo?' on':''}" data-act="rep-metodo" data-v="${esc(x)}" aria-pressed="${x===rep.metodo}">${esc(x)}</button>`).join('')}</div>
+<label class="f">¿Cómo pagaste?</label><div class="chips">${MET().map(x=>`<button class="chip${x===rep.metodo?' on':''}" data-act="rep-metodo" data-v="${esc(x)}" aria-pressed="${x===rep.metodo}">${esc(x)}</button>`).join('')}</div>
 <label class="f" for="repRef">Referencia (opcional)</label><input class="inp" id="repRef" inputmode="numeric" placeholder="Si adjuntaste la captura, no hace falta" value="${esc(rep.ref)}">
 <button class="btn" data-act="rep-enviar">Enviar comprobante</button>`;
   }
@@ -1403,7 +1422,7 @@ function limpiarResp(d){
   const o=Object.assign({},b,{v:2,anio:d.anio,seq:num_(d.seq),demo:!!d.demo,ultimoResp:txt_(d.ultimoResp)});
   o.ajustes=Object.assign({},b.ajustes);const aj=d.ajustes||{};
   Object.keys(b.ajustes).forEach(k=>{const v=aj[k],t=b.ajustes[k];if(v==null)return;
-    o.ajustes[k]=Array.isArray(t)?(Array.isArray(v)?v.map(txt_):t):typeof t==='number'?num_(v):txt_(v);});
+    o.ajustes[k]=Array.isArray(t)?(Array.isArray(v)?v.map(txt_):t):typeof t==='number'?num_(v):typeof t==='boolean'?v===true:txt_(v);});
   if(aj.tasaPropiaTxt!=null)o.ajustes.tasaPropiaTxt=txt_(aj.tasaPropiaTxt);
   o.alumnos=d.alumnos.filter(a=>esObj(a)&&a.nombre).map(a=>({nombre:txt_(a.nombre),tarifa:num_(a.tarifa),activo:!!a.activo,tipo:txt_(a.tipo)||'Mensual',alta:txt_(a.alta),whatsapp:txt_(a.whatsapp),familia:txt_(a.familia)}));
   o.ingresos=d.ingresos.filter(r=>esObj(r)&&fechaOk(r.fecha)).map(r=>{const x={};Object.keys(r).forEach(k=>{x[k]=(k==='id'||k==='monto')?num_(r[k]):(typeof r[k]==='number'?r[k]:txt_(r[k]));});return x;});
@@ -1433,6 +1452,82 @@ function confirmarResp(){if(!respPend)return;
   try{sessionStorage.setItem('pilas-resp-aviso','✓ Listo: respaldo restaurado');}catch(e){}
   respPend=null;location.reload();}
 try{const t=sessionStorage.getItem('pilas-resp-aviso');if(t){sessionStorage.removeItem('pilas-resp-aviso');setTimeout(()=>toast(t),1400);}}catch(e){}
+
+
+// ---------- Configuración inicial de la academia (la primera vez que se abre) ----------
+const TIPOS=[['Tenis','🎾'],['Fútbol','⚽'],['Natación','🏊'],['Artes marciales','🥋'],['Básquet','🏀'],['Vóleibol','🏐'],['Danza','💃'],['Gimnasia','🤸'],['Música','🎵'],['Idiomas','💬'],['Clases y tareas','📚'],['Otra','🏅']];
+const METODOS_TODOS=['Pago móvil','Transferencia Bs','Punto de venta Bs','Efectivo Bs','Zelle','Efectivo USD','Binance','Zinli','PayPal'];
+const PLANTILLA_PAGO={'Pago móvil':'Pago móvil: Banco · teléfono · cédula','Transferencia Bs':'Transferencia: Banco · número de cuenta · cédula o RIF','Zelle':'Zelle: correo · a nombre de','Binance':'Binance: correo o Pay ID','Zinli':'Zinli: correo','PayPal':'PayPal: correo'};
+function MET(){const m=AJ().metodos;return Array.isArray(m)&&m.length?m:METODOS;}
+let cfg=null,enSetup=false;
+function pasosCfg(){const bs=cfg.metodos.some(isBs),usd=cfg.metodos.some(m=>!isBs(m));return ['inicio','tipo','metodos'].concat(bs?['tasa']:[],usd?['divisas']:[],['pago','tarifa','listo']);}
+function abrirSetup(desdeAj){
+  const a=JSON.parse(JSON.stringify(AJ())),nueva=!a.configurada&&(a.academia==='Academia de ejemplo'||!a.academia);
+  cfg=Object.assign(a,{paso:'inicio',desdeAj:!!desdeAj});
+  if(!Array.isArray(cfg.metodos)||!cfg.metodos.length)cfg.metodos=nueva?[]:METODOS.slice();
+  if(nueva){cfg.academia='';cfg.datosPago='';cfg.descuentoPct=0;cfg.descuentoMetodos=[];cfg.emoji='';}
+  cfg.pctOtro=[0,5,10,15].indexOf(cfg.descuentoPct||0)<0;
+  enSetup=!desdeAj;$('sclose').classList.toggle('hidden',enSetup);pintarSetup();
+}
+function leerSetup(){
+  if($('cfgAcad')){cfg.academia=$('cfgAcad').value;cfg.usuario=$('cfgUsu').value;}
+  if($('cfgTasa'))cfg.tasaPropiaTxt=$('cfgTasa').value;
+  if($('cfgPct'))cfg.descuentoPct=num($('cfgPct').value);
+  if($('cfgPago'))cfg.datosPago=$('cfgPago').value;
+  if($('cfgTar'))cfg.tarifaBase=num($('cfgTar').value);
+}
+function plantillaPago(){return cfg.metodos.filter(m=>PLANTILLA_PAGO[m]).map(m=>PLANTILLA_PAGO[m]).join('\n');}
+function pintarSetup(keep){
+  const P=pasosCfg(),i=Math.max(0,P.indexOf(cfg.paso)),n=P.length;
+  let h=`<div class="setbar" aria-hidden="true"><span style="width:${Math.round((i+1)/n*100)}%"></span></div><div class="muted" style="margin:8px 0 4px;font-size:13px">Paso ${i+1} de ${n}</div>`;
+  const chip=(act,v,on,txt,extra)=>`<button class="chip${on?' on':''}" data-act="${act}" data-v="${esc(v)}" aria-pressed="${!!on}"${extra||''}>${txt}</button>`;
+  switch(cfg.paso){
+    case 'inicio':h+=`<h2 id="sheetTitle">Configura tu academia</h2><p class="muted" style="margin:6px 0 4px">Te toma un minuto y lo puedes cambiar cuando quieras en Ajustes.</p>
+<label class="f" for="cfgAcad">¿Cómo se llama tu academia?</label><input class="inp" id="cfgAcad" value="${esc(cfg.academia||'')}" placeholder="Ej: Academia Los Altos" autocapitalize="words">
+<label class="f" for="cfgUsu">¿Y tú cómo te llamas?</label><input class="inp" id="cfgUsu" value="${esc(cfg.usuario||'')}" placeholder="Para el saludo y los recibos" autocapitalize="words">`;break;
+    case 'tipo':h+=`<h2 id="sheetTitle">¿Qué enseña tu academia?</h2><p class="muted" style="margin:6px 0 12px">Así Pilas usa su ícono en tus mensajes.</p><div class="chips">${TIPOS.map(t=>chip('cfg-tipo',t[0],cfg.tipo===t[0],t[1]+' '+esc(t[0]))).join('')}</div>`;break;
+    case 'metodos':h+=`<h2 id="sheetTitle">¿Cómo te pagan?</h2><p class="muted" style="margin:6px 0 12px">Marca todos los que aceptas. Solo esos van a salir al registrar un pago.</p><div class="chips">${METODOS_TODOS.concat(cfg.metodos.filter(m=>METODOS_TODOS.indexOf(m)<0)).map(m=>chip('cfg-met',m,cfg.metodos.indexOf(m)>=0,esc(m))).join('')}</div>`;break;
+    case 'tasa':{const f=cfg.tasaFuente||'dolar';h+=`<h2 id="sheetTitle">¿A qué tasa cobras en bolívares?</h2><p class="muted" style="margin:6px 0 12px">Cuando te pagan en bolívares, Pilas convierte con esta tasa. La del BCV se lee sola y se renueva cada 3 horas.</p>
+<div class="seg">${[['dolar','BCV dólar'],['euro','BCV euro'],['propia','Propia']].map(x=>`<button class="${f===x[0]?'on':''}" data-act="cfg-tasa" data-v="${x[0]}" aria-pressed="${f===x[0]}">${x[1]}</button>`).join('')}</div>
+${f==='propia'?`<label class="f" for="cfgTasa">Tu tasa (Bs por cada $)</label><input class="inp" id="cfgTasa" type="text" inputmode="decimal" placeholder="Ej: 245,50" value="${esc(cfg.tasaPropiaTxt!==undefined?cfg.tasaPropiaTxt:(cfg.tasaPropia?coma(cfg.tasaPropia):''))}"><div class="muted" style="margin-top:6px">No vence: queda hasta que la cambies.</div>`:`<div class="muted">${BCV[f]&&BCV[f].valor?'Hoy: '+fmt(BCV[f].valor,2)+' Bs por '+(f==='euro'?'€':'$')+'.':'Se lee del BCV al conectarse a internet.'}</div>`}`;break;}
+    case 'divisas':{const p=cfg.descuentoPct||0,usd=cfg.metodos.filter(m=>!isBs(m));h+=`<h2 id="sheetTitle">¿Das descuento por pagar en divisas?</h2><p class="muted" style="margin:6px 0 12px">Muchas academias cobran menos si pagan en dólares. Pilas lo muestra en cada cobro.</p>
+<div class="chips">${[0,5,10,15].map(x=>chip('cfg-pct',x,!cfg.pctOtro&&p===x,x?x+' %':'No')).join('')}${chip('cfg-pct','otro',cfg.pctOtro,'Otro')}</div>
+${cfg.pctOtro?`<label class="f" for="cfgPct">Porcentaje</label><div style="display:flex;gap:10px;align-items:center"><input class="inp" id="cfgPct" type="text" inputmode="decimal" style="width:110px" value="${p||''}"><span class="muted">%</span></div>`:''}
+${p>0||cfg.pctOtro?`<div class="muted" style="margin:14px 0 8px">Aplica a:</div><div class="chips">${usd.map(m=>chip('cfg-dmet',m,(cfg.descuentoMetodos||[]).indexOf(m)>=0,esc(m))).join('')}</div>`:''}`;break;}
+    case 'pago':h+=`<h2 id="sheetTitle">¿Dónde te pagan?</h2><p class="muted" style="margin:6px 0 4px">Estos datos van al final de cada cobro por WhatsApp, para que la familia pague sin preguntarte.</p>
+<label class="sr" for="cfgPago">Datos para pagar</label><textarea id="cfgPago" style="min-height:130px" placeholder="${esc(plantillaPago()||'Pago móvil: Banco · teléfono · cédula')}">${esc(cfg.datosPago||'')}</textarea><div class="muted" style="margin-top:6px">Puedes dejarlo para después.</div>`;break;
+    case 'tarifa':h+=`<h2 id="sheetTitle">¿Cuánto cobras al mes?</h2><p class="muted" style="margin:6px 0 4px">La mensualidad más común. Sale ya escrita al agregar un alumno, y la cambias si a alguien le toca otra.</p>
+<label class="f" for="cfgTar">Mensualidad</label><div class="money"><span>$</span><input id="cfgTar" type="text" inputmode="decimal" placeholder="60" value="${cfg.tarifaBase>0?coma(cfg.tarifaBase):''}"></div>`;break;
+    case 'listo':{const t=TIPOS.find(x=>x[0]===cfg.tipo)||['','🏅'];h+=`<h2 id="sheetTitle">${t[1]} ${esc(cfg.academia.trim())} está lista</h2>
+<div class="card" style="margin-top:12px"><div class="kv first"><span>Cobras con</span><b style="text-align:right">${esc(cfg.metodos.join(', '))}</b></div>${cfg.metodos.some(isBs)?`<div class="kv"><span>Tasa</span><b>${cfg.tasaFuente==='propia'?'Propia':cfg.tasaFuente==='euro'?'BCV euro':'BCV dólar'}</b></div>`:''}${cfg.descuentoPct>0?`<div class="kv"><span>Descuento en divisas</span><b>${fmt(cfg.descuentoPct,0)} %</b></div>`:''}${cfg.tarifaBase>0?`<div class="kv"><span>Mensualidad</span><b>${money(cfg.tarifaBase)}</b></div>`:''}</div>
+${cfg.desdeAj||!S.demo?`<button class="btn" data-act="cfg-fin" data-v="seguir">Guardar</button>`:`<p class="muted" style="margin:14px 0 0">¿Cómo quieres empezar?</p><button class="btn" data-act="cfg-fin" data-v="blanco">Empezar con mis alumnos</button><button class="btn sec" data-act="cfg-fin" data-v="demo">Ver primero con datos de ejemplo</button>`}
+<button class="btn sec" data-act="cfg-atras">Atrás</button>`;break;}
+  }
+  if(cfg.paso!=='listo')h+=`<button class="btn" data-act="cfg-sig">Siguiente</button>${i>0?'<button class="btn sec" data-act="cfg-atras">Atrás</button>':cfg.desdeAj?'<button class="btn sec" data-act="ajustes">Volver</button>':''}`;
+  abrir(h,keep);
+}
+function setupSig(){
+  leerSetup();const P=pasosCfg(),i=P.indexOf(cfg.paso);
+  if(cfg.paso==='inicio'&&!cfg.academia.trim()){err('Escribe el nombre de tu academia');return;}
+  if(cfg.paso==='tipo'&&!cfg.tipo){err('Elige qué enseña tu academia');return;}
+  if(cfg.paso==='metodos'&&!cfg.metodos.length){err('Marca al menos un método de pago');return;}
+  if(cfg.paso==='tasa'&&cfg.tasaFuente==='propia'){const v=num(cfg.tasaPropiaTxt!==undefined?cfg.tasaPropiaTxt:cfg.tasaPropia);if(!(v>0)){err('Escribe tu tasa');return;}cfg.tasaPropia=v;}
+  if(cfg.paso==='divisas'&&(cfg.descuentoPct<0||cfg.descuentoPct>50)){err('El descuento va de 0 a 50 %');return;}
+  if(cfg.paso==='divisas'&&cfg.descuentoPct>0&&!(cfg.descuentoMetodos||[]).some(m=>cfg.metodos.indexOf(m)>=0)){err('Elige a qué métodos aplica el descuento');return;}
+  if(cfg.paso==='metodos'&&!cfg.datosPago)cfg.datosPago='';
+  cfg.paso=pasosCfg()[Math.min(i+1,pasosCfg().length-1)];pintarSetup();
+}
+function setupAtras(){leerSetup();const P=pasosCfg(),i=P.indexOf(cfg.paso);if(i>0){cfg.paso=P[i-1];pintarSetup();}}
+function terminarSetup(modo){
+  leerSetup();const t=TIPOS.find(x=>x[0]===cfg.tipo)||['','🏅'];
+  const a=Object.assign({},AJ(),{academia:cfg.academia.trim(),usuario:(cfg.usuario||'').trim(),tipo:cfg.tipo,emoji:t[1],metodos:cfg.metodos.slice(),
+    tasaFuente:cfg.metodos.some(isBs)?(cfg.tasaFuente||'dolar'):'dolar',tasaPropia:cfg.tasaPropia||0,descuentoPct:cfg.metodos.some(m=>!isBs(m))?(cfg.descuentoPct||0):0,
+    descuentoMetodos:(cfg.descuentoMetodos||[]).filter(m=>cfg.metodos.indexOf(m)>=0&&!isBs(m)),datosPago:(cfg.datosPago||'').trim(),tarifaBase:cfg.tarifaBase||0,configurada:true});
+  delete a.tasaPropiaTxt;
+  if(modo==='blanco'){const b=base();b.demo=false;b.ajustes=a;S=b;ultimo=null;reg=nuevoReg();}else S.ajustes=a;
+  enSetup=false;cfg=null;$('sclose').classList.remove('hidden');guardar();cerrar();refrescar();ir('ini');
+  toast(modo==='demo'?'✓ Listo. Estos son datos de ejemplo: en Ajustes empiezas en blanco.':modo==='blanco'?'✓ Listo. Agrega tu primer alumno con el +':'✓ Academia configurada');
+}
 
 // ---------- Eventos ----------
 document.addEventListener('click',e=>{
@@ -1500,6 +1595,17 @@ document.addEventListener('click',e=>{
     case 'avmodelo':aviso.t=v;pintarAviso(true,true);break;
     case 'copiar':{const ta=$('waTxt');if(ta)copiar(ta.value);break;}
     case 'instalar':instalar();break;
+    case 'cfg-abrir':abrirSetup(true);break;
+    case 'cfg-sig':setupSig();break;
+    case 'cfg-atras':setupAtras();break;
+    case 'cfg-fin':terminarSetup(v);break;
+    case 'cfg-tipo':leerSetup();cfg.tipo=v;pintarSetup(true);break;
+    case 'cfg-met':{leerSetup();const j=cfg.metodos.indexOf(v);if(j>=0)cfg.metodos.splice(j,1);else cfg.metodos.push(v);pintarSetup(true);break;}
+    case 'cfg-tasa':leerSetup();cfg.tasaFuente=v;pintarSetup(true);break;
+    case 'cfg-pct':leerSetup();if(v==='otro'){cfg.pctOtro=true;}else{cfg.pctOtro=false;cfg.descuentoPct=+v;}
+      if(cfg.descuentoPct>0&&!(cfg.descuentoMetodos||[]).length)cfg.descuentoMetodos=cfg.metodos.filter(m=>!isBs(m));pintarSetup(true);break;
+    case 'cfg-dmet':{leerSetup();const l=cfg.descuentoMetodos||(cfg.descuentoMetodos=[]),j=l.indexOf(v);if(j>=0)l.splice(j,1);else l.push(v);pintarSetup(true);break;}
+    case 'bcv-ya':cerrar();refrescarBCV(true);break;
     case 'respaldo':descargarResp();break;
     case 'restaurar':abrirRestaurar();break;
     case 'resp-ok':marcarResp();break;
@@ -1526,9 +1632,9 @@ document.addEventListener('click',e=>{
     case 'instalar-ya':if(promptInstalar){promptInstalar.prompt();promptInstalar.userChoice.then(()=>{promptInstalar=null;cerrar();refrescar();});}break;
   }
 });
-backdrop.addEventListener('click',cerrar);
+backdrop.addEventListener('click',()=>{if(!enSetup)cerrar();});
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&sheet.classList.contains('on')){cerrar();return;}
+  if(e.key==='Escape'&&sheet.classList.contains('on')){if(!enSetup)cerrar();return;}
   if(e.key==='Escape'&&$('rep').classList.contains('on')){cerrarRep();return;}
   if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute&&e.target.getAttribute('role')==='button'&&e.target.dataset.act){e.preventDefault();e.target.click();}
 });
@@ -1562,6 +1668,9 @@ $('logoSmall').innerHTML=THEME.logo(30);
 $('splashLogo').innerHTML=THEME.logo(76);
 pintarPal();
 cargarDatos();derivar();pintarTodo();
+if(!AJ().configurada)setTimeout(()=>abrirSetup(false),1400);
+refrescarBCV(false);setInterval(()=>{if(document.visibilityState==='visible')refrescarBCV(false);},600000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refrescarBCV(false);});
 setTimeout(()=>$('splash').classList.add('off'),1300);
 </script>
 </body>

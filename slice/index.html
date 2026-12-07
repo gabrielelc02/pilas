@@ -551,8 +551,25 @@ function TE(){const f=AJ().tasaFuente;return f==='euro'?'BCV euro':(f==='propia'
 function tasaActual(){const a=AJ();
   if(a.tasaFuente==='propia')return a.tasaPropia>0?{valor:a.tasaPropia,propia:true}:null;
   if(S.tasaManual&&S.tasaManual.fecha===HOY&&S.tasaManual.fuente===a.tasaFuente)return {valor:S.tasaManual.valor,manual:true};
+  const b=BCV[a.tasaFuente==='euro'?'euro':'dolar'];
+  if(b&&b.valor>0)return {valor:b.valor,bcv:true,fecha:b.fecha};
   return {valor:TASA_EJEMPLO[a.tasaFuente]||TASA_EJEMPLO.dolar,ejemplo:true};}
-const notaTasa=t=>t.propia?'de la academia':(t.manual?'escrita a mano hoy':'valor de ejemplo');
+// Tasa oficial del BCV (dólar y euro), leída de ve.dolarapi.com, que la toma de bcv.org.ve. Se guarda y se renueva cada 3 horas.
+const BCV_KEY='pilas-bcv';
+let BCV=(()=>{try{return JSON.parse(localStorage.getItem(BCV_KEY)||'{}')||{};}catch(e){return {};}})();
+const fechaBCV=f=>{const d=new Date(f);return isNaN(d)?'':d.getDate()+'/'+pad(d.getMonth()+1);};
+async function leerBCV(forzar){
+  if(!forzar&&BCV.leida&&Date.now()-BCV.leida<3*3600e3)return false;
+  try{
+    const r=await Promise.all(['dolares','euros'].map(x=>fetch('https://ve.dolarapi.com/v1/'+x+'/oficial',{cache:'no-store'}).then(y=>y.ok?y.json():null).catch(()=>null)));
+    const v=j=>{const n=j&&Number(j.promedio||j.venta||j.compra);return n>0&&n<1e7?{valor:Math.round(n*10000)/10000,fecha:String(j.fechaActualizacion||'')}:null;};
+    const d=v(r[0]),e=v(r[1]);if(!d&&!e)return false;
+    BCV={dolar:d||BCV.dolar,euro:e||BCV.euro,leida:Date.now()};try{localStorage.setItem(BCV_KEY,JSON.stringify(BCV));}catch(x){}
+    return true;
+  }catch(x){return false;}
+}
+async function refrescarBCV(forzar){const ok=await leerBCV(forzar);if(ok&&S){derivar();pintarTodo();}if(forzar)toast(ok?'✓ Tasa BCV actualizada':'⚠️ No pude leer el BCV ahora. Intenta en un rato.');return ok;}
+const notaTasa=t=>t.propia?'de la academia':(t.manual?'escrita a mano hoy':(t.bcv?'BCV'+(t.fecha&&fechaBCV(t.fecha)?' del '+fechaBCV(t.fecha):''):'valor de ejemplo, sin conexión al BCV'));
 
 // Arma la vista de datos: lo pagado, marcas y precios especiales de cada alumno por mes
 function derivar(){
@@ -1085,7 +1102,7 @@ function deshacerGasto(){S.gastos=S.gastos.filter(g=>g.id!==ultimoGasto);ultimoG
 function editarTasa(){
   const t=D.tasa,prop=AJ().tasaFuente==='propia';
   abrir(`<h2 id="sheetTitle">Tasa ${esc(TE())}</h2><div class="muted" style="margin-top:4px">${t?'Actual: '+fmt(t.valor,4)+' ('+notaTasa(t)+')':'Sin tasa'}</div>
-${prop?'':'<div class="card flat" style="margin-top:12px"><b style="font-size:14px">En la app real se lee sola del BCV</b><div class="muted">Se actualiza cada 3 horas desde bcv.org.ve y hay un botón para actualizarla al momento. Este prototipo no se conecta al BCV: usa un valor de ejemplo.</div></div>'}
+${prop?'':`<div class="card flat" style="margin-top:12px"><b style="font-size:14px">Se lee sola del BCV</b><div class="muted">Pilas toma la tasa oficial del BCV (${AJ().tasaFuente==='euro'?'euro':'dólar'}) y la renueva cada 3 horas. Si ves que no coincide, escríbela a mano: vale solo por hoy.</div><button class="btn sec sm" data-act="bcv-ya" style="margin-top:10px">Actualizar ahora</button></div>`}
 <label class="f" for="tasaMan">${prop?'Tasa de la academia':'O escríbela a mano (vale por hoy)'}</label><input class="inp" id="tasaMan" type="text" inputmode="decimal" placeholder="Ej: 245,50">
 <button class="btn" data-act="guardar-tasa">Guardar tasa</button>
 <div class="muted" style="margin-top:12px;text-align:center">¿Usar BCV euro, dólar o una tasa propia? Finanzas → Ajustes.</div>`);
@@ -1111,7 +1128,7 @@ function pintarAjustes(keep){
 <label class="f" for="ajPago">Datos para pagar</label><textarea id="ajPago" style="min-height:110px" placeholder="Pago móvil: Banco · teléfono · cédula&#10;Zelle: correo&#10;Binance: correo">${esc(ajE.datosPago||'')}</textarea>
 <div class="muted" style="margin-top:6px">Se agregan al final de cada cobro, aviso y estado de cuenta.</div>
 <label class="f">Tasa para pagos en bolívares</label><div class="seg" style="margin-bottom:8px">${[['dolar','BCV dólar'],['euro','BCV euro'],['propia','Propia']].map(x=>`<button class="${f===x[0]?'on':''}" data-act="ajtasa" data-v="${x[0]}" aria-pressed="${f===x[0]}">${x[1]}</button>`).join('')}</div>
-${f==='propia'?`<label class="sr" for="ajTasa">Tasa propia</label><input class="inp" id="ajTasa" type="text" inputmode="decimal" placeholder="Bs por cada $ (ej. 245,50)" value="${esc(ajE.tasaPropiaTxt!==undefined?ajE.tasaPropiaTxt:(ajE.tasaPropia?coma(ajE.tasaPropia):''))}"><div class="muted" style="margin-top:6px">La tasa propia no vence: queda hasta que la cambies.</div>`:'<div class="muted">En la app real se lee sola de bcv.org.ve cada 3 horas. Aquí es un valor de ejemplo.</div>'}
+${f==='propia'?`<label class="sr" for="ajTasa">Tasa propia</label><input class="inp" id="ajTasa" type="text" inputmode="decimal" placeholder="Bs por cada $ (ej. 245,50)" value="${esc(ajE.tasaPropiaTxt!==undefined?ajE.tasaPropiaTxt:(ajE.tasaPropia?coma(ajE.tasaPropia):''))}"><div class="muted" style="margin-top:6px">La tasa propia no vence: queda hasta que la cambies.</div>`:'<div class="muted">Se lee sola del BCV y se renueva cada 3 horas.</div>'}
 <label class="f" for="ajPct">Descuento por pagar en divisas</label><div style="display:flex;gap:10px;align-items:center"><input class="inp" id="ajPct" type="text" inputmode="decimal" style="width:110px" value="${ajE.descuentoPct||0}"><span class="muted">% de descuento (0 = sin descuento)</span></div>
 <div class="muted" style="margin:10px 0 8px">Aplica a estos métodos:</div><div class="chips">${METODOS.map(x=>`<button class="chip${metsDesc.indexOf(x)>=0?' on':''}" data-act="ajmet" data-v="${esc(x)}" aria-pressed="${metsDesc.indexOf(x)>=0}">${esc(x)}</button>`).join('')}</div>
 <button class="btn" data-act="guardar-ajustes">Guardar ajustes</button>
@@ -1727,6 +1744,7 @@ document.addEventListener('click',e=>{
     case 'avmodelo':aviso.t=v;pintarAviso(true,true);break;
     case 'copiar':{const ta=$('waTxt');if(ta)copiar(ta.value);break;}
     case 'instalar':instalar();break;
+    case 'bcv-ya':cerrar();refrescarBCV(true);break;
     case 'respaldo':descargarResp();break;
     case 'restaurar':abrirRestaurar();break;
     case 'resp-ok':marcarResp();break;
@@ -1794,6 +1812,8 @@ $('logoSmall').innerHTML=THEME.logo(30);
 $('splashLogo').innerHTML=THEME.logo(76);
 pintarPal();
 cargarDatos();derivar();pintarTodo();
+refrescarBCV(false);setInterval(()=>{if(document.visibilityState==='visible')refrescarBCV(false);},600000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refrescarBCV(false);});
 toastTrasRecarga();
 setTimeout(()=>$('splash').classList.add('off'),1300);
 </script>
