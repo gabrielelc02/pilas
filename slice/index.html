@@ -988,18 +988,14 @@ function verAlumno(n){
   const desdeTxt=a.alta?'Desde '+MESL[parseInt(a.alta.split('-')[1],10)-1].toLowerCase()+' '+a.alta.split('-')[0]:'Sin fecha de inicio';
   const dn=` data-n="${esc(a.nombre)}"`;
   const botones=`<button class="pri"${dn} data-act="cobrar-ficha">${ic('cash','s')}Registrar pago</button>`+(debeAnio?`<button class="w"${dn} data-act="wa-anio">${ic('wa','s')}Cobrar</button>`:'')+`<button${dn} data-act="estado">${ic('doc','s')}Estado de cuenta</button><button${dn} data-act="rep-ver">${ic('link','s')}Link de la familia</button>`;
-  abrir(`<div class="fhead"><span class="ic">${icon(a.activo?(debeAnio?(estado(a,MES_HOY).e==='par'?'par':'debe'):estado(a,MES_HOY).e):'gris',76)}</span><div style="min-width:0"><h2 id="sheetTitle" style="margin:0">${esc(a.nombre)}</h2><div class="muted">${desdeTxt}${a.familia?' · familia '+esc(a.familia):''}${a.activo?'':' · inactivo'}</div>
-<div style="margin-top:8px">${debeAnio?`<span class="pill debe num">Debe ${money(debeAnio)}</span>`:'<span class="pill ok">Al día</span>'} <span class="pill gris num">${money(a.tarifa)}/mes</span></div></div></div>
+  abrir(`<div class="fhead"><span class="ic">${icon(a.activo?(debeAnio?(estado(a,MES_HOY).e==='par'?'par':'debe'):estado(a,MES_HOY).e):'gris',76)}</span><div style="min-width:0;flex:1"><h2 id="sheetTitle" style="margin:0">${esc(a.nombre)}</h2><div class="muted">${desdeTxt}${a.familia?' · familia '+esc(a.familia):''}${a.activo?'':' · inactivo'}</div>
+<div style="margin-top:8px">${debeAnio?`<span class="pill debe num">Debe ${money(debeAnio)}</span>`:'<span class="pill ok">Al día</span>'} <span class="pill gris num">${money(a.tarifa)}/mes</span> <button class="linkbtn"${dn} data-act="editar-alu" style="margin-left:4px">Editar</button></div></div></div>
 <div class="btns3" style="grid-template-columns:repeat(2,1fr)">${botones}</div>
 <label class="f">Año ${ANIO}</label><div class="grid12">${g}</div>
 <label class="f" for="mkMes">Marcar un mes</label><select id="mkMes">${opts}</select><div class="chips" style="margin-top:10px">
 <button class="chip"${dn} data-act="marcar" data-tipo="Pausa">${ic('pause','xs')}No vino</button><button class="chip"${dn} data-act="precio">${ic('tag','xs')}Precio especial</button><button class="chip"${dn} data-act="marcar" data-tipo="">Quitar marca</button></div>
-<label class="f">Datos del alumno</label><div class="card flat">
-<label class="muted" for="edWa" style="display:block;margin-bottom:6px">WhatsApp del alumno o representante</label><input class="inp" id="edWa" type="tel" placeholder="0414 123 4567" value="${esc(a.whatsapp)}">
-<label class="muted" for="edFam" style="display:block;margin:12px 0 6px">Familia (el mismo nombre agrupa a los hermanos)</label><input class="inp" id="edFam" list="dlFam" placeholder="Ej: Rojas" value="${esc(a.familia)}">${familiasDatalist()}
-<button class="btn sec"${dn} data-act="guardar-contacto">Guardar WhatsApp y familia</button>
-<label class="muted" for="edTar" style="display:block;margin:16px 0 6px">Tarifa mensual</label><div style="display:flex;gap:8px"><div class="money" style="flex:1"><span>$</span><input id="edTar" type="text" inputmode="decimal" value="${coma(a.tarifa)}"></div><button class="chip on"${dn} data-act="guardar-tarifa">Guardar</button></div>
-<div class="toggle" style="margin-top:16px"><div><b>Activo</b><div class="muted">${a.activo?'Se le cobra cada mes':'No se le cobra; queda en Inactivos'}</div></div><button class="sw${a.activo?' on':''}"${dn} data-act="activo" role="switch" aria-checked="${a.activo}" aria-label="Activo"></button></div></div>
+<label class="f">Datos del alumno</label><div class="card flat" style="padding:4px 14px"><div class="kv first"><span>WhatsApp</span><b>${a.whatsapp?esc(a.whatsapp):'<span class="muted">Sin número</span>'}</b></div><div class="kv"><span>Familia</span><b>${a.familia?esc(a.familia):'<span class="muted">—</span>'}</b></div><div class="kv"><span>Mensualidad</span><b class="num">${money(a.tarifa)}</b></div><div class="kv"><span>Estado</span><b>${a.activo?'Activo':'Inactivo'}</b></div>
+<button class="btn sec"${dn} data-act="editar-alu" style="margin:10px 0 10px">Editar nombre, mensualidad y datos</button></div>
 <label class="f">Últimos pagos</label><div class="card flat" style="padding:2px 14px">${hist}</div>`);
 }
 function guardarContacto(n){
@@ -1581,10 +1577,14 @@ const CONC_SHEET=c=>c==='Otro ingreso'?'Otro':c;
 const partir=k=>{const i=k.lastIndexOf('|');return [k.slice(0,i),k.slice(i+1)];};
 function opsPendientes(){
   if(!conectado())return [];
-  const b=shBase,ops=[],bA={};b.alumnos.forEach(a=>bA[a.nombre]=a);
+  const ops=[],b=copia(shBase),ren=[];
+  (S.renombres||[]).forEach(r=>{if(b.alumnos.some(x=>x.nombre===r.de)){renombrarEn(b,r.de,r.a);ren.push(r);}});
+  if(S.renombres&&ren.length!==S.renombres.length){S.renombres=ren;guardarLocal();}
+  ren.forEach(r=>{ops.push({op:{t:'alu=',de:r.de,a:r.a},ap:B=>renombrarEn(B,r.de,r.a),ok:()=>{S.renombres=(S.renombres||[]).filter(x=>x!==r);}});});
+  const bA={};b.alumnos.forEach(a=>bA[a.nombre]=a);
   S.alumnos.forEach(a=>{const o=bA[a.nombre];
     if(!o){ops.push({op:{t:'alu+',nombre:a.nombre,tarifa:a.tarifa,alta:a.alta,whatsapp:a.whatsapp,familia:a.familia},ap:B=>B.alumnos.push(copia(a))});return;}
-    const c={};['tarifa','activo','whatsapp','familia'].forEach(k=>{if((o[k]||'')!==(a[k]||''))c[k]=a[k];});
+    const c={};['tarifa','activo','whatsapp','familia','alta'].forEach(k=>{if((o[k]||'')!==(a[k]||''))c[k]=a[k];});
     if(Object.keys(c).length)ops.push({op:{t:'alu~',nombre:a.nombre,campos:c},ap:B=>{const x=B.alumnos.find(y=>y.nombre===a.nombre);if(x)Object.assign(x,c);}});});
   const sI=new Set(S.ingresos.map(r=>r.id)),bI=new Set(b.ingresos.map(r=>r.id)),sG=new Set(S.gastos.map(g=>g.id)),bG=new Set(b.gastos.map(g=>g.id));
   b.ingresos.filter(r=>!sI.has(r.id)).forEach(r=>ops.push({ajeno:!r._local,op:{t:'ing-',fecha:r.fecha,alumno:r.alumno,concepto:CONC_SHEET(r.concepto),monto:r.monto,mes:r.ym},ap:B=>{B.ingresos=B.ingresos.filter(x=>x.id!==r.id);}}));
@@ -1607,6 +1607,7 @@ async function shFetch(url,opt){const ctl=new AbortController(),t=setTimeout(()=
 async function shEnviar(ops){
   const j=await shFetch(shExec(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:shK(),por:AJ().usuario||'',ops:ops.map(o=>o.op)})});
   const n=Math.max(0,Math.min(ops.length,+j.hechos||0)),B=copia(shBase);ops.slice(0,n).forEach(o=>o.ap(B));guardarBase(B);
+  if(ops.slice(0,n).some(o=>o.ok)){ops.slice(0,n).forEach(o=>o.ok&&o.ok());guardarLocal();}
   if(!j.ok)throw new Error(j.error||'ERROR');
 }
 function datosDesdeSheet(hojas){
@@ -1677,6 +1678,40 @@ window.addEventListener('online',()=>{if(conectado())programarSync(200,true);});
 setInterval(()=>{if(document.visibilityState==='visible'&&conectado()&&!shCorriendo)shSync(true);},120000);
 if(conectado())setTimeout(()=>shSync(true),800);
 
+
+// ---------- Editar alumno (nombre, mensualidad, WhatsApp, familia, inicio y activo) ----------
+function abrirEditar(n){
+  const a=S.alumnos.find(x=>x.nombre===n);if(!a)return;
+  let opts='',hay=false;for(let k=0;k<12;k++){const v=ymDe(k);if(v===a.alta)hay=true;opts+=`<option value="${v}"${v===a.alta?' selected':''}>${MESL[k]} ${ANIO}</option>`;}
+  if(a.alta&&!hay)opts=`<option value="${esc(a.alta)}" selected>${esc(a.alta)}</option>`+opts;
+  abrir(`<h2 id="sheetTitle">Editar alumno</h2>
+<label class="f" for="eaNom">Nombre y apellido</label><input class="inp" id="eaNom" value="${esc(a.nombre)}" autocapitalize="words" autocomplete="off">
+<label class="f" for="eaTar">Mensualidad</label><div class="money"><span>$</span><input id="eaTar" type="text" inputmode="decimal" value="${coma(a.tarifa)}"></div>
+<label class="f" for="eaWa">WhatsApp del alumno o representante</label><input class="inp" id="eaWa" type="tel" placeholder="0414 123 4567" value="${esc(a.whatsapp||'')}">
+<label class="f" for="eaFam">Familia (el mismo nombre agrupa a los hermanos)</label><input class="inp" id="eaFam" list="dlFam" placeholder="Ej: Rojas" value="${esc(a.familia||'')}">${familiasDatalist()}
+<label class="f" for="eaAlta">Empezó en</label><select id="eaAlta">${a.alta?'':'<option value="" selected>Sin fecha</option>'}${opts}</select>
+<div class="toggle" style="margin-top:16px"><div><b>Activo</b><div class="muted">Si no está activo, no se le cobra y queda en Inactivos</div></div><button class="sw${a.activo?' on':''}" id="eaAct" data-act="ea-act" role="switch" aria-checked="${a.activo}" aria-label="Activo"></button></div>
+<button class="btn" data-n="${esc(a.nombre)}" data-act="guardar-alu">Guardar cambios</button><button class="btn sec" data-n="${esc(a.nombre)}" data-act="ver">Volver</button>`);
+}
+// Cambia el nombre en todo: alumno, pagos, marcas, precios especiales y comprobantes
+function renombrarEn(X,de,a){
+  (X.alumnos||[]).forEach(x=>{if(x.nombre===de)x.nombre=a;});
+  (X.ingresos||[]).forEach(r=>{if(r.alumno===de)r.alumno=a;});
+  ['marcas','precios'].forEach(k=>{const o=X[k]||{};Object.keys(o).forEach(c=>{const i=c.lastIndexOf('|');if(c.slice(0,i)===de){o[a+c.slice(i)]=o[c];delete o[c];}});});
+  (X.reportes||[]).forEach(r=>{if(Array.isArray(r.alumnos))r.alumnos=r.alumnos.map(x=>x===de?a:x);});
+}
+function guardarAlumno(n){
+  const a=S.alumnos.find(x=>x.nombre===n);if(!a)return;
+  const nuevo=$('eaNom').value.trim().replace(/\s+/g,' '),t=num($('eaTar').value),wa=$('eaWa').value.trim(),fam=$('eaFam').value.trim().replace(/\s+/g,' '),alta=$('eaAlta').value,act=$('eaAct').classList.contains('on');
+  if(!nuevo){err('Escribe el nombre');return;}
+  if(!(t>0)){err('Escribe la mensualidad');return;}
+  if(wa&&waNum(wa).length<10){err('Revisa el número (ej. 0414 123 4567 o +58 414 1234567)');return;}
+  if(nuevo!==n&&S.alumnos.some(x=>x!==a&&x.nombre.toLowerCase()===nuevo.toLowerCase())){err('Ya hay un alumno que se llama así');return;}
+  if(nuevo!==n){renombrarEn(S,n,nuevo);if(conectado())(S.renombres||(S.renombres=[])).push({de:n,a:nuevo});ultimo=null;}
+  a.tarifa=t;a.whatsapp=wa;a.familia=fam;if(alta)a.alta=alta;a.activo=act;
+  guardar();refrescar();verAlumno(nuevo);toast('✓ Cambios de '+nuevo+' guardados'+(nuevo!==n&&!conectado()&&S.importado?'. Cámbialo también en el Sheet: si vuelves a traer el Excel, vuelve el nombre viejo.':''));
+}
+
 // ---------- Eventos ----------
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab]');if(t){ir(t.dataset.tab);return;}
@@ -1723,6 +1758,9 @@ document.addEventListener('click',e=>{
     case 'guardar-precio':guardarPrecio(n,m);break;
     case 'quitar-precio':quitarPrecio(n,m);break;
     case 'guardar-contacto':guardarContacto(n);break;
+    case 'editar-alu':abrirEditar(n);break;
+    case 'guardar-alu':guardarAlumno(n);break;
+    case 'ea-act':{const sw=$('eaAct');sw.classList.toggle('on');sw.setAttribute('aria-checked',sw.classList.contains('on'));break;}
     case 'guardar-tarifa':guardarTarifa(n);break;
     case 'activo':cambiarActivo(n);break;
     case 'crear-alumno':crearAlumno();break;
