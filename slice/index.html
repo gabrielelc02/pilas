@@ -312,6 +312,36 @@ nav.tabs button.plus{color:var(--nav-ink)}nav.tabs button.plus[aria-current="pag
 .aviso-imp .ico{flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--soft);color:var(--ink)}
 .aviso-imp b{display:block;font-size:15px;line-height:1.3}
 .aviso-imp .t{display:block;font-size:13px;color:var(--muted);margin-top:3px;line-height:1.4}
+
+/* Inicio "el ojo + la lista": un número, tres ojos y quién falta */
+.ojo-hero{background:var(--hero-bg);color:var(--hero-ink);margin:-14px -14px 16px;padding:8px 22px 20px;border-radius:0 0 28px 28px}
+.ojo-fila{display:flex;align-items:center;gap:20px}
+.ojo-aro{position:relative;flex:none;width:150px;height:150px;border:0;background:none;color:inherit;padding:0}
+.ojo-aro svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.ojo-punta .pupila{transform-box:fill-box;transform-origin:center;animation:parpadeo 6s infinite}
+@keyframes parpadeo{0%,96%,100%{transform:scaleY(1)}98%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion:reduce){.ojo-punta .pupila{animation:none}}
+.ojo-aro circle{fill:none;stroke-width:10}.ojo-aro .pista{stroke:rgba(255,255,255,.13)}.ojo-aro .lleno{stroke:var(--accent);stroke-linecap:round}
+.ojo-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ojo-num b{font-family:var(--display);font-weight:var(--display-w);font-size:34px;letter-spacing:-.03em;line-height:1}
+.ojo-num small{font-size:12px;opacity:.75;margin-top:4px}
+.ojo-est{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ojo-est button{display:flex;align-items:center;gap:10px;border:0;background:none;color:inherit;padding:4px 0;text-align:left;font-size:14px}
+.ojo-est b{font-family:var(--display);font-weight:var(--display-w);font-size:20px;min-width:22px}
+.ojo-est span{opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ojo-pista{font-size:13px;opacity:.78;margin-top:12px}
+.aviso-ini{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--surface);color:var(--ink);border:0;box-shadow:inset 0 0 0 1.5px var(--primary);border-radius:14px;padding:11px 14px;margin-bottom:6px}
+.aviso-ini b{display:block;font-size:15px}.aviso-ini small{display:block;font-size:13px;color:var(--muted)}
+.falta-h{display:flex;justify-content:space-between;align-items:baseline;margin:18px 4px 2px}
+.falta-h h2{font-size:19px}.falta-h span{font-size:13px;color:var(--muted)}
+.falta{margin:0 4px}
+.falta-f{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.falta-f .tx{flex:1;min-width:0}.falta-f .tx b{display:block;font-size:16px;font-weight:600}
+.falta-f .tx small{display:block;font-size:13px;color:var(--muted)}
+.falta-f .mt{font-weight:700;font-size:16px}
+.falta-f .cobrar{flex:none;border:0;border-radius:999px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line-strong);font-weight:600;font-size:14px;padding:9px 15px;min-height:40px}
+.linea-ini{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;background:none;color:var(--muted);font-size:14px;padding:14px 4px;border-bottom:1px solid var(--line);text-align:left;text-decoration:none}
+.linea-ini b{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -712,44 +742,54 @@ function pintarTodo(){
 
 // ---------- Inicio ----------
 function pintarInicio(){
-  const m=MES_HOY,c=cobranza(m),ym=ymDe(m);
-  const ent=(D.ingMes[ym]||{total:0}).total,sal=gastosMes(m).reduce((s,g)=>s+g.monto,0);
-  const activos=D.alumnos.filter(a=>a.activo),sinWa=activos.filter(a=>!a.whatsapp).length;
+  const m=MES_HOY,c=cobranza(m);
   const pct=c.esp?Math.min(100,Math.round(c.cob/c.esp*100)):0;
-  let h=`<h1>${saludo()}${AJ().usuario?', '+esc(AJ().usuario):''}</h1><p class="sub">${cap(fechaLarga(HOY))}</p>`;
-  if(WEB&&!instalada())h+=`<button class="tip" data-act="instalar"><span class="ico">${ic('out')}</span><span><b>Instala Pilas en tu teléfono</b><span class="t">Queda en tu pantalla de inicio con su ícono, como una app.</span></span></button>`;
-  h+=tipSh();
-  if(pideResp())h+=`<button class="tip" data-act="respaldo"><span class="ico">${ic('out')}</span><span><b>Haz un respaldo de tus datos</b><span class="t">${diasResp()<0?'Nunca has hecho uno.':'El último fue hace '+diasResp()+' días.'} Viven solo en este teléfono.</span></span></button>`;
-  const pend=pendientes().length;
-  if(pend)h+=`<button class="tip" data-act="ir-bandeja"><span class="ico" style="background:var(--warn-bg);color:var(--warn-ink)">${ic('inbox')}</span><span><b>${pend} pago${pend>1?'s':''} por confirmar</b><span class="t">${pend>1?'Las familias enviaron':'Una familia envió'} su comprobante. Revísalo y apruébalo.</span></span></button>`;
-  h+=avisosImport();
+  let h='';
   if(!D.alumnos.length){
+    h+=tipSh()+avisosImport();
+    if(WEB&&!instalada())h+=tipInstalar();
     h+=tarjetaTraer();
     $('v-ini').innerHTML=h;return;}
-  h+=`<div class="hero"><div class="k">Por cobrar en ${MESL[m]}</div><div class="big num">${money(c.fal)}</div>
-<div style="font-size:14px;opacity:.9">Cobrado <b class="num">${money(c.cob)}</b> de <span class="num">${money(c.esp)}</span> · ${pct}%</div>
-<div class="bar"><i style="width:${pct}%"></i></div>
-<div class="pills"><span>${c.deb.length} no han pagado</span><span>${c.par.length} pagaron menos</span></div>
-<button class="go" data-act="ir-cob" data-m="${m}">${c.fal?'Cobrar ahora':'Ver cobros'}${ic('chev','s')}</button></div>`;
-  h+=`<div class="states">${[['ok',c.ok.length,'Al día'],['par',c.par.length,'Pagaron menos'],['debe',c.deb.length,'No han pagado']].map(x=>`<button class="state-pill" data-act="${x[0]==='ok'?'ir-alu':'ir-cob'}" data-m="${m}" aria-label="${x[1]} ${x[2]}">${icon(x[0],56)}<span class="n">${x[1]}</span><span class="l">${x[2]}</span></button>`).join('')}</div>`;
-  if(m>0){const cp=cobranza(m-1);
-    if(cp.fal>0)h+=`<button class="tip alert" data-act="ir-cob" data-m="${m-1}"><span class="ico">${ic('alert')}</span><span><b>${MESL[m-1]} todavía debe ${money(cp.fal)}</b><span class="t">${cp.deb.length+cp.par.length} alumnos sin completar el pago</span></span></button>`;}
-  h+=`<div class="qa">
-<button data-act="ir-reg"><span class="ico">${ic('cash')}</span><span><b>Registrar pago</b><small>Efectivo, Zelle, pago móvil…</small></span></button>
-<button data-act="aviso"><span class="ico">${ic('bell')}</span><span><b>Aviso al grupo</b><small>Suspensión, recordatorio…</small></span></button>
-<button data-act="nuevo"><span class="ico">${ic('userplus')}</span><span><b>Nuevo alumno</b><small>Inscribir en segundos</small></span></button>
-<button data-act="gasto"><span class="ico">${ic('out')}</span><span><b>Registrar gasto</b><small>Cancha, entrenadores…</small></span></button></div>`;
-  h+=`<button class="card" data-act="ir-fin" data-m="${m}" style="width:100%;border:0;text-align:left;display:block"><span style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">${MESL[m]} en números</b><span class="chev">${ic('chev','s')}</span></span>
-<span class="mini" style="margin-top:12px"><span><span class="l" style="display:block">Entró</span><span class="v num vin" style="display:block">${money(ent)}</span></span><span><span class="l" style="display:block">Salió</span><span class="v num vout" style="display:block">${money(sal)}</span></span><span><span class="l" style="display:block">Quedó</span><span class="v num" style="display:block">${money(ent-sal)}</span></span></span></button>`;
-  if(D.recientes.length)h+=`<div class="sech">Últimos pagos</div><div class="card list">${D.recientes.map(p=>{const pm=mDe(p.ym);return `<div class="row" style="cursor:default"><span class="ic">${icon('ok',40)}</span><div class="tx"><div class="n">${esc(p.alumno)}</div><div class="s">${pm>=0?MES[pm]+' '+ANIO:esc(p.ym)}${p.concepto!=='Mensualidad'?' · '+esc(p.concepto):''} · ${esc(p.metodo||'—')}${p.por?' · '+esc(p.por):''}</div></div><b class="num vin">+${money(p.monto)}</b></div>`;}).join('')}</div>`;
-  let tips='';
-  if(sinWa)tips+=`<button class="tip" data-act="sinwa"><span class="ico" style="background:var(--wa-bg);color:var(--wa-ink)">${ic('wa')}</span><span><b>${sinWa} alumno${sinWa>1?'s':''} sin WhatsApp</b><span class="t">Agrégalos para cobrar con un toque.</span></span></button>`;
-  if(!AJ().datosPago)tips+=`<button class="tip" data-act="ajustes"><span class="ico">${ic('gear')}</span><span><b>Agrega tus datos de pago</b><span class="t">Saldrán en cada cobro y estado de cuenta.</span></span></button>`;
-  if(D.tasa)tips+=`<button class="tip" data-act="tasa"><span class="ico">${ic('swap')}</span><span><b>Tasa ${esc(TE())}: ${fmt(D.tasa.valor,2)}</b><span class="t">${cap(notaTasa(D.tasa))}</span></span></button>`;
-  if(tips)h+='<div class="sech">Para ti</div>'+tips;
-  if(OPINION_WA)h+=`<a class="btn wa" style="margin-top:18px" href="${esc(opinionHref())}" target="_blank" rel="noopener">${ic('wa','s')}Danos tu opinión sobre Pilas</a>`;
+  // Arriba, el ojo: lo que falta, cuánto llevas y cómo está cada quien
+  const R=62,C=2*Math.PI*R,dia=DIA_HOY;
+  const pista=c.fal<=0?'¡Todos al día! Ojo pelao con el mes que viene.':
+    (dia<10?'Llevas '+money(c.cob)+' de '+money(c.esp)+'. Hoy es '+dia+': ¡pilas con el 10!':'Llevas '+money(c.cob)+' de '+money(c.esp)+'.');
+  h+=`<div class="ojo-hero"><div class="ojo-fila">
+<button class="ojo-aro" data-act="ir-cob" data-m="${m}" aria-label="${money(c.fal)} por cobrar en ${MESL[m]}, llevas ${pct}%"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="${R}" class="pista"/>${pct>0?`<circle cx="75" cy="75" r="${R}" class="lleno" stroke-dasharray="${(C*pct/100).toFixed(1)} ${C.toFixed(1)}"/>`:''}${ojoAro(R,pct)}</svg>
+<span class="ojo-num"><b class="num">${money(c.fal)}</b><small>por cobrar</small></span></button>
+<div class="ojo-est">${[['ok',c.ok.length,'al día','ir-alu'],['par',c.par.length,c.par.length===1?'pagó menos':'pagaron menos','ir-cob'],['debe',c.deb.length,c.deb.length===1?'no ha pagado':'no han pagado','ir-cob']].map(x=>`<button data-act="${x[3]}" data-m="${m}">${icon(x[0],26)}<b class="num">${x[1]}</b><span>${x[2]}</span></button>`).join('')}</div></div>
+<div class="ojo-pista">${pista}</div></div>`;
+  // Solo lo que pide una acción tuya
+  const pend=pendientes().length;
+  if(pend)h+=`<button class="aviso-ini" data-act="ir-bandeja"><span><b>${pend===1?'Una familia mandó un pago':pend+' familias mandaron su pago'}</b><small>Revísalo y apruébalo</small></span>${ic('chev','s')}</button>`;
+  h+=tipSh()+avisosImport();
+  // Quién falta: cada uno con su botón para cobrar
+  const falta=c.deb.map(x=>[x[0],x[1],'debe']).concat(c.par.map(x=>[x[0],x[1],'par'])).sort((x,y)=>y[1].debe-x[1].debe||x[0].nombre.localeCompare(y[0].nombre));
+  const antes=m>0?cobranza(m-1):null,debeAntes={};
+  if(antes)antes.deb.concat(antes.par).forEach(x=>{debeAntes[x[0].nombre]=x[1].debe;});
+  if(falta.length){
+    h+=`<div class="falta-h"><h2>Quién falta</h2><span>${falta.length} de ${c.ok.length+falta.length} alumnos</span></div><div class="falta">`;
+    h+=falta.map(([a,s,t])=>{const dn=` data-n="${esc(a.nombre)}"`,extra=debeAntes[a.nombre];
+      const sub=(t==='par'?'Pagó '+money(s.pag)+' de '+money(s.tar):(a.familia?'Familia '+esc(a.familia):(s.esp?'Precio especial':MESL[m])))+(extra?' · también '+money(extra)+' de '+MES[m-1].toLowerCase():'');
+      return `<div class="falta-f" data-act="cobrar"${dn} data-ms="${m}" role="button" tabindex="0" aria-label="Registrar pago de ${esc(a.nombre)}">${icon(t,30)}
+<span class="tx"><b>${esc(a.nombre)}</b><small>${sub}</small></span><span class="mt num">${money(s.debe)}</span>
+<button class="cobrar"${dn} data-act="wa-anio" aria-label="Cobrarle a ${esc(a.nombre)} por WhatsApp">Cobrar</button></div>`;}).join('');
+    h+='</div>';
+  }else h+=vacio('🎉','¡Nadie debe '+MESL[m]+'!','Todos los alumnos están al día.');
+  const ent=(D.ingMes[ymDe(m)]||{total:0}).total,sal=gastosMes(m).reduce((t,g)=>t+g.monto,0);
+  h+=`<button class="linea-ini" data-act="ir-fin" data-m="${m}"><span>${MESL[m]}: entró <b class="num">${money(ent)}</b> · salió <b class="num">${money(sal)}</b> · quedó <b class="num">${money(ent-sal)}</b></span>${ic('chev','s')}</button>`;
+  if(antes&&antes.fal>0)h+=`<button class="linea-ini" data-act="ir-cob" data-m="${m-1}"><span>${MESL[m-1]} todavía debe <b class="num">${money(antes.fal)}</b></span>${ic('chev','s')}</button>`;
+  // Recordatorios que no urgen, al final y en una línea
+  if(WEB&&!instalada())h+=tipInstalar();
+  if(pideResp())h+=`<button class="linea-ini" data-act="respaldo">Haz un respaldo: tus datos viven solo en este teléfono${ic('chev','s')}</button>`;
+  if(OPINION_WA)h+=`<a class="linea-ini" href="${esc(opinionHref())}" target="_blank" rel="noopener">Danos tu opinión sobre Pilas${ic('chev','s')}</a>`;
   $('v-ini').innerHTML=h;
 }
+// El ojo de "pilas" viaja por el aro: está donde va lo cobrado y mira hacia adelante
+function ojoAro(R,pct){const a=2*Math.PI*pct/100,x=75+R*Math.cos(a),y=75+R*Math.sin(a);
+  const dx=-Math.sin(a)*2.6,dy=Math.cos(a)*2.6;
+  return `<g class="ojo-punta"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11" fill="#FFD23F" style="stroke:var(--hero-ink)" stroke-width="3.5"/><circle class="pupila" cx="${(x+dx).toFixed(1)}" cy="${(y+dy).toFixed(1)}" r="4.4" fill="#0F1B3D"/></g>`;}
+const tipInstalar=()=>`<button class="linea-ini" data-act="instalar">Instala Pilas en tu teléfono${ic('chev','s')}</button>`;
 
 // ---------- Cobros ----------
 function pintarSeg(){const ms=[MES_HOY-1,MES_HOY].filter(m=>m>=0);ms.push(-1);
