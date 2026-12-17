@@ -6,6 +6,7 @@ servidor de **pruebas** (`pilas-pruebas` en Supabase) y revisan:
 - **seguridad**: un intruso y alguien sin sesión no pueden leer, cambiar ni borrar nada de otra academia; el ayudante no maneja el equipo ni los ajustes.
 - **interfaz**: alumnos nuevos, cobros (también a la familia), pago repetido, deshacer, gastos, "no vino", precio especial, cambio de nombre, tiempo real.
 - **ajustes**: solo el dueño sube los ajustes; Ajustes y Equipo en los dos roles.
+- **familia**: el link de cada familia (sin cuenta) muestra solo lo suyo, manda "Ya pagué" con captura o referencia, llega a la bandeja de todo el equipo, y si dos aprueban a la vez el pago se anota una sola vez.
 - **recorrido**: la ficha del alumno, tasa a mano, pago en bolívares, recibo, estado de cuenta, aviso y reporte, en los dos roles.
 - **sinInternet**: lo anotado sin internet sobrevive a cerrar la app y sube al volver.
 - **conflictos**: dos teléfonos anotando sin internet a la vez, cambios de nombre, borrar mientras el otro cobra.

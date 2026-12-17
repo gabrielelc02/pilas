@@ -268,6 +268,7 @@ body.con-login nav.tabs,body.con-login .fab{display:none}
 .rep{position:fixed;inset:0;z-index:36;background:var(--bg);overflow-y:auto;display:none;overscroll-behavior:contain}
 .rep.on{display:block}
 .rep-bar{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;font-weight:600}
+body.fam .rep-bar{display:none}
 .rep-bar button{border:0;background:rgba(255,255,255,.16);color:#fff;font-weight:700;border-radius:10px;padding:8px 12px;min-height:38px}
 .rep-in{max-width:480px;margin:0 auto;padding:16px 16px 48px}
 .rep-head{display:flex;align-items:center;gap:12px;margin:6px 0 16px}
@@ -460,7 +461,9 @@ const pad=n=>(n<10?'0':'')+n;
 const KEY='pilas-v1';
 // Pilas v1: la academia en la que entraste (id, nombre, rol y correo)
 const NB_ACAD='pilas-v1-acad';
-let nbAcad=(()=>{try{return JSON.parse(localStorage.getItem(NB_ACAD)||'null');}catch(e){return null;}})();
+// Link de la familia: pilas/v1/#f=<token> abre solo lo de esa familia, sin cuenta
+const FAM_TOKEN=(location.hash.match(/^#f=([0-9a-f]{64})$/)||[])[1]||null;
+let nbAcad=FAM_TOKEN?null:(()=>{try{return JSON.parse(localStorage.getItem(NB_ACAD)||'null');}catch(e){return null;}})();
 function guardarAcad(){try{if(nbAcad)localStorage.setItem(NB_ACAD,JSON.stringify(nbAcad));else localStorage.removeItem(NB_ACAD);}catch(e){}}
 // Si lo guardado es de un año que ya terminó, la app se queda en ese año (al 31 de diciembre) en vez de borrarlo.
 const HOYREAL=new Date();
@@ -610,7 +613,7 @@ async function leerBCV(forzar){
     return true;
   }catch(x){return false;}
 }
-async function refrescarBCV(forzar){const ok=await leerBCV(forzar);if(ok&&S){derivar();pintarTodo();}if(forzar)toast(ok?'✓ Tasa BCV actualizada':'⚠️ No pude leer el BCV ahora. Intenta en un rato.');return ok;}
+async function refrescarBCV(forzar){const ok=await leerBCV(forzar);if(ok&&S){derivar();pintarTodo();if(FAM_TOKEN&&rep.a&&!rep.enviado&&$('rep').classList.contains('on')){leerRep();pintarRep(true);}}if(forzar)toast(ok?'✓ Tasa BCV actualizada':'⚠️ No pude leer el BCV ahora. Intenta en un rato.');return ok;}
 const notaTasa=t=>t.propia?'de la academia':(t.manual?'escrita a mano hoy':(t.bcv?'BCV'+(t.fecha&&fechaBCV(t.fecha)?' del '+fechaBCV(t.fecha):''):'valor de ejemplo, sin conexión al BCV'));
 
 // Arma la vista de datos: lo pagado, marcas y precios especiales de cada alumno por mes
@@ -710,10 +713,10 @@ function recordar(n,todoElAnio){
   const r=mensajeCobro(a,meses);
   if(!r){toast(n+' no tiene pagos pendientes');return;}
   const nombres=r.grupo.length>1?'la familia '+esc(a.familia)+' ('+r.grupo.length+' alumnos)':esc(a.nombre);
-  abrirMensaje('Cobrar por WhatsApp','Recordatorio para '+nombres+' · total '+money(r.total),r.msg,telDe(r.grupo),`<p class="muted" style="margin:14px 2px 0">En la versión real este mensaje lleva el link de la familia: ahí ve lo que debe y envía su comprobante.</p><button class="btn sec" data-act="rep-ver" data-n="${esc(n)}">${ic('link','s')}Ver el link de la familia</button>`);
+  abrirMensaje('Cobrar por WhatsApp','Recordatorio para '+nombres+' · total '+money(r.total),r.msg+pieLink(a),telDe(r.grupo),`<button class="btn sec" data-act="rep-ver" data-n="${esc(n)}">${ic('link','s')}Link de la familia</button>`);
 }
 function enviarEstado(n){const a=buscar(n);if(!a)return;const g=grupoDe(a);
-  abrirMensaje('Estado de cuenta','Todo '+ANIO+(g.length>1?' de la familia '+esc(a.familia):' de '+esc(a.nombre))+', en un solo mensaje',textoEstado(a),telDe(g));}
+  abrirMensaje('Estado de cuenta','Todo '+ANIO+(g.length>1?' de la familia '+esc(a.familia):' de '+esc(a.nombre))+', en un solo mensaje',textoEstado(a)+pieLink(a),telDe(g));}
 
 // ---------- Interfaz general ----------
 const sheet=$('sheet'),backdrop=$('backdrop');
@@ -1293,6 +1296,7 @@ function enviarReporte(){
   if(!(v>0)){err('Escribe el monto que pagaste');return;}
   if(!rep.img&&!rep.ref.trim()){err('Adjunta el comprobante o escribe la referencia');return;}
   if(rep.moneda==='Bs'&&!t){err('La academia no tiene tasa cargada hoy: reporta el monto en dólares');return;}
+  if(FAM_TOKEN){famEnviar(v,t);return;}
   const d=new Date();
   const r={id:++S.seq,key:famKey(a),nombre:famNombre(a),alumnos:grupoDe(a).map(x=>x.nombre),fecha:HOY+'T'+pad(d.getHours())+':'+pad(d.getMinutes()),monto:v,moneda:rep.moneda,montoUsd:rep.moneda==='Bs'?r2(v/t):v,metodo:rep.metodo,ref:rep.ref.trim(),img:rep.img,estado:'pendiente',motivo:''};
   S.reportes.push(r);
@@ -1320,9 +1324,10 @@ ${p.items.length?`<label class="f">Se anota así</label><div class="card">${p.it
 <button class="btn" data-act="rep-ok" data-id="${r.id}">${ic('check','s')}Aprobar y anotar</button>`:`<div class="card"><b>Esta familia no tiene deudas pendientes.</b><div class="muted">Puede ser un pago repetido o un adelanto. Ajústalo en Registrar o recházalo.</div></div>`}
 <button class="btn sec" data-act="rep-ajustar" data-id="${r.id}">Ajustar antes de anotar</button><button class="btn warn" data-act="rep-rechazar" data-id="${r.id}">Rechazar</button>`);
 }
-function aprobarReporte(id){
+async function aprobarReporte(id){
   const r=S.reportes.find(x=>x.id===id);if(!r)return;const a=alumnoDe(r);if(!a)return;
   const p=repartir(a,r.montoUsd);if(!p.items.length)return;
+  if(!(await reclamarReporte(r,'aprobado',null)))return;
   const tasa=r.moneda==='Bs'&&r.montoUsd?r2(r.monto/r.montoUsd):'',ids=[];
   p.items.forEach(x=>{const ing={id:++S.seq,fecha:HOY,alumno:x.alumno,concepto:'Mensualidad',metodo:r.metodo,monto:x.monto,ym:x.ym,nota:'Comprobante enviado por el representante'+(r.ref?' · ref '+r.ref:''),bs:tasa?r2(x.monto*tasa):'',tasa,por:'Link de la familia'};S.ingresos.push(ing);ids.push(ing.id);});
   r.estado='aprobado';guardar();
@@ -1346,9 +1351,10 @@ function abrirRechazo(id,keep){
 <p class="muted" style="margin-top:14px">La familia verá el motivo en su link y te queda el mensaje listo para avisarle por WhatsApp.</p>
 <button class="btn warn" data-act="rep-no" data-id="${r.id}">Rechazar y avisar</button><button class="btn sec" data-act="rep-aprobar" data-id="${r.id}">Volver</button>`,keep);
 }
-function rechazarReporte(id){
+async function rechazarReporte(id){
   const r=S.reportes.find(x=>x.id===id);if(!r)return;
   if(!rechazo.motivo){err('Elige el motivo');return;}
+  if(!(await reclamarReporte(r,'rechazado',rechazo.motivo)))return;
   r.estado='rechazado';r.motivo=rechazo.motivo;guardar();refrescar();
   const a=alumnoDe(r),tel=a?telDe(grupoDe(a)):'';
   const msg='Hola 👋 Te escribimos de *'+ACAD()+'* '+EMO()+'\n\nNo pudimos confirmar tu pago de '+montoRep(r)+' ('+r.motivo.toLowerCase()+').\n\n¿Nos ayudas revisándolo y enviando el comprobante de nuevo? ¡Gracias!';
@@ -1620,13 +1626,14 @@ const SB_URL='https://tuezazruhcixtoopdlve.supabase.co',SB_KEY='sb_publishable_t
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'pilas-v1-auth'}});
 const NB_BASE='pilas-v1-base',NB_MASIVO='pilas-v1-masivo';
 let nbBase=(()=>{try{const b=JSON.parse(localStorage.getItem(NB_BASE)||'null');return b&&nbAcad&&b.acad===nbAcad.id?b:null;}catch(e){return null;}})();
-let shEst={ultimo:'',error:'',pend:0},shTimer=null,shCorriendo=false,shOtraVez=false,shAplicando=false,nbCanal=null;
+let nbUid=null,shEst={ultimo:'',error:'',pend:0},shTimer=null,shCorriendo=false,shOtraVez=false,shAplicando=false,nbCanal=null;
 const conectado=()=>!!nbAcad&&!!nbBase;
 const esDueno=()=>!!nbAcad&&nbAcad.rol==='dueno';
 const copia=x=>JSON.parse(JSON.stringify(x));
 const uuid=()=>{if(crypto.randomUUID)return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);};
 const ajNube=a=>{const o=copia(a||{});delete o.usuario;return o;};
-const snapNube=()=>copia({acad:nbAcad&&nbAcad.id,alumnos:S.alumnos,ingresos:S.ingresos,gastos:S.gastos,marcas:S.marcas,precios:S.precios,ajustes:ajNube(S.ajustes)});
+const repNube=()=>(S.reportes||[]).filter(r=>r.sid).map(r=>({sid:r.sid,estado:r.estado,motivo:r.motivo||''}));
+const snapNube=()=>copia({acad:nbAcad&&nbAcad.id,alumnos:S.alumnos,ingresos:S.ingresos,gastos:S.gastos,marcas:S.marcas,precios:S.precios,ajustes:ajNube(S.ajustes),reportes:repNube()});
 function guardarBase(b){nbBase=b;try{if(b)localStorage.setItem(NB_BASE,JSON.stringify(b));else localStorage.removeItem(NB_BASE);}catch(e){}}
 const masivoOk=()=>{try{return localStorage.getItem(NB_MASIVO)===(nbAcad&&nbAcad.id);}catch(e){return false;}};
 function permitirMasivo(){try{localStorage.setItem(NB_MASIVO,nbAcad.id);}catch(e){}}
@@ -1641,7 +1648,7 @@ const ingRow=(r,A,sid)=>({id:r.sid,academia_id:A,alumno_id:sid[r.alumno]||null,a
 const gasRow=(g,A)=>({id:g.sid,academia_id:A,fecha:g.fecha,categoria:g.categoria||'Otro',descripcion:txtN(g.descripcion),metodo:txtN(g.metodo),monto_usd:Math.max(0,+g.monto||0),nota:txtN(g.nota)});
 function porMes(obj,sid){const m={};Object.keys(obj||{}).forEach(k=>{const i=k.lastIndexOf('|'),s=sid[k.slice(0,i)],ym=k.slice(i+1);if(s&&ymOk(ym))m[s+'|'+ym]=obj[k];});return m;}
 function nbOps(){
-  const o={alu:[],aluDel:[],ing:[],ingDel:[],gas:[],gasDel:[],marca:[],marcaDel:[],pre:[],preDel:[],aj:null,n:0,borra:0};
+  const o={alu:[],aluDel:[],ing:[],ingDel:[],gas:[],gasDel:[],marca:[],marcaDel:[],pre:[],preDel:[],comp:[],aj:null,n:0,borra:0};
   if(!conectado())return o;
   ponerSids();
   const B=nbBase,A=nbAcad.id,igual=(x,y)=>JSON.stringify(x)===JSON.stringify(y),idx=arr=>{const m={};arr.forEach(x=>{if(x.sid)m[x.sid]=x;});return m;};
@@ -1664,8 +1671,10 @@ function nbOps(){
     if(sv&&(!bv||bv.precio!==sv.precio||(bv.motivo||'')!==(sv.motivo||'')))o.pre.push({academia_id:A,alumno_id:s,mes:ym+'-01',monto:+sv.precio||0,motivo:txtN(sv.motivo)});
     else if(bv&&!sv&&sA[s])o.preDel.push([s,ym+'-01']);});
   if(esDueno()&&!igual(ajNube(S.ajustes),B.ajustes||{}))o.aj=ajNube(S.ajustes);
+  const bR={};(B.reportes||[]).forEach(r=>bR[r.sid]=r);
+  repNube().forEach(r=>{const b=bR[r.sid];if(b&&(b.estado!==r.estado||b.motivo!==r.motivo))o.comp.push({id:r.sid,estado:r.estado==='pendiente'?'por_confirmar':r.estado,motivo:r.estado==='rechazado'?(r.motivo||null):null});});
   o.borra=o.aluDel.length+o.ingDel.length+o.gasDel.length+o.marcaDel.length+o.preDel.length;
-  o.n=o.borra+o.alu.length+o.ing.length+o.gas.length+o.marca.length+o.pre.length+(o.aj?1:0);
+  o.n=o.borra+o.alu.length+o.ing.length+o.gas.length+o.marca.length+o.pre.length+o.comp.length+(o.aj?1:0);
   return o;
 }
 const trozos=(a,n)=>{const r=[];for(let i=0;i<a.length;i+=n)r.push(a.slice(i,i+n));return r;};
@@ -1696,6 +1705,7 @@ async function nbSubirYa(o){
   for(const t of trozos(o.ingDel,200))await nbOk(sb.from('pagos').delete().eq('academia_id',A).in('id',t));
   for(const t of trozos(o.gasDel,200))await nbOk(sb.from('gastos').delete().eq('academia_id',A).in('id',t));
   for(const t of trozos(o.aluDel,200))await nbOk(sb.from('alumnos').delete().eq('academia_id',A).in('id',t));
+  for(const c of o.comp)await nbOk(sb.from('comprobantes').update(datosRevision(c.estado,c.motivo)).eq('academia_id',A).eq('id',c.id));
   if(o.aj)await nbOk(sb.from('academias').update({ajustes:o.aj,nombre:(o.aj.academia||'').trim()||nbAcad.nombre,emoji:o.aj.emoji||null}).eq('id',A));
   guardarBase(snapNube());
   try{localStorage.removeItem(NB_MASIVO);}catch(e){}
@@ -1703,8 +1713,11 @@ async function nbSubirYa(o){
 async function nbTodas(t,orden){let out=[],d=0;for(;;){const {data,error}=await sb.from(t).select('*').eq('academia_id',nbAcad.id).order(orden).order('id').range(d,d+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;d+=1000;}return out;}
 async function nbTraer(){
   const A=nbAcad.id;
-  const [ac,al,pa,ma,pr,ga]=await Promise.all([sb.from('academias').select('*').eq('id',A).single().then(r=>{if(r.error)throw r.error;return r.data;}),
-    nbTodas('alumnos','creado'),nbTodas('pagos','fecha'),nbTodas('marcas','mes'),nbTodas('precios_especiales','mes'),nbTodas('gastos','fecha')]);
+  const hace=new Date(Date.now()-45*864e5).toISOString(),una=q=>q.then(r=>{if(r.error)throw r.error;return r.data;});
+  const [ac,al,pa,ma,pr,ga,co,fa]=await Promise.all([una(sb.from('academias').select('*').eq('id',A).single()),
+    nbTodas('alumnos','creado'),nbTodas('pagos','fecha'),nbTodas('marcas','mes'),nbTodas('precios_especiales','mes'),nbTodas('gastos','fecha'),
+    una(sb.from('comprobantes').select('id,familia_id,creado,monto,moneda,monto_usd,metodo,referencia,foto,estado,motivo').eq('academia_id',A).or('estado.eq.por_confirmar,creado.gt.'+hace).order('creado').limit(500)),
+    nbTodas('familias','creada')]);
   if(nbOps().n)return false; // alguien anotó mientras se leía: primero se sube eso
   const b=base(),viejo={};let seq=S.seq||0;
   S.ingresos.concat(S.gastos).forEach(x=>{if(x.sid)viejo[x.sid]=x.id;});
@@ -1712,13 +1725,16 @@ async function nbTraer(){
   b.ajustes=Object.assign(base().ajustes,ac.ajustes||{},{usuario:S.ajustes.usuario||''});
   if(!b.ajustes.academia)b.ajustes.academia=ac.nombre;if(!b.ajustes.emoji&&ac.emoji)b.ajustes.emoji=ac.emoji;
   const nom={};
-  b.alumnos=al.map(r=>{nom[r.id]=r.nombre;return {sid:r.id,nombre:r.nombre,tarifa:+r.tarifa,activo:r.activo!==false,tipo:r.tipo,alta:r.alta?r.alta.slice(0,7):'',whatsapp:r.whatsapp||'',familia:r.familia||''};});
+  b.alumnos=al.map(r=>{nom[r.id]=r.nombre;return {sid:r.id,nombre:r.nombre,tarifa:+r.tarifa,activo:r.activo!==false,tipo:r.tipo,alta:r.alta?r.alta.slice(0,7):'',whatsapp:r.whatsapp||'',familia:r.familia||'',fid:r.familia_id||''};});
+  b.tokens={};fa.forEach(f=>{b.tokens[f.id]=f.token;});
+  b.reportes=await nbReportes(co,b.alumnos,()=>++seq);
   b.ingresos=pa.slice().sort((x,y)=>x.fecha.localeCompare(y.fecha)||x.creado.localeCompare(y.creado)).map(r=>({id:idDe(r.id),sid:r.id,fecha:r.fecha,alumno:(r.alumno_id&&nom[r.alumno_id])||r.alumno_nombre||'',concepto:r.concepto,metodo:r.metodo||'',monto:+r.monto_usd,ym:r.mes_que_cubre?r.mes_que_cubre.slice(0,7):'',nota:r.nota||'',bs:r.monto_bs!=null?+r.monto_bs:'',tasa:r.tasa!=null?+r.tasa:'',por:r.por||''}));
   b.gastos=ga.slice().sort((x,y)=>x.fecha.localeCompare(y.fecha)||x.creado.localeCompare(y.creado)).map(r=>({id:idDe(r.id),sid:r.id,fecha:r.fecha,categoria:r.categoria,descripcion:r.descripcion||'',metodo:r.metodo||'',monto:+r.monto_usd,nota:r.nota||''}));
   ma.forEach(r=>{if(nom[r.alumno_id])b.marcas[nom[r.alumno_id]+'|'+r.mes.slice(0,7)]=r.tipo;});
   pr.forEach(r=>{if(nom[r.alumno_id])b.precios[nom[r.alumno_id]+'|'+r.mes.slice(0,7)]={precio:+r.monto,motivo:r.motivo||''};});
-  b.seq=seq;b.acad=A;b.anio=ANIO;b.reportes=S.reportes||[];b.tasaManual=S.tasaManual||null;b.importado=S.importado||null;b.ultimoResp=S.ultimoResp;
-  const cambio=JSON.stringify([S.alumnos,S.ingresos,S.gastos,S.marcas,S.precios,S.ajustes])!==JSON.stringify([b.alumnos,b.ingresos,b.gastos,b.marcas,b.precios,b.ajustes]);
+  b.seq=seq;b.acad=A;b.anio=ANIO;b.tasaManual=S.tasaManual||null;b.importado=S.importado||null;b.ultimoResp=S.ultimoResp;
+  if(nbOps().n)return false;
+  const cambio=JSON.stringify([S.alumnos,S.ingresos,S.gastos,S.marcas,S.precios,S.ajustes,S.reportes])!==JSON.stringify([b.alumnos,b.ingresos,b.gastos,b.marcas,b.precios,b.ajustes,b.reportes]);
   S=b;shAplicando=true;guardar();shAplicando=false;guardarBase(snapNube());
   if(nbAcad.nombre!==ac.nombre){nbAcad.nombre=ac.nombre;guardarAcad();}
   if(cambio){ultimo=null;ultimoGasto=null;refrescar();}
@@ -1740,7 +1756,7 @@ async function shSync(leer){
   shCorriendo=true;pintarEstadoSh();
   try{
     if(navigator.onLine===false)throw new Error('SIN_RED');
-    const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('SESION');
+    const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('SESION');nbUid=session.user.id;
     if(!nbBase){await nbPrimeraVez();}
     else{
       const o=nbOps();
@@ -1755,7 +1771,7 @@ async function shSync(leer){
 // Primera vez en este teléfono: se trae todo lo de la academia
 async function nbPrimeraVez(){
   const usuario=S.ajustes.usuario||'';S=base();S.ajustes.usuario=usuario;S.acad=nbAcad.id;
-  guardarBase({acad:nbAcad.id,alumnos:[],ingresos:[],gastos:[],marcas:{},precios:{},ajustes:ajNube(S.ajustes)});
+  guardarBase({acad:nbAcad.id,alumnos:[],ingresos:[],gastos:[],marcas:{},precios:{},ajustes:ajNube(S.ajustes),reportes:[]});
   try{await nbTraer();}catch(e){guardarBase(null);throw e;}
 }
 function textoErrSh(m){return ({SIN_RED:'sin internet. Lo que anotes se sube cuando vuelva.',RED:'no pude hablar con el servidor. Lo intento de nuevo.',
@@ -1773,9 +1789,91 @@ function nbEscuchar(){
   if(nbCanal||!nbAcad)return;
   const A=nbAcad.id,av=()=>programarSync(1500,true);
   nbCanal=sb.channel('academia-'+A);
-  ['alumnos','pagos','marcas','precios_especiales','gastos'].forEach(t=>nbCanal.on('postgres_changes',{event:'*',schema:'public',table:t,filter:'academia_id=eq.'+A},av));
+  ['alumnos','pagos','marcas','precios_especiales','gastos','comprobantes'].forEach(t=>nbCanal.on('postgres_changes',{event:'*',schema:'public',table:t,filter:'academia_id=eq.'+A},av));
   nbCanal.on('postgres_changes',{event:'UPDATE',schema:'public',table:'academias',filter:'id=eq.'+A},av);
   nbCanal.subscribe();
+}
+// ---------- Bandeja "Por confirmar": los comprobantes que mandan las familias desde su link ----------
+const datosRevision=(estado,motivo)=>({estado,motivo:estado==='rechazado'?(motivo||null):null,revisado:estado==='por_confirmar'?null:new Date().toISOString(),revisado_por:estado==='por_confirmar'?null:nbUid});
+const horaLocal=iso=>{const d=new Date(iso);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());};
+async function nbReportes(co,alumnos,nuevoId){
+  const porFam={};alumnos.forEach(a=>{if(a.fid)(porFam[a.fid]||(porFam[a.fid]=[])).push(a);});
+  const viejo={};(S.reportes||[]).forEach(r=>{if(r.sid)viejo[r.sid]=r;});
+  const l=co.filter(c=>porFam[c.familia_id]).map(c=>{const g=porFam[c.familia_id],a=g.find(x=>x.activo)||g[0],v=viejo[c.id];
+    return {id:v&&v.id||nuevoId(),sid:c.id,key:famKey(a),nombre:famNombre(a),alumnos:g.map(x=>x.nombre),fecha:horaLocal(c.creado),monto:+c.monto,moneda:c.moneda==='VES'?'Bs':'USD',
+      montoUsd:+(c.monto_usd||c.monto),metodo:c.metodo||'',ref:c.referencia||'',foto:c.foto||'',img:v&&v.foto===c.foto&&v.imgT>Date.now()-3*3600e3?v.img:null,imgT:v&&v.imgT||0,
+      estado:c.estado==='por_confirmar'?'pendiente':c.estado,motivo:c.motivo||''};});
+  // Las fotos son privadas: se piden con un permiso que dura unas horas
+  const faltan=l.filter(r=>r.estado==='pendiente'&&r.foto&&!r.img);
+  if(faltan.length){const {data}=await sb.storage.from('comprobantes').createSignedUrls(faltan.map(r=>r.foto),6*3600);
+    (data||[]).forEach((x,i)=>{if(x&&x.signedUrl){faltan[i].img=x.signedUrl;faltan[i].imgT=Date.now();}});}
+  return l;
+}
+// Antes de aprobar o rechazar, se aparta en el servidor: así dos personas no anotan el mismo pago
+async function reclamarReporte(r,estado,motivo){
+  if(!r.sid||!conectado()||navigator.onLine===false)return true;
+  try{const {data,error}=await sb.from('comprobantes').update(datosRevision(estado,motivo)).eq('academia_id',nbAcad.id).eq('id',r.sid).eq('estado','por_confirmar').select('id');
+    if(error||data.length)return true;
+    cerrar();toast('Otra persona del equipo ya revisó este comprobante','OK',ocultarToast,6000);programarSync(100,true);return false;
+  }catch(e){return true;}
+}
+const linkFamilia=a=>{const t=a&&a.fid&&S.tokens&&S.tokens[a.fid];return t?location.origin+location.pathname.replace(/[^/]*$/,'')+'#f='+t:'';};
+const pieLink=a=>{const u=linkFamilia(a);return u?'\n\n👉 Aquí ves lo que debes y nos envías tu comprobante:\n'+u:'';};
+async function abrirLinkFamilia(n,otraVez){
+  const a=buscar(n);if(!a)return;const url=linkFamilia(a);
+  if(!url){
+    if(otraVez||!conectado()){err('Todavía no tengo el link de '+n+'. Revisa que haya internet y prueba en un momento.');return;}
+    toast('Preparando el link…');await shSync(true);abrirLinkFamilia(n,true);return;
+  }
+  const g=grupoDe(a),msg='Hola 👋 Te escribimos de *'+ACAD()+'* '+EMO()+'\n\nAquí ves lo que debes y nos envías tu comprobante cuando pagues:\n'+url;
+  abrir(`<h2 id="sheetTitle">Link de la familia</h2><p class="muted" style="margin:6px 0 12px">${esc(famNombre(a))}${g.length>1?' · '+g.length+' alumnos':''}. Con este link ven lo que deben y te mandan el comprobante. Les llega a la bandeja «Por confirmar» de todo el equipo.</p>
+<label class="sr" for="lkUrl">Link</label><input class="inp" id="lkUrl" readonly value="${esc(url)}">
+<a class="btn wa" id="waLink" data-tel="${esc(telDe(g))}" href="${esc(waHref(telDe(g),msg))}" target="_blank" rel="noopener">${ic('wa','s')}Enviar por WhatsApp</a>
+<button class="btn sec" data-act="lk-copiar">${ic('copy','s')}Copiar link</button>
+<a class="btn sec" href="${esc(url)}" target="_blank" rel="noopener">${ic('link','s')}Verlo como la familia</a>`);
+}
+// ---------- Link de la familia: lo que abre el representante, sin cuenta ----------
+let famEnviando=false;
+function famError(t){$('repIn').innerHTML=`<div class="card" style="text-align:center;padding:26px 16px;margin-top:30px"><b style="font-size:18px">${esc(t)}</b><div class="muted" style="margin-top:6px">Si crees que es un error, pídele el link de nuevo a la academia.</div></div>`;}
+async function famCargar(){
+  const {data,error}=await sb.rpc('familia_ver',{p_token:FAM_TOKEN});if(error)throw error;
+  const b=base(),ac=data.academia||{},aj=ac.ajustes||{};
+  b.ajustes=Object.assign(b.ajustes,aj);b.ajustes.academia=aj.academia||ac.nombre||'';if(ac.emoji&&!aj.emoji)b.ajustes.emoji=ac.emoji;
+  const nom={};let seq=0;
+  b.alumnos=(data.alumnos||[]).map(x=>{nom[x.id]=x.nombre;return {sid:x.id,nombre:x.nombre,tarifa:+x.tarifa,activo:x.activo!==false,tipo:x.tipo,alta:x.alta?x.alta.slice(0,7):'',whatsapp:'',familia:x.familia||'',fid:'f'};});
+  b.ingresos=(data.pagos||[]).filter(p=>nom[p.alumno_id]).map(p=>({id:++seq,fecha:p.fecha,alumno:nom[p.alumno_id],concepto:'Mensualidad',metodo:p.metodo||'',monto:+p.monto,ym:p.mes?p.mes.slice(0,7):'',nota:'',bs:'',tasa:'',por:''}));
+  (data.marcas||[]).forEach(m=>{if(nom[m.alumno_id])b.marcas[nom[m.alumno_id]+'|'+m.mes.slice(0,7)]=m.tipo;});
+  (data.precios||[]).forEach(p=>{if(nom[p.alumno_id])b.precios[nom[p.alumno_id]+'|'+p.mes.slice(0,7)]={precio:+p.monto,motivo:''};});
+  S=b;S.reportes=await nbReportes((data.comprobantes||[]).map(c=>Object.assign({familia_id:'f'},c)),b.alumnos,()=>++S.seq);
+  derivar();
+}
+async function famArrancar(){
+  document.body.classList.add('fam');
+  $('rep').classList.add('on');$('repIn').innerHTML='<div class="muted" style="text-align:center;margin-top:40px">Cargando…</div>';
+  try{await famCargar();}
+  catch(e){famError(/LINK_INVALIDO/.test(e&&e.message||'')?'Este link ya no sirve':(navigator.onLine===false?'Sin internet: conéctate para ver lo que debes':'No pudimos abrir el link ahora. Prueba en un rato.'));return;}
+  const a=D.alumnos.find(x=>x.activo)||D.alumnos[0];
+  if(!a){famError('Este link ya no tiene alumnos');return;}
+  document.title=ACAD()+' · '+famNombre(a);
+  rep={a,tab:'debo',img:null,moneda:'USD',metodo:'Pago móvil',monto:'',ref:'',enviado:false};pintarRep();
+}
+async function famEnviar(v,t){
+  if(famEnviando)return;famEnviando=true;
+  const btn=document.querySelector('[data-act="rep-enviar"]');if(btn){btn.disabled=true;btn.textContent='Enviando…';}
+  try{
+    let foto=null;
+    if(rep.img){const blob=await (await fetch(rep.img)).blob(),ext=blob.type==='image/png'?'png':(blob.type==='image/webp'?'webp':'jpg');
+      const ruta='f/'+FAM_TOKEN+'/'+uuid()+'.'+ext;
+      const {error}=await sb.storage.from('comprobantes').upload(ruta,blob,{contentType:blob.type||'image/jpeg',upsert:false});if(error)throw error;foto=ruta;}
+    const {error}=await sb.rpc('familia_reportar',{p_token:FAM_TOKEN,p_monto:v,p_moneda:rep.moneda==='Bs'?'VES':'USD',p_monto_usd:rep.moneda==='Bs'?r2(v/t):v,p_metodo:rep.metodo,p_ref:rep.ref.trim(),p_foto:foto});
+    if(error)throw error;
+    rep.enviado=true;rep.img=null;rep.ref='';rep.monto='';
+    try{await famCargar();}catch(e){}
+    pintarRep();
+  }catch(e){const m=e&&e.message||'';
+    err(/MUCHOS_REPORTES/.test(m)?'Ya enviaste varios comprobantes. Espera a que la academia los revise.':/LINK_INVALIDO/.test(m)?'Este link ya no sirve. Pídele uno nuevo a la academia.':navigator.onLine===false?'Sin internet. Conéctate y envíalo de nuevo.':'No se pudo enviar. Prueba otra vez.');
+    if(btn){btn.disabled=false;btn.textContent='Enviar comprobante';}}
+  finally{famEnviando=false;}
 }
 // ---------- Cuenta: entrar con el código del correo ----------
 let lg={paso:'correo',email:'',academias:[],ocupado:false};
@@ -1882,6 +1980,7 @@ function subirMasivo(){permitirMasivo();shSync(true);volverAjustes();}
 // Cada guardado se sube solo; al volver a la app, cada minuto y cuando otro anota algo, se trae lo nuevo.
 const guardarLocal=guardar;
 guardar=function(){const r=guardarLocal();if(nbAcad&&!shAplicando)programarSync(800,false);return r;};
+if(FAM_TOKEN)guardar=()=>true; // en el link de la familia no se guarda nada en el teléfono
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&nbAcad)programarSync(200,true);});
 window.addEventListener('online',()=>{if(nbAcad)programarSync(200,true);});
 setInterval(()=>{if(document.visibilityState==='visible'&&nbAcad&&!shCorriendo)shSync(true);},60000);
@@ -2026,7 +2125,7 @@ document.addEventListener('click',e=>{
     case 'confirm-restaurar':confirmarResp();break;
     case 'pal':ponerPal(el.dataset.v,true);break;
     case 'pal-info':infoPal();break;
-    case 'rep-ver':cerrar();abrirRep(n);break;
+    case 'rep-ver':cerrar();abrirLinkFamilia(n);break;
     case 'rep-cerrar':cerrarRep();break;
     case 'rep-tab':rep.tab=el.dataset.rt;rep.enviado=false;pintarRep();break;
     case 'rep-moneda':leerRep();rep.moneda=v;rep.monto='';pintarRep(true);break;
@@ -2034,6 +2133,7 @@ document.addEventListener('click',e=>{
     case 'rep-quitar':leerRep();rep.img=null;pintarRep(true);break;
     case 'rep-enviar':enviarReporte();break;
     case 'rep-copiar':copiar(AJ().datosPago||'');break;
+    case 'lk-copiar':{const i=$('lkUrl');if(i)copiar(i.value);break;}
     case 'ir-bandeja':mesSel=MES_HOY;pintarSeg();pintarPend();ir('cob');break;
     case 'rep-aprobar':abrirAprobar(+el.dataset.id);break;
     case 'rep-ok':aprobarReporte(+el.dataset.id);break;
@@ -2086,8 +2186,8 @@ cargarDatos();derivar();pintarTodo();
 refrescarBCV(false);setInterval(()=>{if(document.visibilityState==='visible')refrescarBCV(false);},600000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refrescarBCV(false);});
 toastTrasRecarga();
-setTimeout(()=>$('splash').classList.add('off'),1300);
-nbArrancar();
+if(FAM_TOKEN)$('splash').classList.add('off');else setTimeout(()=>$('splash').classList.add('off'),1300);
+if(FAM_TOKEN)famArrancar();else nbArrancar();
 </script>
 </body>
 </html>

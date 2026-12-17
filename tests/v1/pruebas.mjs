@@ -450,6 +450,134 @@ PRUEBAS.carga = async () => {
   revisarErrores(D);
 };
 
+// El link de la familia (sin cuenta) y la bandeja "Por confirmar" del equipo
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+async function linkDe(t, n) {
+  await t.page.evaluate(n => { cerrar(); abrirLinkFamilia(n); }, n);
+  await t.page.waitForSelector('#lkUrl', { state: 'visible', timeout: 15000 });
+  const u = await t.page.inputValue('#lkUrl');
+  await t.page.evaluate(() => cerrar());
+  return u;
+}
+async function familia(url) {
+  const ctx = await nuevoContexto(), page = await ctx.newPage();
+  const f = { ctx, page, email: 'familia', errores: [] };
+  page.on('pageerror', e => f.errores.push(String(e && e.message || e)));
+  page.on('popup', p => p.close().catch(() => { }));
+  await page.goto(url);
+  await page.waitForFunction(() => document.querySelector('#repIn .rep-head') || /no sirve|no pudimos|no tiene/i.test(document.querySelector('#repIn').innerText), null, { timeout: 20000 });
+  clientes.push(f);
+  return f;
+}
+async function familiaReporta(f, monto, conFoto, ref) {
+  await f.page.locator('[data-act="rep-tab"][data-rt="enviar"]').first().click();
+  if (conFoto) await f.page.setInputFiles('#repFile', { name: 'captura.png', mimeType: 'image/png', buffer: PNG });
+  await f.page.waitForTimeout(400);
+  await f.page.fill('#repMonto', String(monto));
+  await f.page.locator('[data-act="rep-metodo"][data-v="Zelle"]').click();
+  if (ref) await f.page.fill('#repRef', ref);
+  await f.page.locator('[data-act="rep-enviar"]').click();
+  return hasta(() => f.page.locator('#repIn').innerText().then(t => /Recibido/.test(t)), 15000);
+}
+PRUEBAS.familia = async () => {
+  await vaciarTodo(D);
+  await D.page.evaluate(async () => { await sb.from('comprobantes').delete().eq('academia_id', nbAcad.id); });
+  await D.page.evaluate(() => { const ym = ymDe(MES_HOY);
+    S.alumnos.push({ nombre: 'Ana Pérez', tarifa: 60, activo: true, tipo: 'Mensual', alta: ym, whatsapp: '04141112233', familia: 'Pérez' }, { nombre: 'Beto Pérez', tarifa: 55, activo: true, tipo: 'Mensual', alta: ym, whatsapp: '', familia: 'pérez' }, { nombre: 'Sola Ruiz', tarifa: 40, activo: true, tipo: 'Mensual', alta: ym, whatsapp: '', familia: '' });
+    guardar(); refrescar(); });
+  await sincronizar(D); await sincronizar(A);
+  const url = await linkDe(D, 'Ana Pérez'), urlB = await linkDe(A, 'Beto Pérez'), urlS = await linkDe(D, 'Sola Ruiz');
+  revisar(/#f=[0-9a-f]{64}$/.test(url), 'cada familia tiene su link', url);
+  revisar(url === urlB, 'los hermanos comparten el link (aunque la familia esté escrita distinto)', [url, urlB]);
+  revisar(urlS !== url, 'el alumno sin familia tiene su propio link');
+  // El mensaje de cobro por WhatsApp lleva el link
+  await D.page.evaluate(() => { cerrar(); recordar('Sola Ruiz', true); });
+  revisar((await D.page.inputValue('#waTxt')).includes(urlS), 'el cobro por WhatsApp lleva el link de la familia');
+  await D.page.evaluate(() => cerrar());
+  // La familia abre su link: sin cuenta, solo lo suyo
+  const f = await familia(url);
+  const txt = await f.page.locator('#repIn').innerText();
+  revisar(/Ana Pérez/.test(txt) && /Beto Pérez/.test(txt) && !/Sola Ruiz/.test(txt), 'la familia ve a sus dos hijos y a nadie más', txt.slice(0, 300));
+  revisar(/115/.test(txt), 'la familia ve el total que debe ($115)', txt.slice(0, 300));
+  const dirF = process.env.PILAS_FOTOS || '/tmp/pilas-pruebas'; fs.mkdirSync(dirF, { recursive: true });
+  await f.page.waitForTimeout(900); await f.page.screenshot({ path: path.join(dirF, 'link-familia.png') });
+  const malo = await familia(url.replace(/#f=.*/, '#f=' + 'a'.repeat(64)));
+  revisar(/no sirve/i.test(await malo.page.locator('#repIn').innerText()), 'un link inventado no abre nada');
+  // Lo que alguien sin cuenta NO puede hacer aunque tenga un link
+  const tok = url.split('#f=')[1], tokS = urlS.split('#f=')[1];
+  const r = await malo.page.evaluate(async ([tok, tokS]) => {
+    const out = {};
+    const up = await sb.storage.from('comprobantes').upload('f/' + 'b'.repeat(64) + '/x.jpg', new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' })); out.subir_a_link_inventado = up.error ? 'error' : 'entró';
+    const up2 = await sb.storage.from('comprobantes').upload('otra/x.jpg', new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' })); out.subir_fuera_de_su_carpeta = up2.error ? 'error' : 'entró';
+    const ls = await sb.storage.from('comprobantes').list('f/' + tok); out.ver_fotos = ls.error ? 'error' : (ls.data || []).length;
+    const rp = await sb.rpc('familia_reportar', { p_token: tok, p_monto: 10, p_moneda: 'USD', p_monto_usd: 10, p_metodo: 'Zelle', p_ref: '', p_foto: null }); out.reportar_sin_comprobante = rp.error ? 'error' : 'entró';
+    const rp2 = await sb.rpc('familia_reportar', { p_token: tok, p_monto: 10, p_moneda: 'USD', p_monto_usd: 10, p_metodo: 'Zelle', p_ref: '', p_foto: 'f/' + tokS + '/x.jpg' }); out.usar_foto_de_otra_familia = rp2.error ? 'error' : 'entró';
+    const c = await sb.from('comprobantes').select('*'); out.leer_comprobantes = c.error ? 'error' : c.data.length;
+    const fa = await sb.from('familias').select('*'); out.leer_familias = fa.error ? 'error' : fa.data.length;
+    return out;
+  }, [tok, tokS]);
+  for (const [k, v] of Object.entries(r)) revisar(v === 'error' || v === 0, 'sin cuenta: ' + k + ' bloqueado', v);
+  await cerrarTel(malo);
+  // "Ya pagué" con la captura
+  revisar(await familiaReporta(f, 115, true), 'la familia envía su comprobante con la captura');
+  revisar(/por confirmar/i.test(await f.page.locator('#repIn').innerText()), 'la familia ve su pago "por confirmar"');
+  await D.page.evaluate(() => { cerrar(); ir('cob'); });
+  // Les llega solo a los dos del equipo, con la foto
+  for (const [t, q] of [[D, 'dueño'], [A, 'ayudante']]) {
+    const ok = await hasta(() => t.page.evaluate(() => { const r = pendientes(); return r.length === 1 && r[0].montoUsd === 115 && /^https:/.test(r[0].img || '') && document.querySelector('#bandeja [data-act="rep-aprobar"]') ? true : false; }), 20000);
+    revisar(ok, 'al ' + q + ' le llega a la bandeja "Por confirmar", con la foto');
+  }
+  const urlFoto = await D.page.evaluate(() => pendientes()[0].img);
+  const st = await D.page.evaluate(async u => (await fetch(u)).status, urlFoto);
+  revisar(st === 200, 'el equipo puede abrir la foto', st);
+  // El dueño deja de escuchar (como si estuviera viendo la bandeja vieja) y el ayudante aprueba primero
+  await D.page.evaluate(() => { sb.removeAllChannels(); nbCanal = { unsubscribe() { } }; });
+  const idD = await D.page.evaluate(() => pendientes()[0].id);
+  await A.page.evaluate(() => { cerrar(); ir('ini'); });
+  await toca(A, '[data-act="ir-bandeja"]');
+  await toca(A, '#bandeja [data-act="rep-aprobar"]');
+  await toca(A, '[data-act="rep-ok"]');
+  await A.page.waitForSelector('[data-act="deshacer-pago"]', { state: 'visible', timeout: 10000 });
+  await toca(A, '.sheet.on [data-act="cerrar"]');
+  revisar(await sincronizar(A), 'la aprobación del ayudante se sube');
+  await D.page.evaluate(id => { cerrar(); return aprobarReporte(id); }, idD);
+  await D.page.waitForTimeout(1500);
+  await sincronizar(D);
+  const s = await servidor(D);
+  const pf = s.pagos.filter(p => p.por === 'Link de la familia');
+  revisar(pf.length === 2 && pf.reduce((t, p) => t + +p.monto_usd, 0) === 115, 'el pago queda anotado una sola vez aunque los dos aprueben', pf.map(p => [p.alumno_nombre, p.monto_usd]));
+  const comp = await D.page.evaluate(async () => (await sb.from('comprobantes').select('estado,revisado_por,foto').eq('academia_id', nbAcad.id)).data);
+  const uidA = await A.page.evaluate(() => nbUid);
+  revisar(comp.length === 1 && comp[0].estado === 'aprobado' && comp[0].revisado_por === uidA, 'el comprobante queda aprobado por quien lo revisó', comp);
+  // La familia ya aparece al día
+  await f.page.reload(); await f.page.waitForSelector('#repIn .rep-head');
+  revisar(/al día/i.test(await f.page.locator('#repIn').innerText()), 'al recargar, la familia ve que está al día');
+  await cerrarTel(f);
+  // Otro comprobante sin foto (solo referencia), y el dueño lo rechaza
+  const fs2 = await familia(urlS);
+  revisar(await familiaReporta(fs2, 40, false, '123456'), 'se puede enviar solo con la referencia');
+  await D.page.evaluate(() => { nbCanal = null; nbEscuchar(); });
+  await sincronizar(D);
+  const idR = await hasta(() => D.page.evaluate(() => { const r = pendientes()[0]; return r && r.ref === '123456' ? r.id : 0; }), 15000);
+  await D.page.evaluate(id => { cerrar(); abrirRechazo(id); }, idR);
+  await toca(D, '[data-act="rep-motivo"][data-v="No llegó al banco"]');
+  await toca(D, '[data-act="rep-no"]');
+  await D.page.waitForSelector('#waTxt', { state: 'visible' });
+  await sincronizar(D);
+  await fs2.page.reload(); await fs2.page.waitForSelector('#repIn .rep-head');
+  const tr = await fs2.page.locator('#repIn').innerText();
+  revisar(/No pudimos confirmar/.test(tr) && /No llegó al banco/.test(tr), 'la familia ve que se rechazó y por qué', tr.slice(0, 300));
+  await sincronizar(A);
+  revisar(await A.page.evaluate(() => pendientes().length) === 0, 'la bandeja del ayudante queda vacía');
+  // No se puede llenar la bandeja de basura
+  const lim = await fs2.page.evaluate(async tok => { let ultimo = null; for (let i = 0; i < 7; i++) { const r = await sb.rpc('familia_reportar', { p_token: tok, p_monto: 1, p_moneda: 'USD', p_monto_usd: 1, p_metodo: 'Zelle', p_ref: 'x' + i, p_foto: null }); ultimo = r.error ? r.error.message : 'ok'; } return ultimo; }, tokS);
+  revisar(/MUCHOS_REPORTES/.test(lim), 'una familia no puede mandar comprobantes sin parar', lim);
+  await cerrarTel(fs2);
+  await D.page.evaluate(async () => { await sb.from('comprobantes').delete().eq('academia_id', nbAcad.id); });
+  await sincronizar(D); await sincronizar(A);
+  revisar(await foto(D) === await foto(A), 'dueño y ayudante quedan iguales');
+};
+
 // Recorre la ficha del alumno, ajustes, tasa, aviso y reporte con los botones, en los dos roles
 PRUEBAS.recorrido = async () => {
   await vaciarTodo(D);
@@ -572,7 +700,7 @@ PRUEBAS.limpiar = async () => {
 };
 
 // ---------- Correr ----------
-const ORDEN = ['seguridad', 'interfaz', 'ajustes', 'recorrido', 'sinInternet', 'conflictos', 'borrados', 'carga', 'monos', 'limpiar'];
+const ORDEN = ['seguridad', 'interfaz', 'ajustes', 'familia', 'recorrido', 'sinInternet', 'conflictos', 'borrados', 'carga', 'monos', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;
