@@ -1771,10 +1771,10 @@ function mostrarLogin(paso){lg.paso=paso||lg.paso;$('login').classList.add('on')
 function ocultarLogin(){$('login').classList.remove('on');document.body.classList.remove('con-login');}
 function pintarLogin(){
   const el=$('loginCaja');let h='';
-  if(lg.paso==='correo')h=`<h1>Entra a Pilas</h1><p class="muted">Escribe tu correo. Te mandamos un código de 6 números para entrar, sin contraseña.</p>
+  if(lg.paso==='correo')h=`<h1>Entra a Pilas</h1><p class="muted">Escribe tu correo. Te mandamos un correo para entrar, sin contraseña.</p>
 <label class="f" for="lgEmail">Tu correo</label><input class="inp" id="lgEmail" type="email" inputmode="email" autocomplete="email" placeholder="tucorreo@gmail.com" value="${esc(lg.email)}">
 <button class="btn" data-act="lg-enviar"${lg.ocupado?' disabled':''}>${lg.ocupado?'Enviando…':'Mandarme el código'}</button>`;
-  else if(lg.paso==='codigo')h=`<h1>Revisa tu correo</h1><p class="muted">Mandamos un código a <b>${esc(lg.email)}</b>. Si no llega en un minuto, revisa en spam.</p>
+  else if(lg.paso==='codigo')h=`<h1>Revisa tu correo</h1><p class="muted">Mandamos un correo a <b>${esc(lg.email)}</b>. Si no llega en un minuto, revisa en spam.</p><p class="muted"><b>Si trae un link:</b> tócalo desde este mismo teléfono y ábrelo en este mismo navegador. <b>Si trae un código:</b> escríbelo aquí.</p>
 <label class="f" for="lgCod">Código</label><input class="inp num" id="lgCod" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" style="font-size:24px;letter-spacing:6px;text-align:center">
 <button class="btn" data-act="lg-verificar"${lg.ocupado?' disabled':''}>${lg.ocupado?'Entrando…':'Entrar'}</button><button class="btn sec" data-act="lg-otro">Usar otro correo</button>`;
   else if(lg.paso==='elegir')h=`<h1>¿A qué academia entras?</h1>${lg.academias.map((a,i)=>`<button class="btn sec" data-act="lg-elegir" data-v="${i}">${esc((a.emoji||'')+' '+a.nombre)} · ${a.rol==='dueno'?'dueño':'ayudante'}</button>`).join('')}<button class="btn sec" data-act="lg-crear-abrir">Crear otra academia</button>`;
