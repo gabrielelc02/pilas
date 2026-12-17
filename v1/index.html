@@ -972,7 +972,7 @@ function guardarPago(forzar){
   const repId=reg.reporteId;
   const ids=[],prevPrecios=[];
   it.forEach(x=>{
-    const r={id:++S.seq,fecha:p.fecha,alumno:x.alumno,concepto:p.concepto,metodo:p.metodo,monto:x.monto,ym:x.ym,nota:p.nota,bs:p.tasa?r2(x.monto*p.tasa):'',tasa:p.tasa,por:AJ().usuario||'Tú'};
+    const r={id:++S.seq,fecha:p.fecha,alumno:x.alumno,concepto:p.concepto,metodo:p.metodo,monto:x.monto,ym:x.ym,nota:p.nota,bs:p.tasa?r2(x.monto*p.tasa):'',tasa:p.tasa,por:AJ().usuario||(nbAcad&&nbAcad.email?nbAcad.email.split('@')[0]:'')||'Tú'};
     S.ingresos.push(r);ids.push(r.id);
     if(x.precio>0){const k=x.alumno+'|'+x.ym;prevPrecios.push([k,S.precios[k]||null]);S.precios[k]={precio:x.precio,motivo:x.motivo||'Fijado al registrar el pago'};}
   });
@@ -1670,7 +1670,19 @@ function nbOps(){
 }
 const trozos=(a,n)=>{const r=[];for(let i=0;i<a.length;i+=n)r.push(a.slice(i,i+n));return r;};
 async function nbOk(p){const {error}=await p;if(error)throw error;}
+// Si otro teléfono borró un alumno mientras este anotaba sin internet, el pago queda con su nombre
+// (sin alumno) y el "no vino" o precio especial de ese alumno ya no se sube.
+async function nbSinHuerfanos(o){
+  const ids=[...new Set(o.ing.map(r=>r.alumno_id).concat(o.marca.map(r=>r.alumno_id),o.pre.map(r=>r.alumno_id)).filter(Boolean))],hay=new Set();
+  for(const t of trozos(ids,200)){const {data,error}=await sb.from('alumnos').select('id').eq('academia_id',nbAcad.id).in('id',t);if(error)throw error;data.forEach(r=>hay.add(r.id));}
+  o.ing.forEach(r=>{if(r.alumno_id&&!hay.has(r.alumno_id))r.alumno_id=null;});
+  o.marca=o.marca.filter(r=>hay.has(r.alumno_id));o.pre=o.pre.filter(r=>hay.has(r.alumno_id));
+}
 async function nbSubir(o){
+  try{await nbSubirYa(o);}
+  catch(e){if(!(e&&e.code==='23503'))throw e;await nbSinHuerfanos(o);await nbSubirYa(o);}
+}
+async function nbSubirYa(o){
   const A=nbAcad.id;
   for(const t of trozos(o.alu,400))await nbOk(sb.from('alumnos').upsert(t,{onConflict:'id'}));
   for(const t of trozos(o.ing,400))await nbOk(sb.from('pagos').upsert(t,{onConflict:'id'}));

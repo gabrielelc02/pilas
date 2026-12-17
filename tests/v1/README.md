@@ -1,0 +1,24 @@
+# Pruebas automáticas de Pilas v1
+
+Abren Pilas v1 en Chrome con tres cuentas de prueba (dueño, ayudante e intruso) contra el
+servidor de **pruebas** (`pilas-pruebas` en Supabase) y revisan:
+
+- **seguridad**: un intruso y alguien sin sesión no pueden leer, cambiar ni borrar nada de otra academia; el ayudante no maneja el equipo ni los ajustes.
+- **interfaz**: alumnos nuevos, cobros (también a la familia), pago repetido, deshacer, gastos, "no vino", precio especial, cambio de nombre, tiempo real.
+- **ajustes**: solo el dueño sube los ajustes; Ajustes y Equipo en los dos roles.
+- **recorrido**: la ficha del alumno, tasa a mano, pago en bolívares, recibo, estado de cuenta, aviso y reporte, en los dos roles.
+- **sinInternet**: lo anotado sin internet sobrevive a cerrar la app y sube al volver.
+- **conflictos**: dos teléfonos anotando sin internet a la vez, cambios de nombre, borrar mientras el otro cobra.
+- **borrados**: el freno a muchos borrados de golpe.
+- **carga**: 120 alumnos y 600 pagos.
+- **monos**: cientos de toques al azar en los dos teléfonos a la vez; al final todo tiene que coincidir.
+
+Solo tocan la academia "Pruebas automáticas". Nunca academias reales.
+
+```
+PILAS_PRUEBA_CLAVE=... node tests/v1/pruebas.mjs              # todas
+PILAS_PRUEBA_CLAVE=... node tests/v1/pruebas.mjs conflictos   # una
+```
+
+La clave de las cuentas de prueba **no va en el repositorio** (en GitHub es el secreto `PILAS_PRUEBA_CLAVE`).
+Si algo falla, deja fotos de las pantallas en `/tmp/pilas-pruebas/`. `PILAS_MONOS=1000` cambia cuántos toques al azar hace.

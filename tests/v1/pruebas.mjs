@@ -1,0 +1,603 @@
+// Pruebas automáticas de Pilas v1 contra el servidor de pruebas (pilas-pruebas en Supabase).
+// Abre la app en Chrome con tres cuentas de prueba (dueño, ayudante e intruso), toca los botones
+// como lo haría una persona y revisa que lo que queda en el servidor y en cada teléfono sea lo mismo.
+//
+// Uso:  PILAS_PRUEBA_CLAVE=... node tests/v1/pruebas.mjs [nombre-de-prueba ...]
+// La clave de las cuentas de prueba NO va en el repositorio.
+// Solo toca la academia "Pruebas automáticas": nunca academias reales.
+
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const CLAVE = process.env.PILAS_PRUEBA_CLAVE;
+if (!CLAVE) { console.error('Falta PILAS_PRUEBA_CLAVE'); process.exit(2); }
+const DUENO = 'prueba-dueno@pilas.test', AYUDANTE = 'prueba-ayudante@pilas.test', INTRUSO = 'prueba-intruso@pilas.test';
+const ACADEMIA = 'Pruebas automáticas';
+const SB_URL = 'https://tuezazruhcixtoopdlve.supabase.co', SB_KEY = 'sb_publishable_tpEmdp1imYdUz_2goMnFyw_Wkj3U7-f';
+const MONOS = +(process.env.PILAS_MONOS || 500);
+const SOLO = process.argv.slice(2);
+
+// ---------- Servidor local de la página ----------
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css' };
+function servir() {
+  return new Promise(ok => {
+    const s = http.createServer((q, r) => {
+      let p = decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/^\/pilas\//, '/');
+      if (p.endsWith('/')) p += 'index.html';
+      const f = path.join(RAIZ, path.normalize(p));
+      if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
+      r.writeHead(200, { 'content-type': TIPOS[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' });
+      fs.createReadStream(f).pipe(r);
+    });
+    s.listen(0, '127.0.0.1', () => ok(s));
+  });
+}
+
+// ---------- Ayudas ----------
+const esperar = ms => new Promise(r => setTimeout(r, ms));
+const resultados = [];
+let actual = null;
+function revisar(cond, que, detalle) {
+  resultados.push({ prueba: actual, ok: !!cond, que, detalle: cond ? '' : detalle });
+  console.log((cond ? '  ✓ ' : '  ✗ ') + que + (cond || detalle === undefined ? '' : '  → ' + JSON.stringify(detalle).slice(0, 400)));
+}
+async function hasta(fn, ms = 20000, cada = 300) {
+  const fin = Date.now() + ms; let v;
+  while (Date.now() < fin) { try { v = await fn(); if (v) return v; } catch (e) { } await esperar(cada); }
+  return v;
+}
+
+let browser, base, proxy;
+const clientes = [];
+async function nuevoContexto() {
+  const ctx = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 400, height: 820 }, serviceWorkers: 'allow' });
+  // Sin salidas a WhatsApp ni a otras páginas: solo la app, el servidor y la tasa BCV
+  await ctx.route('**/*', r => {
+    const u = new URL(r.request().url());
+    if (u.hostname === '127.0.0.1' || u.hostname.endsWith('supabase.co') || u.hostname === 've.dolarapi.com') return r.continue();
+    return r.abort();
+  });
+  return ctx;
+}
+// Un "teléfono": abre la app, entra con la cuenta de prueba y elige la academia de pruebas
+async function telefono(email, nombre) {
+  const ctx = await nuevoContexto();
+  const page = await ctx.newPage();
+  const t = { ctx, page, email, nombre, errores: [] };
+  page.on('pageerror', e => t.errores.push(String(e && e.message || e)));
+  page.on('dialog', d => d.dismiss().catch(() => { }));
+  page.on('popup', p => p.close().catch(() => { }));
+  await page.goto(base + '/v1/');
+  await page.waitForFunction(() => typeof sb !== 'undefined');
+  const r = await page.evaluate(async ([email, clave, acad]) => {
+    const { error } = await sb.auth.signInWithPassword({ email, password: clave });
+    if (error) return { error: error.message };
+    const { data, error: e2 } = await sb.rpc('entrar');
+    if (e2) return { error: e2.message };
+    return { academias: data };
+  }, [email, CLAVE, ACADEMIA]);
+  if (r.error) throw new Error(email + ': ' + r.error);
+  t.academias = r.academias;
+  clientes.push(t);
+  return t;
+}
+async function entrarAcademia(t) {
+  const a = t.academias.find(x => x.nombre === ACADEMIA);
+  if (!a) throw new Error(t.email + ' no está en ' + ACADEMIA);
+  await Promise.all([t.page.waitForNavigation(), t.page.evaluate(a => usarAcademia(a), a)]);
+  await t.page.waitForFunction(() => typeof conectado === 'function' && conectado(), null, { timeout: 30000 });
+  await sincronizar(t);
+}
+// Sube y trae hasta que no quede nada pendiente
+async function sincronizar(t, ms = 25000) {
+  return hasta(async () => {
+    const e = await t.page.evaluate(async () => {
+      if (document.querySelector('.sheet.on')) cerrar();
+      if (tab === 'reg') ir('ini');
+      if (!shCorriendo) await shSync(true);
+      return { listo: !shCorriendo && conectado() && shEst.pend === 0 && !shEst.error, err: shEst.error };
+    });
+    return e.listo;
+  }, ms, 500);
+}
+async function estado(t) { return t.page.evaluate(() => ({ pend: shEst.pend, error: shEst.error, conectado: conectado() })); }
+// Foto ordenada de lo que tiene un teléfono (sin ids locales)
+async function foto(t) {
+  return t.page.evaluate(() => {
+    const ord = (a, k) => a.slice().sort((x, y) => String(x[k]).localeCompare(String(y[k])));
+    const o = k => Object.keys(k).sort().map(x => [x, k[x]]);
+    return JSON.stringify({
+      alumnos: ord(S.alumnos.map(a => ({ sid: a.sid, nombre: a.nombre, tarifa: +a.tarifa, activo: a.activo !== false, tipo: a.tipo, alta: a.alta || '', whatsapp: a.whatsapp || '', familia: a.familia || '' })), 'sid'),
+      ingresos: ord(S.ingresos.map(r => ({ sid: r.sid, fecha: r.fecha, alumno: r.alumno, concepto: r.concepto, metodo: r.metodo || '', monto: +r.monto, ym: r.ym || '' })), 'sid'),
+      gastos: ord(S.gastos.map(g => ({ sid: g.sid, fecha: g.fecha, categoria: g.categoria, monto: +g.monto, descripcion: g.descripcion || '' })), 'sid'),
+      marcas: o(S.marcas), precios: o(S.precios).map(([k, v]) => [k, +v.precio, v.motivo || '']),
+      ajustes: (() => { const a = Object.assign({}, S.ajustes); delete a.usuario; return Object.keys(a).sort().map(k => [k, a[k]]); })()
+    });
+  });
+}
+// Lo que dice el servidor, leído directo de las tablas con la cuenta del dueño
+async function servidor(t) {
+  return t.page.evaluate(async () => {
+    const A = nbAcad.id, q = async tb => { const { data, error } = await sb.from(tb).select('*').eq('academia_id', A); if (error) throw error; return data; };
+    const [al, pa, ga, ma, pr] = await Promise.all(['alumnos', 'pagos', 'gastos', 'marcas', 'precios_especiales'].map(q));
+    return { alumnos: al, pagos: pa, gastos: ga, marcas: ma, precios: pr };
+  });
+}
+// Teléfono nuevo de la misma persona: sirve para ver lo que hay en el servidor con los ojos de la app
+async function fotoFresca(email) {
+  const t = await telefono(email);
+  await entrarAcademia(t);
+  const f = await foto(t);
+  await cerrarTel(t);
+  return f;
+}
+async function cerrarTel(t) { revisarErrores(t); await t.ctx.close().catch(() => { }); clientes.splice(clientes.indexOf(t), 1); }
+function revisarErrores(t) { if (t.errores.length) revisar(false, 'sin errores de la página en ' + t.email, t.errores.slice(0, 5)); t.errores = []; }
+async function toca(t, sel) { const el = t.page.locator(sel).filter({ visible: true }).first(); await el.click({ timeout: 8000 }); }
+async function vaciarTodo(t) {
+  await t.page.evaluate(() => { const aj = S.ajustes, b = base(); b.ajustes = aj; b.anio = ANIO; b.acad = nbAcad.id; S = b; permitirMasivo(); guardar(); refrescar(); });
+  return sincronizar(t);
+}
+// Carga rápida de datos (no por la interfaz)
+async function sembrar(t, nAl, nPa, extra = {}) {
+  await t.page.evaluate(([nAl, nPa, extra]) => {
+    const ym = m => ANIO + '-' + String(m + 1).padStart(2, '0');
+    for (let i = 0; i < nAl; i++) S.alumnos.push({ nombre: (extra.prefijo || 'Alumno') + ' ' + i, tarifa: 40 + (i % 5) * 10, activo: i % 13 !== 0, tipo: 'Mensual', alta: ym(i % (MES_HOY + 1)), whatsapp: i % 3 ? '0414' + String(1000000 + i) : '', familia: i % 4 === 0 ? 'Familia ' + (i % 20) : '' });
+    for (let j = 0; j < nPa; j++) { const a = S.alumnos[j % S.alumnos.length], m = j % (MES_HOY + 1); S.ingresos.push({ id: ++S.seq, fecha: ym(m) + '-' + String(1 + j % 27).padStart(2, '0'), alumno: a.nombre, concepto: j % 9 === 0 ? 'Clase particular' : 'Mensualidad', metodo: ['Zelle', 'Efectivo USD', 'Pago móvil'][j % 3], monto: a.tarifa, ym: ym(m), nota: '', bs: '', tasa: '', por: 'Prueba' }); }
+    if (extra.marcas) S.alumnos.slice(0, extra.marcas).forEach((a, i) => S.marcas[a.nombre + '|' + ym(i % (MES_HOY + 1))] = i % 2 ? 'Pausa' : 'Prorrateo');
+    if (extra.precios) S.alumnos.slice(0, extra.precios).forEach((a, i) => S.precios[a.nombre + '|' + ym(MES_HOY)] = { precio: 25 + i, motivo: 'Beca' });
+    if (extra.gastos) for (let g = 0; g < extra.gastos; g++) S.gastos.push({ id: ++S.seq, fecha: ym(g % (MES_HOY + 1)) + '-05', categoria: 'Otro', descripcion: 'Gasto ' + g, metodo: 'Zelle', monto: 10 + g, nota: '' });
+    permitirMasivo(); guardar(); refrescar();
+  }, [nAl, nPa, extra]);
+}
+
+// ---------- Preparación ----------
+let D, A; // teléfonos del dueño y del ayudante
+async function preparar() {
+  const d = await telefono(DUENO);
+  let a = d.academias.find(x => x.nombre === ACADEMIA);
+  if (!a) {
+    const id = await d.page.evaluate(async n => { const { data, error } = await sb.rpc('crear_academia', { p_nombre: n, p_emoji: '🧪' }); if (error) throw error; return data; }, ACADEMIA);
+    a = { academia_id: id, nombre: ACADEMIA, rol: 'dueno' };
+    d.academias.push(a);
+  }
+  // El ayudante queda invitado (o ya está adentro)
+  await d.page.evaluate(async ([id, em]) => { await sb.from('invitaciones').upsert({ academia_id: id, email: em, rol: 'ayudante' }, { onConflict: 'academia_id,email' }); }, [a.academia_id, AYUDANTE]);
+  await entrarAcademia(d);
+  await vaciarTodo(d);
+  await d.page.evaluate(() => { S.ajustes.academia = 'Pruebas automáticas'; S.ajustes.datosPago = 'Zelle: pruebas@pilas.test'; S.ajustes.descuentoPct = 0; guardar(); });
+  await sincronizar(d);
+  const h = await telefono(AYUDANTE);
+  const ah = h.academias.find(x => x.nombre === ACADEMIA);
+  if (!ah || ah.rol !== 'ayudante') throw new Error('El ayudante no quedó en la academia: ' + JSON.stringify(h.academias));
+  await entrarAcademia(h);
+  D = d; A = h;
+}
+
+// ---------- Pruebas ----------
+const PRUEBAS = {};
+
+PRUEBAS.seguridad = async () => {
+  const acad = await D.page.evaluate(() => nbAcad.id);
+  await D.page.evaluate(async () => { S.alumnos.push({ nombre: 'Secreto', tarifa: 50, activo: true, tipo: 'Mensual', alta: '', whatsapp: '04141234567', familia: 'Secreta' }); guardar(); });
+  await sincronizar(D);
+  const i = await telefono(INTRUSO);
+  revisar(!i.academias.some(x => x.academia_id === acad), 'el intruso no ve la academia al entrar');
+  const r = await i.page.evaluate(async A => {
+    const out = {};
+    for (const t of ['alumnos', 'pagos', 'gastos', 'marcas', 'precios_especiales', 'familias', 'comprobantes', 'invitaciones', 'miembros']) {
+      const { data, error } = await sb.from(t).select('*').eq('academia_id', A); out['leer_' + t] = error ? 'error' : data.length;
+    }
+    const ac = await sb.from('academias').select('*').eq('id', A); out.leer_academia = ac.error ? 'error' : ac.data.length;
+    const ins = await sb.from('alumnos').insert({ academia_id: A, nombre: 'Colado', tarifa: 1 }); out.insertar = ins.error ? 'error' : 'entró';
+    const pag = await sb.from('pagos').insert({ academia_id: A, fecha: '2026-01-01', concepto: 'Mensualidad', monto_usd: 1, alumno_nombre: 'x' }); out.insertar_pago = pag.error ? 'error' : 'entró';
+    const up = await sb.from('academias').update({ nombre: 'Hackeada' }).eq('id', A).select(); out.cambiar_academia = up.error ? 'error' : up.data.length;
+    const upa = await sb.from('alumnos').update({ tarifa: 0 }).eq('academia_id', A).select(); out.cambiar_alumnos = upa.error ? 'error' : upa.data.length;
+    const del = await sb.from('alumnos').delete().eq('academia_id', A).select(); out.borrar = del.error ? 'error' : del.data.length;
+    const inv = await sb.from('invitaciones').insert({ academia_id: A, email: 'prueba-intruso@pilas.test', rol: 'dueno' }); out.autoinvitarse = inv.error ? 'error' : 'entró';
+    const mi = await sb.from('miembros').insert({ academia_id: A, usuario_id: (await sb.auth.getUser()).data.user.id, rol: 'dueno' }); out.meterse = mi.error ? 'error' : 'entró';
+    const eq = await sb.rpc('equipo', { p_academia: A }); out.equipo = eq.error ? 'error' : (eq.data || []).length;
+    const st = await sb.storage.from('comprobantes').list(A); out.archivos = st.error ? 'error' : (st.data || []).length;
+    const sube = await sb.storage.from('comprobantes').upload(A + '/x.png', new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' })); out.subir_archivo = sube.error ? 'error' : 'entró';
+    return out;
+  }, acad);
+  for (const [k, v] of Object.entries(r)) revisar(v === 'error' || v === 0, 'intruso: ' + k + ' bloqueado', v);
+  // Sin sesión (solo la llave pública)
+  const anon = await i.page.evaluate(async ([url, key, A]) => {
+    const out = {};
+    for (const t of ['alumnos', 'pagos', 'academias', 'familias', 'miembros', 'invitaciones']) {
+      const r = await fetch(url + '/rest/v1/' + t + '?select=*', { headers: { apikey: key } });
+      const j = await r.json().catch(() => null); out[t] = r.ok ? (Array.isArray(j) ? j.length : 'raro') : 'error';
+    }
+    const r = await fetch(url + '/rest/v1/rpc/entrar', { method: 'POST', headers: { apikey: key, 'content-type': 'application/json' }, body: '{}' }); out.rpc_entrar = r.ok ? 'entró' : 'error';
+    return out;
+  }, [SB_URL, SB_KEY, acad]);
+  for (const [k, v] of Object.entries(anon)) revisar(v === 'error' || v === 0, 'sin sesión: ' + k + ' bloqueado', v);
+  await cerrarTel(i);
+  // El ayudante no maneja el equipo ni los ajustes
+  const h = await A.page.evaluate(async A => {
+    const out = {};
+    const inv = await sb.from('invitaciones').insert({ academia_id: A, email: 'otro@pilas.test', rol: 'dueno' }); out.invitar = inv.error ? 'error' : 'entró';
+    const up = await sb.from('academias').update({ nombre: 'Cambiada por ayudante' }).eq('id', A).select(); out.ajustes = up.error ? 'error' : up.data.length;
+    const mi = await sb.from('miembros').update({ rol: 'dueno' }).eq('academia_id', A).select(); out.subirse_a_dueno = mi.error ? 'error' : mi.data.length;
+    const bm = await sb.from('miembros').delete().eq('academia_id', A).select(); out.sacar_dueno = bm.error ? 'error' : bm.data.length;
+    return out;
+  }, acad);
+  for (const [k, v] of Object.entries(h)) revisar(v === 'error' || v === 0, 'ayudante: ' + k + ' bloqueado', v);
+  const nombre = await D.page.evaluate(async A => (await sb.from('academias').select('nombre').eq('id', A).single()).data.nombre, acad);
+  revisar(nombre === ACADEMIA, 'la academia sigue con su nombre', nombre);
+  await D.page.evaluate(() => { S.alumnos = S.alumnos.filter(a => a.nombre !== 'Secreto'); guardar(); });
+  await sincronizar(D);
+};
+
+PRUEBAS.interfaz = async () => {
+  // El dueño agrega dos alumnos con el formulario
+  for (const [n, t, wa, fam] of [['Ana Pérez', '60', '0414 111 2233', 'Pérez'], ['Beto Pérez', '55', '', 'Pérez']]) {
+    await D.page.evaluate(() => { cerrar(); ir('alu'); });
+    await toca(D, '[data-act="nuevo"]');
+    await D.page.fill('#nvNom', n); await D.page.fill('#nvTar', t); await D.page.fill('#nvWa', wa); await D.page.fill('#nvFam', fam);
+    await toca(D, '[data-act="crear-alumno"]');
+  }
+  revisar(await sincronizar(D), 'los alumnos nuevos se suben');
+  await sincronizar(A);
+  const na = await A.page.evaluate(() => S.alumnos.map(a => a.nombre).sort().join(','));
+  revisar(na === 'Ana Pérez,Beto Pérez', 'el ayudante ve los alumnos del dueño', na);
+  // El ayudante cobra a Beto por la pantalla de Cobros
+  await A.page.evaluate(() => { cerrar(); mesSel = MES_HOY; pintarSeg(); pintarPend(); ir('cob'); });
+  await toca(A, '[data-act="cobrar"][data-n="Beto Pérez"]');
+  await toca(A, '[data-act="metodo"][data-v="Zelle"]');
+  await toca(A, '[data-act="confirmar"]');
+  await toca(A, '[data-act="guardar-pago"]');
+  await A.page.waitForSelector('[data-act="deshacer-pago"]', { state: 'visible' });
+  await toca(A, '.sheet.on [data-act="cerrar"]');
+  revisar(await sincronizar(A), 'el cobro del ayudante se sube');
+  // El dueño lo ve sin tocar nada (tiempo real)
+  const visto = await hasta(() => D.page.evaluate(() => S.ingresos.some(r => r.alumno === 'Beto Pérez' && r.monto === 55 && r.concepto === 'Mensualidad')), 15000);
+  revisar(visto, 'el dueño ve el cobro solo, en tiempo real');
+  // Cobrar otra vez lo mismo: avisa del pago repetido y "No guardar" no guarda
+  await A.page.evaluate(() => { cerrar(); ir('cob'); });
+  await A.page.evaluate(() => cobrar('Beto Pérez', [MES_HOY]));
+  await toca(A, '[data-act="metodo"][data-v="Zelle"]');
+  await toca(A, '[data-act="confirmar"]');
+  await toca(A, '[data-act="guardar-pago"]');
+  const dup = await A.page.locator('[data-act="no-guardar-dup"]').isVisible();
+  revisar(dup, 'avisa del pago repetido');
+  if (dup) await toca(A, '[data-act="no-guardar-dup"]');
+  // Al cobrar a Beto se cobró también a su hermana Ana (misma familia)
+  revisar(await D.page.evaluate(() => S.ingresos.some(r => r.alumno === 'Ana Pérez' && r.monto === 60)), 'el cobro de la familia incluye a la hermana');
+  // El dueño cobra a Ana otra vez: avisa, guarda igual y deshace
+  await D.page.evaluate(() => cobrar('Ana Pérez', [MES_HOY]));
+  await toca(D, '[data-act="metodo"][data-v="Efectivo USD"]');
+  await toca(D, '[data-act="confirmar"]');
+  await toca(D, '[data-act="guardar-pago"]');
+  await toca(D, '[data-act="guardar-igual"]');
+  await toca(D, '[data-act="deshacer-pago"]');
+  // Gasto por el formulario
+  await D.page.evaluate(() => { cerrar(); ir('fin'); });
+  await toca(D, '[data-act="gasto"]');
+  const cat = await D.page.locator('[data-act="gcat"]').first().getAttribute('data-v');
+  await toca(D, '[data-act="gcat"]');
+  await toca(D, '[data-act="gmet"][data-v="Zelle"]');
+  await D.page.fill('#gDesc', 'Pelotas'); await D.page.fill('#gMonto', '35');
+  await toca(D, '[data-act="guardar-gasto"]');
+  await toca(D, '.sheet.on [data-act="cerrar"]');
+  // No vino (pausa) y precio especial
+  await D.page.evaluate(() => { noVino('Ana Pérez', MES_HOY); });
+  await D.page.evaluate(() => { S.precios['Beto Pérez|' + ymDe(MES_HOY)] = { precio: 30, motivo: 'Beca' }; guardar(); });
+  revisar(await sincronizar(D), 'todo lo del dueño se sube');
+  const s = await servidor(D);
+  const mes = await D.page.evaluate(() => ymDe(MES_HOY) + '-01');
+  const pb = s.pagos.find(p => p.alumno_nombre === 'Beto Pérez');
+  revisar(s.pagos.length === 2 && pb && +pb.monto_usd === 55 && pb.mes_que_cubre === mes && pb.alumno_id && pb.metodo === 'Zelle', 'en el servidor quedan los 2 pagos de la familia, con su alumno y su mes (el deshecho no)', s.pagos);
+  revisar(s.gastos.length === 1 && +s.gastos[0].monto_usd === 35 && s.gastos[0].categoria === cat && s.gastos[0].descripcion === 'Pelotas', 'el gasto queda en el servidor', s.gastos);
+  revisar(s.marcas.length === 1 && s.marcas[0].mes === mes, 'el "no vino" queda en el servidor', s.marcas);
+  revisar(s.precios.length === 1 && +s.precios[0].monto === 30 && s.precios[0].motivo === 'Beca', 'el precio especial queda en el servidor', s.precios);
+  const ana = s.alumnos.find(a => a.nombre === 'Ana Pérez');
+  revisar(ana && ana.whatsapp === '0414 111 2233' && ana.familia === 'Pérez' && +ana.tarifa === 60, 'Ana queda con su WhatsApp, familia y mensualidad', ana);
+  const fam = await D.page.evaluate(async () => (await sb.from('familias').select('nombre,token').eq('academia_id', nbAcad.id)).data);
+  const fp = fam.filter(f => f.nombre === 'Pérez'), fids = s.alumnos.filter(a => a.familia === 'Pérez').map(a => a.familia_id);
+  revisar(fp.length === 1 && /^[0-9a-f]{64}$/.test(fp[0].token || '') && fids.length === 2 && fids[0] && fids[0] === fids[1], 'los hermanos quedan en una sola familia con su link', { fam: fp, fids });
+  const pm = await D.page.evaluate(async () => (await sb.from('pagado_mes').select('*').eq('academia_id', nbAcad.id)).data);
+  revisar(pm.length === 2 && pm.reduce((t, r) => t + +r.pagado, 0) === 115, 'lo cobrado del mes suma las mensualidades', pm);
+  // Editar a Ana desde su ficha: nombre y mensualidad
+  await D.page.evaluate(() => { cerrar(); abrirEditar('Ana Pérez'); });
+  await D.page.fill('#eaNom', 'Ana María Pérez'); await D.page.fill('#eaTar', '65');
+  await toca(D, '[data-act="guardar-alu"]');
+  revisar(await sincronizar(D), 'el cambio de nombre se sube');
+  await sincronizar(A);
+  const fa = await foto(A), fd = await foto(D);
+  revisar(fa === fd, 'dueño y ayudante quedan iguales', [fa.length, fd.length]);
+  const marcaA = await A.page.evaluate(() => S.marcas['Ana María Pérez|' + ymDe(MES_HOY)]);
+  revisar(marcaA === 'Pausa', 'el "no vino" sigue a Ana con su nombre nuevo', marcaA);
+  // Desactivar a Beto desde el teléfono del ayudante
+  await A.page.evaluate(() => cambiarActivo('Beto Pérez'));
+  await sincronizar(A); await sincronizar(D);
+  revisar(await D.page.evaluate(() => S.alumnos.find(a => a.nombre === 'Beto Pérez').activo === false), 'el dueño ve a Beto inactivo');
+  revisar(await fotoFresca(DUENO) === await foto(D), 'un teléfono nuevo del dueño trae exactamente lo mismo');
+};
+
+PRUEBAS.ajustes = async () => {
+  await D.page.evaluate(() => { abrirAjustes(); });
+  await D.page.evaluate(() => { S.ajustes.datosPago = 'Pago móvil 0414 000 0000'; S.ajustes.descuentoPct = 10; guardar(); });
+  await sincronizar(D); await sincronizar(A);
+  const aj = await A.page.evaluate(() => [S.ajustes.datosPago, S.ajustes.descuentoPct]);
+  revisar(aj[0] === 'Pago móvil 0414 000 0000' && aj[1] === 10, 'el ayudante recibe los ajustes del dueño', aj);
+  // Si el ayudante cambia ajustes, no se suben ni traban la cola
+  await A.page.evaluate(() => { S.ajustes.datosPago = 'Cambiado por el ayudante'; guardar(); S.alumnos.push({ nombre: 'Carla', tarifa: 40, activo: true, tipo: 'Mensual', alta: ymDe(MES_HOY), whatsapp: '', familia: '' }); guardar(); });
+  revisar(await sincronizar(A), 'los cambios de ajustes del ayudante no traban lo demás');
+  const srv = await D.page.evaluate(async () => (await sb.from('academias').select('ajustes').eq('id', nbAcad.id).single()).data.ajustes.datosPago);
+  revisar(srv === 'Pago móvil 0414 000 0000', 'el servidor conserva los ajustes del dueño', srv);
+  await sincronizar(D);
+  revisar(await D.page.evaluate(() => S.alumnos.some(a => a.nombre === 'Carla')), 'el alumno que agregó el ayudante sí llegó');
+  // Las pantallas de Ajustes y Equipo abren en los dos roles
+  for (const t of [D, A]) {
+    await t.page.evaluate(() => { cerrar(); abrirAjustes(); });
+    const txt = await t.page.locator('.sheet.on').innerText();
+    revisar(/Tu cuenta/.test(txt) && txt.includes(t.email), 'Ajustes muestra la cuenta de ' + t.email);
+    await t.page.evaluate(() => { abrirEquipo(); });
+    const eq = await hasta(async () => { const x = await t.page.locator('#eqLista').innerText(); return /@/.test(x) ? x : null; }, 10000);
+    revisar(eq && eq.includes(DUENO) && eq.includes(AYUDANTE), 'Equipo lista a los dos en ' + t.email, eq);
+    const puedeInvitar = await t.page.locator('[data-act="eq-invitar"]').count();
+    revisar(t === D ? puedeInvitar === 1 : puedeInvitar === 0, (t === D ? 'el dueño' : 'el ayudante') + (t === D ? ' puede' : ' no puede') + ' invitar');
+    await t.page.evaluate(() => cerrar());
+  }
+};
+
+PRUEBAS.sinInternet = async () => {
+  await A.ctx.setOffline(true);
+  await A.page.evaluate(() => { S.alumnos.push({ nombre: 'Daniela Offline', tarifa: 45, activo: true, tipo: 'Mensual', alta: ymDe(MES_HOY), whatsapp: '', familia: '' }); guardar(); refrescar(); });
+  await A.page.evaluate(() => cobrar('Daniela Offline', [MES_HOY]));
+  await toca(A, '[data-act="metodo"][data-v="Efectivo USD"]');
+  await toca(A, '[data-act="confirmar"]');
+  await toca(A, '[data-act="guardar-pago"]');
+  await A.page.evaluate(() => cerrar());
+  await esperar(2500);
+  const e1 = await estado(A);
+  revisar(e1.pend >= 2 && e1.error === 'SIN_RED', 'sin internet los cambios esperan', e1);
+  await A.page.reload();
+  await A.page.waitForFunction(() => typeof S !== 'undefined' && S.alumnos.some(a => a.nombre === 'Daniela Offline'), null, { timeout: 15000 }).catch(() => { });
+  const sigue = await A.page.evaluate(() => S.ingresos.some(r => r.alumno === 'Daniela Offline')).catch(() => false);
+  revisar(sigue, 'lo anotado sin internet sobrevive a cerrar y abrir la app');
+  await A.ctx.setOffline(false);
+  revisar(await sincronizar(A), 'al volver el internet se sube solo');
+  await sincronizar(D);
+  revisar(await D.page.evaluate(() => S.ingresos.some(r => r.alumno === 'Daniela Offline' && r.monto === 45)), 'el dueño recibe lo anotado sin internet');
+};
+
+PRUEBAS.conflictos = async () => {
+  await D.page.evaluate(() => { ['Eva', 'Fabio', 'Gabo'].forEach(n => S.alumnos.push({ nombre: n, tarifa: 50, activo: true, tipo: 'Mensual', alta: ymDe(MES_HOY), whatsapp: '', familia: '' })); guardar(); });
+  await sincronizar(D); await sincronizar(A);
+  await D.ctx.setOffline(true); await A.ctx.setOffline(true);
+  // Cambios distintos en los dos teléfonos a la vez
+  await D.page.evaluate(() => { S.alumnos.find(a => a.nombre === 'Eva').tarifa = 70; S.alumnos.find(a => a.nombre === 'Gabo').tarifa = 61; guardar(); });
+  await A.page.evaluate(() => { S.alumnos.find(a => a.nombre === 'Fabio').whatsapp = '04241112233'; S.alumnos.find(a => a.nombre === 'Gabo').tarifa = 62; guardar();
+    S.ingresos.push({ id: ++S.seq, fecha: ANIO + '-' + String(MES_HOY + 1).padStart(2, '0') + '-02', alumno: 'Eva', concepto: 'Mensualidad', metodo: 'Zelle', monto: 50, ym: ymDe(MES_HOY), nota: '', bs: '', tasa: '', por: 'Ayudante' }); guardar(); });
+  await D.ctx.setOffline(false); await sincronizar(D);
+  await A.ctx.setOffline(false); await sincronizar(A);
+  await sincronizar(D); await sincronizar(A);
+  const fd = await foto(D), fa = await foto(A);
+  revisar(fd === fa, 'después de anotar los dos sin internet, quedan iguales');
+  const v = await D.page.evaluate(() => ['Eva', 'Fabio', 'Gabo'].map(n => { const a = S.alumnos.find(x => x.nombre === n); return [a.tarifa, a.whatsapp]; }));
+  revisar(v[0][0] === 70 && v[1][1] === '04241112233', 'se conservan los cambios de cada uno en alumnos distintos', v);
+  revisar(v[2][0] === 62, 'en el mismo alumno gana el último que se conectó', v[2]);
+  revisar(await D.page.evaluate(() => S.ingresos.some(r => r.alumno === 'Eva' && r.por === 'Ayudante')), 'el pago del ayudante no se pierde');
+
+  // Los dos renombran o cobran mientras el otro cambia el nombre
+  await A.ctx.setOffline(true);
+  await D.page.evaluate(() => { S.alumnos.find(a => a.nombre === 'Fabio').nombre = 'Fabio Ruiz'; S.ingresos.forEach(r => { if (r.alumno === 'Fabio') r.alumno = 'Fabio Ruiz'; }); guardar(); });
+  await sincronizar(D);
+  await A.page.evaluate(() => { S.ingresos.push({ id: ++S.seq, fecha: ANIO + '-' + String(MES_HOY + 1).padStart(2, '0') + '-03', alumno: 'Fabio', concepto: 'Mensualidad', metodo: 'Zelle', monto: 50, ym: ymDe(MES_HOY), nota: '', bs: '', tasa: '', por: 'Ayudante' }); guardar(); });
+  await A.ctx.setOffline(false); await sincronizar(A); await sincronizar(D);
+  const pf = await D.page.evaluate(() => S.ingresos.filter(r => r.alumno === 'Fabio Ruiz').length);
+  revisar(pf === 1, 'el pago anotado con el nombre viejo queda en el alumno renombrado', pf);
+  revisar(await foto(D) === await foto(A), 'siguen iguales después del cambio de nombre');
+
+  // El dueño borra todo mientras el ayudante cobra sin internet
+  await A.ctx.setOffline(true);
+  await vaciarTodo(D);
+  await A.page.evaluate(() => { S.ingresos.push({ id: ++S.seq, fecha: ANIO + '-' + String(MES_HOY + 1).padStart(2, '0') + '-04', alumno: 'Eva', concepto: 'Mensualidad', metodo: 'Zelle', monto: 50, ym: ymDe(MES_HOY), nota: '', bs: '', tasa: '', por: 'Ayudante' }); S.marcas['Gabo|' + ymDe(MES_HOY)] = 'Pausa'; guardar(); });
+  await A.ctx.setOffline(false);
+  const ok = await sincronizar(A, 30000);
+  const e = await estado(A);
+  revisar(ok, 'el ayudante no queda trabado si el alumno ya no existe en el servidor', e);
+  await sincronizar(D);
+  const pa = await D.page.evaluate(() => S.ingresos.filter(r => r.alumno === 'Eva').length);
+  revisar(pa === 1, 'el cobro hecho sin internet no se pierde aunque el alumno se haya borrado', pa);
+  revisar(await foto(D) === await foto(A), 'después del borrado, dueño y ayudante quedan iguales');
+};
+
+PRUEBAS.borrados = async () => {
+  await vaciarTodo(D); await sincronizar(A);
+  await sembrar(D, 20, 0);
+  await sincronizar(D); await sincronizar(A);
+  await A.page.evaluate(() => { S.alumnos = S.alumnos.slice(0, 2); guardar(); });
+  await esperar(2500);
+  const e = await estado(A);
+  revisar(e.error === 'MUCHOS', 'borrar muchos de golpe se frena', e);
+  const srv = await servidor(D);
+  revisar(srv.alumnos.length === 20, 'el servidor no borró nada', srv.alumnos.length);
+  await A.page.evaluate(() => { abrirAjustes(); });
+  const bot = await A.page.locator('[data-act="nb-descartar"]').filter({ visible: true }).count();
+  revisar(bot > 0, 'Ajustes ofrece descartar');
+  if (bot) { await toca(A, '[data-act="nb-descartar"]'); await toca(A, '[data-act="nb-descartar-ya"]'); }
+  await sincronizar(A);
+  revisar(await A.page.evaluate(() => S.alumnos.length) === 20, 'al descartar vuelven los 20 alumnos');
+};
+
+PRUEBAS.carga = async () => {
+  await vaciarTodo(D);
+  const t0 = Date.now();
+  await sembrar(D, 120, 600, { marcas: 40, precios: 15, gastos: 30 });
+  const ok = await sincronizar(D, 90000);
+  const seg = (Date.now() - t0) / 1000;
+  revisar(ok, 'sube 120 alumnos y 600 pagos (' + seg.toFixed(1) + ' s)');
+  const s = await servidor(D);
+  revisar(s.alumnos.length === 120 && s.pagos.length === 600 && s.marcas.length === 40 && s.precios.length === 15 && s.gastos.length === 30, 'el servidor tiene exactamente lo mismo', { al: s.alumnos.length, pa: s.pagos.length, ma: s.marcas.length, pr: s.precios.length, ga: s.gastos.length });
+  const t1 = Date.now();
+  await sincronizar(A, 60000);
+  revisar(await foto(A) === await foto(D), 'el ayudante trae todo igual (' + ((Date.now() - t1) / 1000).toFixed(1) + ' s)');
+  const t2 = Date.now();
+  revisar(await fotoFresca(AYUDANTE) === await foto(D), 'un teléfono nuevo trae todo desde cero (' + ((Date.now() - t2) / 1000).toFixed(1) + ' s)');
+  // Abrir pantallas con muchos datos no rompe
+  for (const v of ['ini', 'cob', 'alu', 'fin']) await D.page.evaluate(v => { cerrar(); ir(v); refrescar(); }, v);
+  revisarErrores(D);
+};
+
+// Recorre la ficha del alumno, ajustes, tasa, aviso y reporte con los botones, en los dos roles
+PRUEBAS.recorrido = async () => {
+  await vaciarTodo(D);
+  await D.page.evaluate(() => { S.alumnos.push({ nombre: 'Hugo', tarifa: 50, activo: true, tipo: 'Mensual', alta: ymDe(Math.max(0, MES_HOY - 2)), whatsapp: '04141234567', familia: '' }, { nombre: 'Irene', tarifa: 40, activo: true, tipo: 'Mensual', alta: ymDe(MES_HOY), whatsapp: '', familia: '' }); guardar(); refrescar(); });
+  await sincronizar(D); await sincronizar(A);
+  for (const [t, quien, al] of [[D, 'dueño', 'Hugo'], [A, 'ayudante', 'Irene']]) {
+    const ver = async () => { await t.page.evaluate(n => { cerrar(); filtroAlu = 'act'; pintarAlumnos(); ir('alu'); }, al); await toca(t, '[data-act="ver"][data-n="' + al + '"]'); };
+    await ver();
+    // No vino en el mes actual, y quitar la marca
+    await toca(t, '[data-act="marcar"][data-tipo="Pausa"]');
+    await ver(); await toca(t, '[data-act="marcar"][data-tipo=""]');
+    // Precio especial del mes anterior
+    await ver();
+    const mAnt = await t.page.evaluate(() => Math.max(0, MES_HOY - 1));
+    await t.page.selectOption('#mkMes', String(mAnt));
+    await toca(t, '[data-act="precio"]');
+    await t.page.fill('#peMonto', '35'); await t.page.fill('#peMotivo', 'Vino 2 semanas');
+    await toca(t, '[data-act="guardar-precio"]');
+    // Editar mensualidad y WhatsApp
+    await ver(); await toca(t, '.sheet.on [data-act="editar-alu"]');
+    await t.page.fill('#eaTar', '52'); await t.page.fill('#eaWa', '0424 765 4321');
+    await toca(t, '[data-act="guardar-alu"]');
+    // Ajustes: su nombre para "cargado por"
+    await t.page.evaluate(() => { cerrar(); abrirAjustes(); });
+    if (quien === 'dueño') await t.page.fill('#ajUsu', 'Gabriele');
+    await toca(t, '[data-act="guardar-ajustes"]');
+    // Estado de cuenta (abre el mensaje para WhatsApp)
+    await ver(); await toca(t, '[data-act="estado"]');
+    revisar(await t.page.locator('#waTxt').count() > 0, quien + ': el estado de cuenta arma el mensaje');
+    // Cobrar desde la ficha, en bolívares con tasa escrita a mano
+    await t.page.evaluate(() => { cerrar(); editarTasa(); });
+    await t.page.fill('#tasaMan', '250,5'); await toca(t, '[data-act="guardar-tasa"]');
+    await ver(); await toca(t, '[data-act="cobrar-ficha"]');
+    await toca(t, '[data-act="metodo"][data-v="Pago móvil"]');
+    await toca(t, '[data-act="confirmar"]'); await toca(t, '[data-act="guardar-pago"]');
+    if (await t.page.locator('[data-act="guardar-igual"]').isVisible()) await toca(t, '[data-act="guardar-igual"]');
+    await toca(t, '[data-act="recibo"]');
+    revisar(/Recibo de pago/.test(await t.page.locator('#waTxt').inputValue().catch(() => '')), quien + ': arma el recibo por WhatsApp');
+    // Aviso a todos y reporte del mes
+    await t.page.evaluate(() => { cerrar(); ir('cob'); abrirAviso(); });
+    revisar(await t.page.locator('#waTxt').count() > 0 || await t.page.locator('.sheet.on').count() > 0, quien + ': el aviso abre');
+    await t.page.evaluate(() => { cerrar(); verReporte(); });
+    revisar(await t.page.locator('.sheet.on').count() > 0, quien + ': el reporte abre');
+    await t.page.evaluate(() => { cerrar(); abrirAjustes(); });
+    await toca(t, '[data-act="sh-sync"]');
+    await t.page.evaluate(() => cerrar());
+    revisar(await sincronizar(t), quien + ': todo lo hecho en la ficha se sube');
+  }
+  await sincronizar(D); await sincronizar(A);
+  const s = await servidor(D);
+  const hugo = s.alumnos.find(a => a.nombre === 'Hugo'), irene = s.alumnos.find(a => a.nombre === 'Irene');
+  revisar(+hugo.tarifa === 52 && +irene.tarifa === 52 && hugo.whatsapp === '0424 765 4321', 'los cambios de mensualidad y WhatsApp llegan al servidor', [hugo, irene]);
+  revisar(s.precios.length === 2 && s.precios.every(p => +p.monto === 35 && p.motivo === 'Vino 2 semanas'), 'los precios especiales llegan', s.precios);
+  revisar(s.marcas.length === 0, 'las marcas quitadas no quedan', s.marcas);
+  const pm = s.pagos.filter(p => p.metodo === 'Pago móvil');
+  revisar(pm.length === 2 && pm.every(p => +p.tasa === 250.5 && +p.monto_bs > 0), 'los pagos en bolívares guardan la tasa y el monto en Bs', pm.map(p => [p.monto_usd, p.monto_bs, p.tasa]));
+  const por = s.pagos.map(p => p.por).sort();
+  revisar(JSON.stringify(por) === JSON.stringify(['Gabriele', 'prueba-ayudante']), 'cada pago dice quién lo cargó (su nombre o, si no lo puso, su correo)', por);
+  const usu = await Promise.all([D, A].map(t => t.page.evaluate(() => S.ajustes.usuario)));
+  revisar(usu[0] === 'Gabriele' && usu[1] === '', 'el nombre de cada persona queda solo en su teléfono', usu);
+  revisar(await foto(D) === await foto(A), 'dueño y ayudante quedan iguales');
+};
+
+// Toques al azar en los dos teléfonos a la vez, como un niño con el teléfono
+const NO_TOCAR = /^(nb-salir|nb-salir-ya|nb-entrar|lg-|vaciar|confirm-vaciar|importar|confirm-importar|restaurar|confirm-restaurar|respaldo|instalar|instalar-ya|como-excel)/;
+async function mono(t, n, semilla) {
+  let x = semilla; const azar = k => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x % k; };
+  const vistos = {};
+  for (let i = 0; i < n; i++) {
+    try {
+      // A veces escribe algo en un campo visible
+      if (azar(4) === 0) {
+        const ins = t.page.locator('.sheet.on input:visible, .sheet.on select:visible, main input:visible');
+        const c = await ins.count();
+        if (c) {
+          const el = ins.nth(azar(c)), tipo = await el.evaluate(e => e.tagName === 'SELECT' ? 'select' : e.type);
+          if (tipo === 'select') { const ops = await el.locator('option').evaluateAll(o => o.map(z => z.value)); if (ops.length) await el.selectOption(ops[azar(ops.length)], { timeout: 1000 }); }
+          else if (tipo === 'date') await el.fill('2026-' + String(1 + azar(12)).padStart(2, '0') + '-1' + azar(9), { timeout: 1000 });
+          else if (tipo !== 'file' && tipo !== 'checkbox') await el.fill(['12', '45,5', 'María José', '', '0414 555 1234', '9999', 'Ñandú 🎾'][azar(7)], { timeout: 1000 });
+        }
+      }
+      const acts = await t.page.evaluate(() => (document.querySelectorAll('[data-mono]').forEach(e => delete e.dataset.mono), [...document.querySelectorAll('[data-act],[data-tab],#sello')].filter(e => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false; const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.pointerEvents === 'none') return false; const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return top && (top === e || e.contains(top)); }).map((e, i) => { e.dataset.mono = i; return e.dataset.act || (e.dataset.tab ? 'tab:' + e.dataset.tab : 'sello'); })));
+      const ok = acts.map((a, i) => [a, i]).filter(([a]) => !NO_TOCAR.test(a));
+      if (!ok.length) { await t.page.evaluate(() => { cerrar(); ir('ini'); }); continue; }
+      // Prefiere los botones que ha tocado menos, para recorrer toda la app
+      const peso = ok.map(([a]) => 1 / (1 + (vistos[a] || 0)) ** 2), total = peso.reduce((x, y) => x + y, 0);
+      let r = azar(1e6) / 1e6 * total, k = 0; while (k < ok.length - 1 && (r -= peso[k]) > 0) k++;
+      const [act, idx] = ok[k];
+      vistos[act] = (vistos[act] || 0) + 1;
+      await t.page.locator('[data-mono="' + idx + '"]').click({ timeout: 1500 });
+      if (azar(10) === 0) await t.page.evaluate(() => { const s = document.querySelector('.sheet.on'); if (s) cerrar(); });
+    } catch (e) { if (/Target closed|has been closed/.test(String(e))) throw e; if (process.env.PILAS_DEBUG) console.log('    mono:', String(e).split('\n')[0].slice(0, 160)); }
+  }
+  return vistos;
+}
+PRUEBAS.monos = async () => {
+  await vaciarTodo(D);
+  await sembrar(D, 25, 60, { marcas: 5, precios: 3, gastos: 4 });
+  await sincronizar(D); await sincronizar(A);
+  const [vd, va] = await Promise.all([mono(D, MONOS, 7), mono(A, MONOS, 99)]);
+  const todos = new Set([...Object.keys(vd), ...Object.keys(va)]);
+  const html = fs.readFileSync(path.join(RAIZ, 'v1/index.html'), 'utf8');
+  const existen = [...new Set([...html.matchAll(/case '([a-z0-9-]+)'/g)].map(m => m[1]))].filter(a => !NO_TOCAR.test(a));
+  const faltan = existen.filter(a => !todos.has(a));
+  console.log('    toques al azar, botones distintos: dueño ' + Object.keys(vd).length + ', ayudante ' + Object.keys(va).length + '; de los ' + existen.length + ' de la app no salieron al azar (las pruebas de arriba cubren los importantes): ' + faltan.join(' '));
+  for (const t of [D, A]) await t.page.evaluate(() => { cerrar(); ir('ini'); });
+  const ok1 = await sincronizar(D, 40000), ok2 = await sincronizar(A, 40000);
+  await sincronizar(D);
+  revisar(ok1 && ok2, 'después de los toques al azar todo se sube', [await estado(D), await estado(A)]);
+  const fd = await foto(D), fa = await foto(A);
+  revisar(fd === fa, 'dueño y ayudante terminan iguales');
+  revisar(await fotoFresca(DUENO) === fd, 'el servidor tiene lo mismo que los teléfonos');
+  revisarErrores(D); revisarErrores(A);
+};
+
+PRUEBAS.limpiar = async () => {
+  await vaciarTodo(D); await sincronizar(A);
+  const s = await servidor(D);
+  revisar(!s.alumnos.length && !s.pagos.length && !s.gastos.length, 'la academia de pruebas queda vacía');
+};
+
+// ---------- Correr ----------
+const ORDEN = ['seguridad', 'interfaz', 'ajustes', 'recorrido', 'sinInternet', 'conflictos', 'borrados', 'carga', 'monos', 'limpiar'];
+(async () => {
+  const srv = await servir();
+  base = 'http://127.0.0.1:' + srv.address().port;
+  proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
+  browser = await chromium.launch(Object.assign({}, proxy ? { proxy: { server: proxy, bypass: '127.0.0.1,localhost' } } : {}, process.env.PILAS_CHROME ? { executablePath: process.env.PILAS_CHROME } : {}));
+  const t0 = Date.now();
+  try {
+    actual = 'preparar'; console.log('· preparar');
+    await preparar();
+    for (const n of ORDEN) {
+      if (SOLO.length && !SOLO.includes(n) && n !== 'limpiar') continue;
+      actual = n; console.log('· ' + n);
+      try { await PRUEBAS[n](); } catch (e) {
+        revisar(false, 'la prueba terminó sin romperse', String(e && e.stack || e).split('\n').slice(0, 3).join(' | '));
+        // Fotos de las pantallas para ver qué pasó
+        const dir = process.env.PILAS_FOTOS || '/tmp/pilas-pruebas';
+        fs.mkdirSync(dir, { recursive: true });
+        for (const t of clientes) await t.page.screenshot({ path: path.join(dir, n + '-' + t.email.split('@')[0] + '.png') }).catch(() => { });
+      }
+      for (const t of clientes) { revisarErrores(t); await t.ctx.setOffline(false).catch(() => { }); }
+    }
+  } catch (e) { revisar(false, 'preparación', String(e && e.message || e)); }
+  await browser.close(); srv.close();
+  const mal = resultados.filter(r => !r.ok);
+  console.log('\n' + (resultados.length - mal.length) + ' de ' + resultados.length + ' revisiones bien (' + ((Date.now() - t0) / 1000).toFixed(0) + ' s).');
+  if (mal.length) { console.log('Fallaron:'); mal.forEach(r => console.log(' - [' + r.prueba + '] ' + r.que)); }
+  process.exit(mal.length ? 1 : 0);
+})();

@@ -1,0 +1,32 @@
+name: Pruebas de Pilas v1
+on:
+  push:
+    branches: [main]
+    paths: ['v1/**', 'tests/v1/**', '.github/workflows/pruebas-v1.yml']
+  workflow_dispatch:
+concurrency:
+  group: pruebas-v1   # todas usan la misma academia de pruebas: una a la vez
+  cancel-in-progress: false
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright@1.56 && npx playwright install --with-deps chromium
+      - name: Correr las pruebas
+        env:
+          PILAS_PRUEBA_CLAVE: ${{ secrets.PILAS_PRUEBA_CLAVE }}
+        run: |
+          if [ -z "$PILAS_PRUEBA_CLAVE" ]; then echo "Falta el secreto PILAS_PRUEBA_CLAVE"; exit 1; fi
+          node tests/v1/pruebas.mjs
+      - name: Fotos si algo falló
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fotos-de-pruebas
+          path: /tmp/pilas-pruebas/
+          if-no-files-found: ignore
