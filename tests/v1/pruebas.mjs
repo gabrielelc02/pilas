@@ -237,6 +237,39 @@ PRUEBAS.seguridad = async () => {
   await sincronizar(D);
 };
 
+// Entrar con correo y contraseña por las pantallas, como una persona
+PRUEBAS.entrar = async () => {
+  const ctx = await nuevoContexto(), page = await ctx.newPage();
+  const t = { ctx, page, email: 'entrar', errores: [] }; clientes.push(t);
+  page.on('pageerror', e => t.errores.push(String(e && e.message || e)));
+  await page.goto(base + '/v1/');
+  await page.waitForSelector('#lgPass', { state: 'visible' });
+  const toastTxt = () => page.locator('#toastTxt').innerText();
+  // Contraseña equivocada
+  await page.fill('#lgEmail', DUENO); await page.fill('#lgPass', 'equivocada123');
+  await page.locator('[data-act="lg-entrar"]').click();
+  revisar(await hasta(async () => /incorrectos/.test(await toastTxt()), 10000), 'con la contraseña equivocada no entra y lo dice');
+  // Registrarse con un correo que ya tiene cuenta
+  await page.locator('[data-act="lg-paso"][data-v="registro"]').click();
+  await page.fill('#lgEmail', DUENO); await page.fill('#lgPass', 'corta');
+  await page.locator('[data-act="lg-registrar"]').click();
+  revisar(await hasta(async () => /al menos 8/.test(await toastTxt()), 5000), 'pide una contraseña de al menos 8');
+  // Olvidé mi contraseña: la pantalla abre con el correo puesto (no se manda para no gastar correos)
+  await page.locator('[data-act="lg-paso"][data-v="correo"]').click();
+  await page.locator('[data-act="lg-paso"][data-v="olvide"]').click();
+  revisar(await page.inputValue('#lgEmail') === DUENO && await page.locator('[data-act="lg-olvide"]').isVisible(), 'Olvidé mi contraseña abre con el correo puesto');
+  await page.locator('[data-act="lg-paso"][data-v="correo"]').click();
+  // Entrar bien, con Enter
+  await page.fill('#lgEmail', DUENO); await page.fill('#lgPass', CLAVE);
+  await page.locator('[data-act="lg-ver"]').click();
+  revisar(await page.getAttribute('#lgPass', 'type') === 'text', 'el botón Ver muestra la contraseña');
+  await page.press('#lgPass', 'Enter');
+  const paso = await hasta(() => page.evaluate(() => typeof conectado === 'function' && conectado() ? 'dentro' : (document.querySelector('#login.on [data-act="lg-elegir"]') ? 'elegir' : null)), 20000);
+  if (paso === 'elegir') { await page.locator('[data-act="lg-elegir"]', { hasText: ACADEMIA }).click(); }
+  revisar(await hasta(() => page.evaluate(() => typeof conectado === 'function' && conectado() && nbAcad.nombre === 'Pruebas automáticas'), 25000), 'con correo y contraseña entra a su academia');
+  await cerrarTel(t);
+};
+
 PRUEBAS.interfaz = async () => {
   // El dueño agrega dos alumnos con el formulario
   for (const [n, t, wa, fam] of [['Ana Pérez', '60', '0414 111 2233', 'Pérez'], ['Beto Pérez', '55', '', 'Pérez']]) {
@@ -700,7 +733,7 @@ PRUEBAS.limpiar = async () => {
 };
 
 // ---------- Correr ----------
-const ORDEN = ['seguridad', 'interfaz', 'ajustes', 'familia', 'recorrido', 'sinInternet', 'conflictos', 'borrados', 'carga', 'monos', 'limpiar'];
+const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'recorrido', 'sinInternet', 'conflictos', 'borrados', 'carga', 'monos', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;

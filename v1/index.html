@@ -1881,12 +1881,20 @@ function mostrarLogin(paso){lg.paso=paso||lg.paso;$('login').classList.add('on')
 function ocultarLogin(){$('login').classList.remove('on');document.body.classList.remove('con-login');}
 function pintarLogin(){
   const el=$('loginCaja');let h='';
-  if(lg.paso==='correo')h=`<h1>Entra a Pilas</h1><p class="muted">Escribe tu correo. Te mandamos un correo para entrar, sin contraseña.</p>
-<label class="f" for="lgEmail">Tu correo</label><input class="inp" id="lgEmail" type="email" inputmode="email" autocomplete="email" placeholder="tucorreo@gmail.com" value="${esc(lg.email)}">
-<button class="btn" data-act="lg-enviar"${lg.ocupado?' disabled':''}>${lg.ocupado?'Enviando…':'Mandarme el código'}</button>`;
-  else if(lg.paso==='codigo')h=`<h1>Revisa tu correo</h1><p class="muted">Mandamos un correo a <b>${esc(lg.email)}</b>. Si no llega en un minuto, revisa en spam.</p><p class="muted"><b>Si trae un link:</b> tócalo desde este mismo teléfono y ábrelo en este mismo navegador. <b>Si trae un código:</b> escríbelo aquí.</p>
-<label class="f" for="lgCod">Código</label><input class="inp num" id="lgCod" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" style="font-size:24px;letter-spacing:6px;text-align:center">
-<button class="btn" data-act="lg-verificar"${lg.ocupado?' disabled':''}>${lg.ocupado?'Entrando…':'Entrar'}</button><button class="btn sec" data-act="lg-otro">Usar otro correo</button>`;
+  const cE=`<label class="f" for="lgEmail">Tu correo</label><input class="inp" id="lgEmail" type="email" inputmode="email" autocomplete="email" placeholder="tucorreo@gmail.com" value="${esc(lg.email)}">`;
+  const cP=(id,nuevo)=>`<label class="f" for="${id}">${nuevo?'Contraseña (mínimo 8 letras o números)':'Contraseña'}</label><div style="position:relative"><input class="inp" id="${id}" type="password" autocomplete="${nuevo?'new-password':'current-password'}" style="padding-right:76px"><button type="button" class="linkbtn" data-act="lg-ver" data-v="${id}" style="position:absolute;right:12px;top:50%;transform:translateY(-50%)">Ver</button></div>`;
+  if(lg.paso==='correo')h=`<h1>Entra a Pilas</h1>${cE}${cP('lgPass')}
+<button class="btn" data-act="lg-entrar"${lg.ocupado?' disabled':''}>${lg.ocupado?'Entrando…':'Entrar'}</button>
+<button class="btn sec" data-act="lg-paso" data-v="registro">Crear una cuenta</button><button class="linkbtn" data-act="lg-paso" data-v="olvide" style="display:block;margin:14px auto 0">Olvidé mi contraseña</button>`;
+  else if(lg.paso==='registro')h=`<h1>Crea tu cuenta</h1><p class="muted">Con tu correo y una contraseña. Si alguien de tu academia te invitó, usa el mismo correo que él puso.</p>${cE}${cP('lgPass',true)}
+<button class="btn" data-act="lg-registrar"${lg.ocupado?' disabled':''}>${lg.ocupado?'Creando…':'Crear cuenta'}</button><button class="btn sec" data-act="lg-paso" data-v="correo">Ya tengo cuenta</button>`;
+  else if(lg.paso==='confirmar')h=`<h1>Confirma tu correo</h1><p class="muted">Te mandamos un correo a <b>${esc(lg.email)}</b>. Ábrelo <b>en este mismo teléfono</b> y toca el link para confirmar: entras de una vez. Si no llega en unos minutos, revisa en spam.</p>
+<button class="btn sec" data-act="lg-reenviar"${lg.ocupado?' disabled':''}>Mandarlo de nuevo</button><button class="btn sec" data-act="lg-paso" data-v="correo">Ya lo confirmé: entrar</button>`;
+  else if(lg.paso==='olvide')h=`<h1>¿Olvidaste tu contraseña?</h1><p class="muted">Te mandamos un link para crear una nueva.</p>${cE}
+<button class="btn" data-act="lg-olvide"${lg.ocupado?' disabled':''}>${lg.ocupado?'Enviando…':'Mandarme el link'}</button><button class="btn sec" data-act="lg-paso" data-v="correo">Volver</button>`;
+  else if(lg.paso==='revisa')h=`<h1>Revisa tu correo</h1><p class="muted">Si <b>${esc(lg.email)}</b> tiene cuenta en Pilas, le llega un link para crear una contraseña nueva. Ábrelo <b>en este mismo teléfono</b>. Revisa también en spam.</p><button class="btn sec" data-act="lg-paso" data-v="correo">Volver</button>`;
+  else if(lg.paso==='nueva')h=`<h1>Tu contraseña nueva</h1>${cP('lgPass',true)}
+<button class="btn" data-act="lg-nueva"${lg.ocupado?' disabled':''}>${lg.ocupado?'Guardando…':'Guardar y entrar'}</button>`;
   else if(lg.paso==='elegir')h=`<h1>¿A qué academia entras?</h1>${lg.academias.map((a,i)=>`<button class="btn sec" data-act="lg-elegir" data-v="${i}">${esc((a.emoji||'')+' '+a.nombre)} · ${a.rol==='dueno'?'dueño':'ayudante'}</button>`).join('')}<button class="btn sec" data-act="lg-crear-abrir">Crear otra academia</button>`;
   else if(lg.paso==='crear')h=`<h1>Crea tu academia</h1><p class="muted">Tu correo todavía no está en ninguna academia. Si alguien te invitó, pídele que revise que puso <b>${esc(lg.email)}</b>. Si es tu academia, créala aquí.</p>
 <label class="f" for="lgAcad">Nombre de la academia</label><input class="inp" id="lgAcad" maxlength="80" placeholder="Ej: Academia de Tenis Los Altos">
@@ -1901,21 +1909,38 @@ function textoErrAuth(e){const m=(e&&e.message)||'';const c=e&&(e.code||'');
   if(/expired|invalid/i.test(m)||c==='otp_expired')return 'Ese código no sirve o ya venció. Pide uno nuevo.';
   if(navigator.onLine===false||/fetch|network/i.test(m))return 'Sin internet. Conéctate y prueba otra vez.';
   return 'No se pudo: '+m;}
-async function lgEnviar(){
-  const v=($('lgEmail').value||'').trim().toLowerCase();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){errLogin('Revisa el correo');return;}
-  lg.email=v;lg.ocupado=true;pintarLogin();
-  const {error}=await sb.auth.signInWithOtp({email:v,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});
-  lg.ocupado=false;
-  if(error){pintarLogin();errLogin(textoErrAuth(error));return;}
-  lg.paso='codigo';pintarLogin();
+const leerEmail=()=>{const v=($('lgEmail').value||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){errLogin('Revisa el correo');return null;}lg.email=v;return v;};
+const volverAqui=()=>location.origin+location.pathname;
+async function lgOcupado(fn){if(lg.ocupado)return;lg.ocupado=true;pintarLogin();try{return await fn();}finally{lg.ocupado=false;}}
+async function lgEntrar(){
+  const e=leerEmail();if(!e)return;const p=$('lgPass').value||'';if(!p){errLogin('Escribe tu contraseña');return;}
+  const {error}=await lgOcupado(()=>sb.auth.signInWithPassword({email:e,password:p}));
+  if(error){pintarLogin();if(/not confirmed/i.test(error.message)){lg.paso='confirmar';pintarLogin();errLogin('Primero confirma tu correo con el link que te mandamos.');return;}
+    errLogin(/invalid login|credentials/i.test(error.message)?'Correo o contraseña incorrectos. Si nunca pusiste contraseña, toca «Olvidé mi contraseña».':textoErrAuth(error));return;}
+  await lgAcademias();
 }
-async function lgVerificar(){
-  const c=($('lgCod').value||'').replace(/\D/g,'');
-  if(c.length<6){errLogin('Escribe el código completo');return;}
-  lg.ocupado=true;pintarLogin();
-  const {error}=await sb.auth.verifyOtp({email:lg.email,token:c,type:'email'});
-  if(error){lg.ocupado=false;pintarLogin();errLogin(textoErrAuth(error));return;}
+async function lgRegistrar(){
+  const e=leerEmail();if(!e)return;const p=$('lgPass').value||'';
+  if(p.length<8){errLogin('La contraseña debe tener al menos 8 letras o números');return;}
+  const {data,error}=await lgOcupado(()=>sb.auth.signUp({email:e,password:p,options:{emailRedirectTo:volverAqui()}}));
+  if(error){pintarLogin();errLogin(/already|registered/i.test(error.message)?'Ese correo ya tiene cuenta. Entra, o toca «Olvidé mi contraseña».':/weak|password/i.test(error.message)?'Esa contraseña es muy fácil. Usa otra más larga.':textoErrAuth(error));return;}
+  if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){lg.paso='correo';pintarLogin();errLogin('Ese correo ya tiene cuenta. Entra, o toca «Olvidé mi contraseña».');return;}
+  if(data.session){await lgAcademias();return;}
+  lg.paso='confirmar';pintarLogin();
+}
+async function lgReenviar(){const {error}=await lgOcupado(()=>sb.auth.resend({type:'signup',email:lg.email,options:{emailRedirectTo:volverAqui()}}));pintarLogin();if(error)errLogin(textoErrAuth(error));else toast('✓ Te lo mandamos de nuevo');}
+async function lgOlvide(){
+  const e=leerEmail();if(!e)return;
+  const {error}=await lgOcupado(()=>sb.auth.resetPasswordForEmail(e,{redirectTo:volverAqui()}));
+  if(error){pintarLogin();errLogin(textoErrAuth(error));return;}
+  lg.paso='revisa';pintarLogin();
+}
+async function lgNueva(){
+  const p=$('lgPass').value||'';if(p.length<8){errLogin('La contraseña debe tener al menos 8 letras o números');return;}
+  const {error}=await lgOcupado(()=>sb.auth.updateUser({password:p}));
+  if(error){pintarLogin();errLogin(/same|different/i.test(error.message)?'Esa es tu contraseña de antes: elige otra.':textoErrAuth(error));return;}
+  toast('✓ Contraseña guardada');
+  if(nbAcad){ocultarLogin();nbEscuchar();shSync(true);return;}
   await lgAcademias();
 }
 async function lgAcademias(){
@@ -1984,8 +2009,10 @@ if(FAM_TOKEN)guardar=()=>true; // en el link de la familia no se guarda nada en 
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&nbAcad)programarSync(200,true);});
 window.addEventListener('online',()=>{if(nbAcad)programarSync(200,true);});
 setInterval(()=>{if(document.visibilityState==='visible'&&nbAcad&&!shCorriendo)shSync(true);},60000);
+const RECUPERAR=/type=recovery/.test(location.hash);
 async function nbArrancar(){
   let session=null;try{session=(await sb.auth.getSession()).data.session;}catch(e){}
+  if(RECUPERAR&&session){lg.email=session.user.email||'';mostrarLogin('nueva');return;}
   if(!session||!nbAcad){if(session&&!nbAcad){lg.email=session.user.email||'';mostrarLogin('correo');lgAcademias();}else mostrarLogin('correo');return;}
   nbEscuchar();shSync(true);
   // Revisa en segundo plano que sigue en la academia (y acepta invitaciones nuevas)
@@ -2115,9 +2142,13 @@ document.addEventListener('click',e=>{
     case 'nb-descartar-ya':descartarYa();break;
     case 'nb-masivo':subirMasivo();break;
     case 'nb-entrar':lg.email=nbAcad?nbAcad.email:'';mostrarLogin('correo');break;
-    case 'lg-enviar':lgEnviar();break;
-    case 'lg-verificar':lgVerificar();break;
-    case 'lg-otro':lg.paso='correo';pintarLogin();break;
+    case 'lg-entrar':lgEntrar();break;
+    case 'lg-registrar':lgRegistrar();break;
+    case 'lg-reenviar':lgReenviar();break;
+    case 'lg-olvide':lgOlvide();break;
+    case 'lg-nueva':lgNueva();break;
+    case 'lg-paso':{const em=$('lgEmail');if(em&&em.value)lg.email=em.value.trim().toLowerCase();lg.paso=v;pintarLogin();break;}
+    case 'lg-ver':{const i=$(v);if(i){i.type=i.type==='password'?'text':'password';el.textContent=i.type==='password'?'Ver':'Ocultar';}break;}
     case 'lg-elegir':usarAcademia(lg.academias[+v]);break;
     case 'lg-crear-abrir':lg.paso='crear';pintarLogin();break;
     case 'lg-crear':lgCrear();break;
@@ -2147,7 +2178,7 @@ document.addEventListener('click',e=>{
 });
 backdrop.addEventListener('click',cerrar);
 document.addEventListener('keydown',e=>{
-  if(e.key==='Enter'&&e.target&&(e.target.id==='lgEmail'||e.target.id==='lgCod'||e.target.id==='lgAcad')){e.preventDefault();({lgEmail:lgEnviar,lgCod:lgVerificar,lgAcad:lgCrear})[e.target.id]();return;}
+  if(e.key==='Enter'&&e.target&&['lgEmail','lgPass','lgAcad'].indexOf(e.target.id)>=0){e.preventDefault();if(e.target.id==='lgAcad'){lgCrear();return;}({correo:lgEntrar,registro:lgRegistrar,olvide:lgOlvide,nueva:lgNueva})[lg.paso]?.();return;}
   if(e.key==='Escape'&&sheet.classList.contains('on')){cerrar();return;}
   if(e.key==='Escape'&&$('rep').classList.contains('on')){cerrarRep();return;}
   if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute&&e.target.getAttribute('role')==='button'&&e.target.dataset.act){e.preventDefault();e.target.click();}
