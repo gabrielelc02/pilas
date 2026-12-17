@@ -9,14 +9,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   pruebas:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-save playwright@1.56 && npx playwright install --with-deps chromium
+      - run: npm install --no-save playwright@1.66.0 && npx playwright install --with-deps chromium
       - name: Correr las pruebas
         env:
           PILAS_PRUEBA_CLAVE: ${{ secrets.PILAS_PRUEBA_CLAVE }}
