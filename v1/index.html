@@ -1795,7 +1795,7 @@ async function lgEnviar(){
   const v=($('lgEmail').value||'').trim().toLowerCase();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){errLogin('Revisa el correo');return;}
   lg.email=v;lg.ocupado=true;pintarLogin();
-  const {error}=await sb.auth.signInWithOtp({email:v,options:{shouldCreateUser:true}});
+  const {error}=await sb.auth.signInWithOtp({email:v,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});
   lg.ocupado=false;
   if(error){pintarLogin();errLogin(textoErrAuth(error));return;}
   lg.paso='codigo';pintarLogin();
