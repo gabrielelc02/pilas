@@ -402,7 +402,7 @@ return `<svg viewBox="0 0 70 70" width="${h}" height="${h}" role="img" aria-labe
 const MES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 const MESL=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
-const METODOS=['Zelle','Pago móvil','Transferencia Bs','Efectivo USD','Efectivo Bs','Binance'];
+const METODOS=['Zelle','Pago móvil','Efectivo USD','Binance'];
 const CONCEPTOS=['Mensualidad','Inscripción','Clase suelta','Clase particular','Otro ingreso'];
 const CAT_GASTOS=['Alquiler de cancha','Entrenadores','Material deportivo','Mantenimiento','Marketing','Servicios','Otro'];
 const EMOJIS=['🏅','🎾','⚽','🏊','🥋','🏀','🏐','💃','🤸','🎵','💬','📚'];
@@ -1455,7 +1455,7 @@ try{const t=sessionStorage.getItem('pilas-resp-aviso');if(t){sessionStorage.remo
 
 // ---------- Configuración inicial de la academia (la primera vez que se abre) ----------
 const TIPOS=[['Tenis','🎾'],['Fútbol','⚽'],['Natación','🏊'],['Artes marciales','🥋'],['Básquet','🏀'],['Vóleibol','🏐'],['Danza','💃'],['Gimnasia','🤸'],['Música','🎵'],['Idiomas','💬'],['Clases y tareas','📚'],['Otra','🏅']];
-const METODOS_TODOS=['Pago móvil','Transferencia Bs','Punto de venta Bs','Efectivo Bs','Zelle','Efectivo USD','Binance','Zinli','PayPal'];
+const METODOS_TODOS=['Pago móvil','Punto de venta Bs','Zelle','Efectivo USD','Binance','Zinli','PayPal'];
 const PLANTILLA_PAGO={'Pago móvil':'Pago móvil: Banco · teléfono · cédula','Transferencia Bs':'Transferencia: Banco · número de cuenta · cédula o RIF','Zelle':'Zelle: correo · a nombre de','Binance':'Binance: correo o Pay ID','Zinli':'Zinli: correo','PayPal':'PayPal: correo'};
 function MET(){const m=AJ().metodos;return Array.isArray(m)&&m.length?m:METODOS;}
 let cfg=null,enSetup=false;
