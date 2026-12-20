@@ -253,11 +253,13 @@ nav.tabs button.plus{color:var(--nav-ink)}nav.tabs button.plus[aria-current="pag
 .grab{width:44px;height:5px;border-radius:999px;background:var(--line-strong);margin:4px auto 12px}
 .x{position:absolute;top:16px;right:14px;border:0;background:var(--surface);width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 1px var(--line);display:flex;align-items:center;justify-content:center;z-index:2}
 .sheet h2{margin-right:50px}
-.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 12px 10px 16px;border-radius:14px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:40;width:max-content;max-width:90vw;display:flex;align-items:center;gap:12px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 12px 10px 16px;border-radius:14px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:55;width:max-content;max-width:90vw;display:flex;align-items:center;gap:12px}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{border:0;background:rgba(255,255,255,.16);color:#fff;font-weight:700;border-radius:10px;padding:8px 12px;min-height:38px;flex:none}
 #login{position:fixed;inset:0;z-index:50;background:var(--splash-bg);color:var(--head-ink);overflow-y:auto;display:none;padding:calc(28px + env(safe-area-inset-top)) 18px 40px}
 #login.on{display:block}
+body:has(#login.on) .toast{background:#FFD23F;color:#0F1B3D;bottom:calc(32px + env(safe-area-inset-bottom))}
+body:has(#login.on) .toast button{background:#0F1B3D;color:#F5F3EE}
 #login .lg-top{display:flex;justify-content:center;margin:10px 0 22px}
 #login .lg-caja{max-width:420px;margin:0 auto;background:var(--bg);color:var(--ink);border-radius:24px;padding:22px 18px 18px}
 #login h1{font-family:var(--display);font-weight:var(--display-w);font-size:26px;margin:0 0 8px}
