@@ -539,6 +539,13 @@ body.fam .rep-head.r-hero{padding-top:calc(24px + env(safe-area-inset-top))}
 .flujo>div>b{color:var(--on-primary);font-size:15px;font-weight:700;min-width:58px;text-align:right}
 .cuenta{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:14px 14px;background:var(--s2);border-radius:16px}
 .cuenta p{margin:0;font-size:14px;line-height:1.45;color:var(--lm)}.cuenta p b{color:var(--on-primary);font-weight:700}
+
+.foto{display:flex;gap:3px;height:12px;margin-top:14px}
+.foto i{display:block;border-radius:999px;min-width:6px}
+.foto .ok,.foto-l .ok{background:#7FD1A0}.foto .bad,.foto-l .bad{background:#FF9B8F}.foto .in,.foto-l .in{background:rgba(255,255,255,.25)}
+.foto-l{display:flex;gap:16px;margin-top:10px;font-size:13px;color:var(--lm)}
+.foto-l i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.foto-l b{color:var(--on-primary);font-weight:700}
 </style>
 </head>
 <body>
@@ -582,7 +589,7 @@ body.fam .rep-head.r-hero{padding-top:calc(24px + env(safe-area-inset-top))}
 <div class="hero-v">
 <div class="hv-top"><h1>Alumnos</h1><button class="ghost dk" data-act="nuevo" data-ic="plus" data-ics="xs">Alumno</button></div>
 <div class="hv-k" id="aluK">La academia de un vistazo</div>
-<div class="ojos" id="aluN" role="group" aria-label="Cada ojo es un alumno"></div>
+<div id="aluN"></div>
 <div class="hv-s" id="aluSub"></div>
 <div class="tabs-u" id="aluFiltros" role="group" aria-label="Filtros"></div>
 </div>
@@ -1233,11 +1240,10 @@ function pintarAlumnos(){
   const F={act,deben:act.filter(a=>deudaAnio(a)>0),sinwa:act.filter(a=>!a.whatsapp),ina:D.alumnos.filter(a=>!a.activo)};
   const fams={};act.forEach(a=>{if(a.familia)fams[a.familia.toLowerCase()]=1;});const nf=Object.keys(fams).length,mens=act.reduce((t,a)=>t+(+a.tarifa||0),0);
   const rk={debe:0,par:1,pausa:2,gris:3,fut:3,ok:4},orden=act.map(a=>{const d=deudaAnio(a),e0=estado(a,MES_HOY).e;return [a,d?(e0==='par'?'par':'debe'):e0];}).sort((x,y)=>(rk[x[1]]-rk[y[1]])||x[0].nombre.localeCompare(y[0].nombre));
-  const px=act.length>40?22:act.length>20?28:34;
-  $('aluN').innerHTML=orden.length?orden.map(([a,e])=>`<button data-act="ver" data-n="${esc(a.nombre)}" title="${esc(a.nombre)}: ${LABEL[e]||''}" style="width:${px+6}px;height:${px+6}px"><span class="sr">${esc(a.nombre)}: ${LABEL[e]||''}</span>${icon(e,px)}</button>`).join(''):'<span class="hv-s">Aquí verás un ojo por cada alumno.</span>';
-  const nDeb=orden.filter(o=>o[1]==='debe'||o[1]==='par').length,nOk=orden.filter(o=>o[1]==='ok').length;
-  $('aluK').innerHTML=act.length?`<b class="num">${act.length}</b> alumnos · <span>${nOk} al día</span>${nDeb?` · <span class="k-bad">${nDeb} con el ojo abierto</span>`:''}`:'Todavía no hay alumnos';
-  $('aluSub').innerHTML=`Suman <b class="num">${money(mens)}</b> al mes`+(nf?` · ${nf} familia${nf===1?'':'s'}`:'')+(F.ina.length?` · ${F.ina.length} inactivo${F.ina.length===1?'':'s'}`:'');
+  const nDeb=orden.filter(o=>o[1]==='debe'||o[1]==='par').length,nOk=act.length-nDeb,nIn=F.ina.length,tot=Math.max(1,act.length+nIn);
+  $('aluK').innerHTML=act.length?`<b class="num">${act.length}</b> alumnos activos`:'Todavía no hay alumnos';
+  $('aluN').innerHTML=act.length?`<div class="foto"><i class="ok" style="flex:${nOk}"></i>${nDeb?`<i class="bad" style="flex:${nDeb}"></i>`:''}${nIn?`<i class="in" style="flex:${nIn}"></i>`:''}</div><div class="foto-l"><span><i class="ok"></i><b class="num">${nOk}</b> al día</span>${nDeb?`<span><i class="bad"></i><b class="num">${nDeb}</b> deben</span>`:''}${nIn?`<span><i class="in"></i><b class="num">${nIn}</b> inactivo${nIn===1?'':'s'}</span>`:''}</div>`:'';
+  $('aluSub').innerHTML=`Suman <b class="num">${money(mens)}</b> al mes`+(nf?` · ${nf} familia${nf===1?'':'s'}`:'');
   $('aluFiltros').innerHTML=[['act','Todos'],['deben','Deben'],['sinwa','Sin WhatsApp'],['ina','Inactivos']].filter(f=>f[0]==='act'||f[0]==='deben'||F[f[0]].length||filtroAlu===f[0]).map(f=>`<button class="${filtroAlu===f[0]?'on':''}" data-act="filtro" data-f="${f[0]}" aria-pressed="${filtroAlu===f[0]}">${f[1]}<small class="num">${F[f[0]].length}</small></button>`).join('');
   const l=F[filtroAlu].filter(a=>!q||a.nombre.toLowerCase().indexOf(q)>=0||(a.familia||'').toLowerCase().indexOf(q)>=0).sort((x,y)=>x.nombre.localeCompare(y.nombre));
   const vac={act:['👋','Todavía no hay alumnos','Toca “+ Alumno” para agregar el primero.'],deben:['🎉','Nadie debe nada','Todos los activos están al día.'],sinwa:['✅','Todos tienen WhatsApp','Puedes cobrar a cualquiera con un toque.'],ina:['📭','No hay inactivos','']};
