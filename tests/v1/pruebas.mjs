@@ -384,7 +384,9 @@ PRUEBAS.ajustes = async () => {
 };
 
 PRUEBAS.sinInternet = async () => {
+  await sincronizar(A);
   await A.ctx.setOffline(true);
+  await A.page.waitForFunction(() => navigator.onLine === false && !shCorriendo, null, { timeout: 10000 }).catch(() => { });
   await A.page.evaluate(() => { S.alumnos.push({ nombre: 'Daniela Offline', tarifa: 45, activo: true, tipo: 'Mensual', alta: ymDe(MES_HOY), whatsapp: '', familia: '' }); guardar(); refrescar(); });
   await A.page.evaluate(() => cobrar('Daniela Offline', [MES_HOY]));
   await toca(A, '[data-act="metodo"][data-v="Efectivo USD"]');
@@ -611,6 +613,100 @@ PRUEBAS.familia = async () => {
   revisar(await foto(D) === await foto(A), 'dueño y ayudante quedan iguales');
 };
 
+// Año nuevo: lo que quedó debiendo en diciembre sigue apareciendo en enero, y se puede cobrar
+async function telefonoEnFecha(email, fecha, url) {
+  const ctx = await nuevoContexto();
+  await ctx.addInitScript(f => { try { localStorage.setItem('pilas-prueba-hoy', f); } catch (e) { } }, fecha);
+  const page = await ctx.newPage();
+  const t = { ctx, page, email, errores: [] };
+  page.on('pageerror', e => t.errores.push(String(e && e.message || e)));
+  page.on('popup', p => p.close().catch(() => { }));
+  clientes.push(t);
+  if (url) { await page.goto(url); return t; }
+  await page.goto(base + '/v1/');
+  await page.waitForFunction(() => typeof sb !== 'undefined');
+  const r = await page.evaluate(async ([email, clave]) => { const { error } = await sb.auth.signInWithPassword({ email, password: clave }); if (error) return { error: error.message }; return { academias: (await sb.rpc('entrar')).data }; }, [email, CLAVE]);
+  if (r.error) throw new Error(r.error);
+  t.academias = r.academias;
+  await entrarAcademia(t);
+  return t;
+}
+PRUEBAS.anioNuevo = async () => {
+  const anio = await D.page.evaluate(() => ANIO), mesHoy = await D.page.evaluate(() => MES_HOY);
+  if (mesHoy !== 11) { console.log('    (se simula el paso de diciembre a enero desde ' + anio + ')'); }
+  const A0 = mesHoy === 11 ? anio : anio - 1; // el año que se cierra
+  const ym = m => A0 + '-' + String(m).padStart(2, '0');
+  await vaciarTodo(D);
+  await D.page.evaluate(([y10, y11, y12]) => {
+    S.alumnos.push({ nombre: 'Ana Año', tarifa: 50, activo: true, tipo: 'Mensual', alta: y10, whatsapp: '04141112233', familia: 'Año' }, { nombre: 'Beto Año', tarifa: 40, activo: true, tipo: 'Mensual', alta: y11, whatsapp: '', familia: 'Año' });
+    const p = (al, ymm, monto) => S.ingresos.push({ id: ++S.seq, fecha: ymm + '-05', alumno: al, concepto: 'Mensualidad', metodo: 'Zelle', monto, ym: ymm, nota: '', bs: '', tasa: '', por: 'Prueba' });
+    p('Ana Año', y10, 50); p('Ana Año', y11, 50); p('Beto Año', y11, 40); p('Beto Año', y12, 15);
+    permitirMasivo(); guardar(); refrescar();
+  }, [ym(10), ym(11), ym(12)]);
+  revisar(await sincronizar(D), 'los datos de diciembre se suben');
+  const enero = (A0 + 1) + '-01-10';
+  const J = await telefonoEnFecha(DUENO, enero);
+  const v = await J.page.evaluate(() => ({ anio: ANIO, m0: M0, ana: deudaAnio(buscar('Ana Año')), beto: deudaAnio(buscar('Beto Año')), dicAna: estado(buscar('Ana Año'), -1).e }));
+  revisar(v.anio === A0 + 1 && v.m0 <= -3, 'en enero la app abre el año nuevo y recuerda el año pasado', v);
+  revisar(v.ana === 100 && v.dicAna === 'debe', 'en enero, Ana debe diciembre y enero ($100)', v);
+  revisar(v.beto === 65, 'Beto debe lo que le faltó de diciembre más enero ($25 + $40)', v);
+  // El link de la familia en enero
+  const url = await linkDe(J, 'Ana Año');
+  const F = await telefonoEnFecha('familia', enero, url);
+  await F.page.waitForFunction(() => document.querySelector('#repIn .rep-head'), null, { timeout: 20000 });
+  const tf = await F.page.locator('#repIn').innerText();
+  revisar(/Ana Año · Diciembre/.test(tf) && /Beto Año · Diciembre/.test(tf) && /\$165/.test(tf), 'la familia ve en enero lo de diciembre y enero ($50 + $25 + $50 + $40)', tf.slice(0, 300));
+  await cerrarTel(F);
+  // Cobros: el botón de diciembre y "todo lo pendiente"
+  await J.page.evaluate(() => { cerrar(); mesSel = MES_HOY; pintarSeg(); pintarPend(); ir('cob'); });
+  const seg = await J.page.locator('#segMes').innerText();
+  revisar(/Diciembre/.test(seg) && /Todo lo pendiente/.test(seg), 'Cobros ofrece diciembre y todo lo pendiente', seg);
+  await J.page.locator('#segMes [data-act="seg"]', { hasText: 'Todo lo pendiente' }).click();
+  const lista = await J.page.locator('#listaPend').innerText();
+  revisar(/Ana Año/.test(lista) && /Dic/.test(lista), 'la lista de todo lo pendiente incluye diciembre', lista.slice(0, 200));
+  // Cobrar diciembre desde la fila (trae diciembre y enero marcados)
+  await J.page.locator('#listaPend [data-act="cobrar"][data-n="Ana Año"]').first().click();
+  const marcados = await J.page.evaluate(() => reg.meses.slice().sort((a, b) => a - b));
+  revisar(JSON.stringify(marcados) === '[-1,0]', 'al cobrar se marcan diciembre y enero', marcados);
+  await J.page.locator('[data-act="mes"][data-m="0"]').click(); // solo diciembre
+  await J.page.locator('[data-act="metodo"][data-v="Zelle"]').click();
+  await J.page.locator('[data-act="confirmar"]').click();
+  await J.page.locator('[data-act="guardar-pago"]').click();
+  await J.page.waitForSelector('[data-act="recibo"]', { state: 'visible' });
+  await J.page.locator('[data-act="recibo"]').click();
+  const recibo = await J.page.inputValue('#waTxt');
+  revisar(recibo.includes('Diciembre ' + A0), 'el recibo dice Diciembre ' + A0, recibo.slice(0, 200));
+  await J.page.evaluate(() => cerrar());
+  revisar(await sincronizar(J), 'el cobro de diciembre hecho en enero se sube');
+  const s = await servidor(D);
+  const pd = s.pagos.filter(p => p.alumno_nombre === 'Ana Año' && p.mes_que_cubre === ym(12) + '-01');
+  revisar(pd.length === 1 && +pd[0].monto_usd === 50, 'en el servidor queda como pago de diciembre de ' + A0, s.pagos.map(p => [p.alumno_nombre, p.mes_que_cubre]));
+  revisar(await J.page.evaluate(() => deudaAnio(buscar('Ana Año'))) === 50, 'a Ana solo le queda enero');
+  revisar(await J.page.evaluate(() => deudaAnio(buscar('Beto Año'))) === 40, 'al cobrar a la familia, a Beto también se le saldó diciembre');
+  // "No vino" en diciembre desde la ficha
+  await J.page.evaluate(() => { cerrar(); verAlumno('Beto Año'); });
+  await J.page.selectOption('#mkMes', '-1');
+  await J.page.locator('[data-act="marcar"][data-tipo="Pausa"]').click();
+  revisar(await J.page.evaluate(() => S.marcas['Beto Año|' + ymDe(-1)] === 'Pausa'), 'se puede marcar "no vino" en diciembre desde enero');
+  await J.page.evaluate(() => { delete S.marcas['Beto Año|' + ymDe(-1)]; guardar(); });
+  await sincronizar(J);
+  // El estado de cuenta incluye diciembre
+  await J.page.evaluate(() => { cerrar(); enviarEstado('Beto Año'); });
+  const est = await J.page.inputValue('#waTxt');
+  revisar(new RegExp('Diciembre ' + A0).test(est) && /pendiente/.test(est), 'el estado de cuenta muestra lo pendiente de diciembre', est.slice(0, 300));
+  // Un teléfono que tenía guardado diciembre no pierde nada al abrir en enero
+  await D.page.evaluate(f => localStorage.setItem('pilas-prueba-hoy', f), enero);
+  await D.ctx.setOffline(true);
+  await D.page.reload();
+  const off = await D.page.evaluate(() => ({ anio: ANIO, n: S.alumnos.length }));
+  revisar(off.anio === A0 + 1 && off.n === 2, 'sin internet, el 1 de enero el teléfono conserva sus datos', off);
+  await D.ctx.setOffline(false);
+  await D.page.evaluate(() => localStorage.removeItem('pilas-prueba-hoy'));
+  await D.page.reload(); await D.page.waitForFunction(() => typeof conectado === 'function' && conectado());
+  await sincronizar(D);
+  await cerrarTel(J);
+};
+
 // Recorre la ficha del alumno, ajustes, tasa, aviso y reporte con los botones, en los dos roles
 PRUEBAS.recorrido = async () => {
   await vaciarTodo(D);
@@ -733,7 +829,7 @@ PRUEBAS.limpiar = async () => {
 };
 
 // ---------- Correr ----------
-const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'recorrido', 'sinInternet', 'conflictos', 'borrados', 'carga', 'monos', 'limpiar'];
+const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'recorrido', 'sinInternet', 'conflictos', 'borrados', 'carga', 'monos', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;

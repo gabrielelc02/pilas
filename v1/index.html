@@ -585,13 +585,20 @@ const FAM_TOKEN=(location.hash.match(/^#f=([0-9a-f]{64})$/)||[])[1]||null;
 let nbAcad=FAM_TOKEN?null:(()=>{try{return JSON.parse(localStorage.getItem(NB_ACAD)||'null');}catch(e){return null;}})();
 function guardarAcad(){try{if(nbAcad)localStorage.setItem(NB_ACAD,JSON.stringify(nbAcad));else localStorage.removeItem(NB_ACAD);}catch(e){}}
 // Si lo guardado es de un año que ya terminó, la app se queda en ese año (al 31 de diciembre) en vez de borrarlo.
-const HOYREAL=new Date();
+// Solo para las pruebas automáticas: 'pilas-prueba-hoy' simula otra fecha (ej. el año nuevo)
+const HOYREAL=(()=>{try{const t=localStorage.getItem('pilas-prueba-hoy');if(t&&/^\d{4}-\d{2}-\d{2}$/.test(t))return new Date(t+'T12:00:00');}catch(e){}return new Date();})();
 const ANIO_DATOS=0; // v1: los años viejos quedan en el servidor; la app siempre abre el año actual
 const HOYD=ANIO_DATOS?new Date(ANIO_DATOS,11,31):HOYREAL;
 const ANIO=HOYD.getFullYear(),MES_HOY=HOYD.getMonth(),DIA_HOY=HOYD.getDate();
 const HOY=ANIO+'-'+pad(MES_HOY+1)+'-'+pad(DIA_HOY);
-const ymDe=m=>ANIO+'-'+pad(m+1);
-const mDe=ym=>(ym&&ym.slice(0,4)===String(ANIO))?parseInt(ym.slice(5),10)-1:-1;
+// Meses: 0 a 11 son los de este año; -12 a -1, los del año pasado (-1 es diciembre del año pasado).
+// Así lo que quedó debiendo en diciembre sigue apareciendo en enero hasta que lo paguen.
+const ymDe=m=>m<0?(ANIO-1)+'-'+pad(m+13):ANIO+'-'+pad(m+1);
+const mDe=ym=>{if(!ym||!/^\d{4}-\d{2}/.test(ym))return null;const y=+ym.slice(0,4),k=parseInt(ym.slice(5,7),10)-1;return y===ANIO?k:(y===ANIO-1?k-12:null);};
+for(let i=1;i<=12;i++){MESL[-i]=MESL[12-i]+' '+(ANIO-1);MES[-i]=MES[12-i]+' '+String(ANIO-1).slice(2);}
+const mesA=m=>m<0?MESL[m]:MESL[m]+' '+ANIO;
+const TODO=99;     // en Cobros: "todo lo que deben"
+let M0=0,M0_FIJO=null; // primer mes que cuenta para las deudas (0 = enero de este año)
 
 // ---------- Íconos ----------
 const IC={
@@ -706,7 +713,7 @@ function capturaEjemplo(bs){
 let S,D,tab='ini',mesSel=MES_HOY,resSel=MES_HOY,filtroAlu='act',ultimo=null,ultimoGasto=null,pendienteDup=null,ultimoFoco=null,gasto=null,aviso=null,ajE=null;
 const nuevoReg=()=>({al:null,meses:[],montos:{},metodo:null,concepto:'Mensualidad',hermanos:{},especial:{},desc:true,mas:false,fecha:HOY,nota:''});
 let reg=nuevoReg();
-function cargarDatos(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===2&&o.anio===ANIO&&nbAcad&&o.acad===nbAcad.id){S=o;if(!S.reportes){S.reportes=[];}return;}}}catch(e){}S=base();if(nbAcad)S.acad=nbAcad.id;}
+function cargarDatos(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===2&&(o.anio===ANIO||o.anio===ANIO-1)&&nbAcad&&o.acad===nbAcad.id){S=o;S.anio=ANIO;if(!S.reportes){S.reportes=[];}return;}}}catch(e){}S=base();if(nbAcad)S.acad=nbAcad.id;}
 function guardar(){try{localStorage.setItem(KEY,JSON.stringify(S));return true;}catch(e){return false;}}
 const AJ=()=>S.ajustes;
 const ACAD=()=>AJ().academia||'Tu academia';
@@ -744,12 +751,14 @@ function derivar(){
     if(r.monto>0){const ym=r.fecha.slice(0,7),g=ingMes[ym]||(ingMes[ym]={total:0,metodos:{}});g.total=r2(g.total+r.monto);g.metodos[r.metodo]=r2((g.metodos[r.metodo]||0)+r.monto);}
     const a=by[r.alumno];if(!a)return;
     const m=mDe(r.ym);
-    if(m>=0&&r.concepto==='Mensualidad')a.pagos[m]=r2(a.pagos[m]+r.monto);
+    if(m!==null&&r.concepto==='Mensualidad')a.pagos[m]=r2((a.pagos[m]||0)+r.monto);
     a.historial.push(r);
   });
-  Object.keys(S.marcas).forEach(k=>{const i=k.lastIndexOf('|'),a=by[k.slice(0,i)],m=mDe(k.slice(i+1));if(a&&m>=0)a.marcas[m]=S.marcas[k];});
-  Object.keys(S.precios).forEach(k=>{const i=k.lastIndexOf('|'),a=by[k.slice(0,i)],m=mDe(k.slice(i+1));if(a&&m>=0)a.precios[m]=S.precios[k].precio;});
+  Object.keys(S.marcas).forEach(k=>{const i=k.lastIndexOf('|'),a=by[k.slice(0,i)],m=mDe(k.slice(i+1));if(a&&m!==null)a.marcas[m]=S.marcas[k];});
+  Object.keys(S.precios).forEach(k=>{const i=k.lastIndexOf('|'),a=by[k.slice(0,i)],m=mDe(k.slice(i+1));if(a&&m!==null)a.precios[m]=S.precios[k].precio;});
   al.forEach(a=>a.historial.sort((x,y)=>y.fecha.localeCompare(x.fecha)||y.id-x.id));
+  // Las deudas del año pasado cuentan desde el primer mes que la academia anotó en Pilas (nunca antes de enero del año pasado)
+  if(M0_FIJO!==null)M0=M0_FIJO;else{let mn=0;S.ingresos.forEach(r=>{if(r.concepto==='Mensualidad'){const m=mDe(r.ym);if(m!==null&&m<mn)mn=m;}});M0=Math.max(-12,mn);}
   D={anio:ANIO,mesHoy:MES_HOY,hoy:HOY,alumnos:al,ingMes,
     gastos:S.gastos.map(g=>Object.assign({ym:g.fecha.slice(0,7)},g)),
     recientes:S.ingresos.filter(r=>r.monto>0).slice(-6).reverse(),tasa:tasaActual()};
@@ -782,7 +791,7 @@ function cobranza(m){
   });
   c.esp=r2(c.esp);c.cob=r2(c.cob);c.fal=r2(c.fal);return c;
 }
-const deudaAnio=a=>{let d=0;for(let m=0;m<=MES_HOY;m++)d+=estado(a,m).debe;return r2(d);};
+const deudaAnio=a=>{let d=0;for(let m=M0;m<=MES_HOY;m++)d+=estado(a,m).debe;return r2(d);};
 const gastosMes=m=>D.gastos.filter(g=>g.ym===ymDe(m));
 
 // ---------- Mensajes de WhatsApp ----------
@@ -803,9 +812,9 @@ function mensajeCobro(a,meses){
 function textoEstado(a){
   const grupo=grupoDe(a),bloques=[];let total=0,totalD=0;
   grupo.forEach(x=>{
-    const desde=x.alta&&x.alta.slice(0,4)===String(ANIO)?parseInt(x.alta.slice(5),10)-1:0,l=[];let ini=-1;
+    const ma=mDe(x.alta),desde=ma!==null?ma:M0,l=[];let ini=-1;
     const cerrar=fin=>{if(ini<0)return;l.push('✅ '+(fin>ini?MESL[ini]+' a '+MESL[fin].toLowerCase()+': al día':MESL[ini]+': pagado'));ini=-1;};
-    for(let m=Math.max(0,desde);m<=MES_HOY;m++){
+    for(let m=Math.max(M0,desde);m<=MES_HOY;m++){
       const s=estado(x,m);
       if(s.e==='ok'){if(ini<0)ini=m;continue;}
       cerrar(m-1);
@@ -828,7 +837,7 @@ function abrirMensaje(titulo,para,msg,tel,extra){
 }
 function recordar(n,todoElAnio){
   const a=buscar(n);if(!a)return;
-  const meses=[];if(todoElAnio||mesSel===-1){for(let m=0;m<=MES_HOY;m++)meses.push(m);}else meses.push(mesSel);
+  const meses=[];if(todoElAnio||mesSel===TODO){for(let m=M0;m<=MES_HOY;m++)meses.push(m);}else meses.push(mesSel);
   const r=mensajeCobro(a,meses);
   if(!r){toast(n+' no tiene pagos pendientes');return;}
   const nombres=r.grupo.length>1?'la familia '+esc(a.familia)+' ('+r.grupo.length+' alumnos)':esc(a.nombre);
@@ -907,7 +916,7 @@ function pintarInicio(){
   h+=tipSh()+avisosImport();
   // Quién falta: cada uno con su botón para cobrar
   const falta=c.deb.map(x=>[x[0],x[1],'debe']).concat(c.par.map(x=>[x[0],x[1],'par'])).sort((x,y)=>y[1].debe-x[1].debe||x[0].nombre.localeCompare(y[0].nombre));
-  const antes=m>0?cobranza(m-1):null,debeAntes={};
+  const antes=m-1>=M0?cobranza(m-1):null,debeAntes={};
   if(antes)antes.deb.concat(antes.par).forEach(x=>{debeAntes[x[0].nombre]=x[1].debe;});
   if(falta.length){
     h+=`<section class="card lst"><div class="lst-h"><h2>Ojo con ${falta.length===1?'este':'estos '+falta.length}</h2><button data-act="ir-cob" data-m="${m}">Ver en Cobros</button></div><div class="falta">`;
@@ -936,8 +945,9 @@ function ojoAro(R,pct){const a=2*Math.PI*pct/100,x=75+R*Math.cos(a),y=75+R*Math.
 const tipInstalar=()=>`<button class="linea-ini" data-act="instalar">Instala Pilas en tu teléfono${ic('chev','s')}</button>`;
 
 // ---------- Cobros ----------
-function pintarSeg(){const ms=[MES_HOY-1,MES_HOY].filter(m=>m>=0);ms.push(-1);
-  $('segMes').innerHTML=ms.map(m=>`<button class="${m===mesSel?'on':''}" data-act="seg" data-m="${m}" aria-pressed="${m===mesSel}">${m===-1?'Todo '+ANIO:MESL[m]}</button>`).join('');}
+const txtTodo=()=>M0<0?'Todo lo pendiente':'Todo '+ANIO;
+function pintarSeg(){const ms=[MES_HOY-1,MES_HOY].filter(m=>m>=M0);ms.push(TODO);
+  $('segMes').innerHTML=ms.map(m=>`<button class="${m===mesSel?'on':''}" data-act="seg" data-m="${m}" aria-pressed="${m===mesSel}">${m===TODO?txtTodo():MESL[m]}</button>`).join('');}
 function kpis(esp,cob,fal,txt){$('kEsp').textContent=money(esp);$('kCob').textContent=money(cob);$('kFal').innerHTML=cents(money(fal));
   $('kBar').style.width=(esp?Math.min(100,Math.round(cob/esp*100)):0)+'%';$('kTxt').textContent=txt;}
 function filaDeuda(a,montoTxt,sub,tono,meses,mesNoVino){
@@ -951,16 +961,17 @@ function pintarAnio(){
   D.alumnos.forEach(a=>{
     if(!a.activo||a.tipo!=='Mensual')return;
     let debe=0;const meses=[];
-    for(let m=0;m<=MES_HOY;m++){const s=estado(a,m);if(s.e==='gris'||s.e==='pausa'||s.e==='fut')continue;
+    for(let m=M0;m<=MES_HOY;m++){const s=estado(a,m);if(s.e==='gris'||s.e==='pausa'||s.e==='fut')continue;
       esp+=(a.marcas[m]==='Prorrateo')?s.pag:s.tar;cob+=s.pag;fal+=s.debe;if(s.debe>0){debe+=s.debe;meses.push(m);}}
     if(debe>0&&pasa(a))lista.push({a,debe:r2(debe),meses});
   });
-  kpis(esp,cob,fal,lista.length?lista.length+' alumnos con deuda en '+ANIO:'¡Todos al día!');
+  const enA=M0<0?'desde '+MESL[M0].toLowerCase():'en '+ANIO;
+  kpis(esp,cob,fal,lista.length?lista.length+' alumnos con deuda '+enA:'¡Todos al día!');
   lista.sort((x,y)=>y.debe-x.debe||x.a.nombre.localeCompare(y.a.nombre));
-  $('listaPend').innerHTML=lista.length?`<div class="sech debe"><span>Deuda acumulada ${ANIO}</span><span class="num">${money(fal)}</span></div><div class="card list">${lista.map(x=>filaDeuda(x.a,money(x.debe),x.meses.map(m=>MES[m]).join(', '),'debe',x.meses)).join('')}</div>`:vacio('🎉','Nadie debe nada en '+ANIO,'Todos los alumnos están al día.');
+  $('listaPend').innerHTML=lista.length?`<div class="sech debe"><span>Deuda acumulada ${enA}</span><span class="num">${money(fal)}</span></div><div class="card list">${lista.map(x=>filaDeuda(x.a,money(x.debe),x.meses.map(m=>MES[m]).join(', '),'debe',x.meses)).join('')}</div>`:vacio('🎉','Nadie debe nada '+enA,'Todos los alumnos están al día.');
 }
 function pintarPend(){
-  if(mesSel===-1){pintarAnio();return;}
+  if(mesSel===TODO){pintarAnio();return;}
   const m=mesSel,c=cobranza(m),pasa=filtroCob();
   kpis(c.esp,c.cob,c.fal,(c.deb.length+c.par.length)?(c.deb.length+' no han pagado · '+c.par.length+' pagaron menos'):'¡Todos al día!');
   const ord=(x,y)=>y[1].debe-x[1].debe||x[0].nombre.localeCompare(y[0].nombre);
@@ -991,7 +1002,7 @@ function elegirAlumno(n,meses){
   const a=buscar(n);if(!a)return;
   reg=nuevoReg();reg.al=a;
   if(meses&&meses.length)reg.meses=meses.slice();
-  else{let m=MES_HOY;for(let k=Math.max(0,MES_HOY-2);k<=MES_HOY;k++){const s=estado(a,k);if(s.e==='debe'||s.e==='par'){m=k;break;}}reg.meses=[m];}
+  else{let m=MES_HOY;for(let k=Math.max(M0,MES_HOY-2);k<=MES_HOY;k++){const s=estado(a,k);if(s.e==='debe'||s.e==='par'){m=k;break;}}reg.meses=[m];}
   $('busAl').value='';$('sug').classList.add('hidden');
   pintarReg();try{window.scrollTo(0,0);}catch(e){}
 }
@@ -1028,7 +1039,7 @@ function pintarReg(){
   $('regSel').classList.toggle('hidden',!a);$('regBus').classList.toggle('hidden',!!a);pintarPaybar();
   if(!a){$('regResto').innerHTML='';$('regSel').innerHTML='';return;}
   $('regSel').innerHTML=`<span class="ic">${icon(estado(a,MES_HOY).e,44)}</span><div class="tx"><div class="n">${esc(a.nombre)}</div><div class="s">${money(a.tarifa)} al mes${a.activo?'':' · inactivo'}${a.familia?' · familia '+esc(a.familia):''}</div></div><button class="ghost" data-act="cambiar">Cambiar</button>`;
-  const desde=Math.max(0,Math.min.apply(null,[MES_HOY-3].concat(reg.meses))),hasta=Math.min(11,MES_HOY+1);
+  const desde=Math.max(M0,Math.min.apply(null,[MES_HOY-3].concat(reg.meses))),hasta=Math.min(11,MES_HOY+1);
   let chips='';
   for(let m=desde;m<=hasta;m++){const s=estado(a,m),on=reg.meses.indexOf(m)>=0;
     chips+=`<button class="chip${on?' on':''}" data-act="mes" data-m="${m}" aria-pressed="${on}" aria-label="${MESL[m]}: ${LABEL[s.e]}"><span class="dot" style="background:${DOT[s.e]}"></span>${MES[m]}</button>`;}
@@ -1131,7 +1142,7 @@ ${tel?'':'<div class="muted" style="margin-top:6px;text-align:center">Sin WhatsA
 function enviarRecibo(){
   const u=ultimo;if(!u)return;const tot=u.items.reduce((s,x)=>s+x.monto,0);
   const msg='✅ *Recibo de pago · '+ACAD()+'*\n\nRecibo N° '+u.recibo+'\nFecha: '+isoDMY(u.fecha)+'\n\n'+
-    u.items.map(x=>'• '+x.alumno+' – '+u.concepto+' '+MESL[x.m]+' '+ANIO+': '+money(x.monto)+(x.motivo?' (desc. divisas)':'')).join('\n')+
+    u.items.map(x=>'• '+x.alumno+' – '+u.concepto+' '+mesA(x.m)+': '+money(x.monto)+(x.motivo?' (desc. divisas)':'')).join('\n')+
     '\n\n*Total: '+money(tot)+'* · '+u.metodo+(u.tasa?'\nPagado en bolívares: '+moneyBs(tot*u.tasa)+' ('+TE()+' '+fmt(u.tasa,2)+')':'')+'\n\n¡Gracias! '+EMO();
   abrirMensaje('Recibo de pago','Para '+u.alumnos.map(esc).join(', '),msg,telDe(u.alumnos.map(buscar).filter(Boolean)));
 }
@@ -1169,11 +1180,11 @@ function verAlumno(n){
     g+=`<div class="g-${s.e}" title="${MES[m]}: ${esc(sub||LABEL[s.e]||'')}"><i></i><span aria-hidden="true">${MES[m][0]}</span><span class="sr">${MES[m]}: ${esc(sub||LABEL[s.e]||'')}</span></div>`;}
   const pagos=a.historial.filter(h=>h.monto>0);
   const hist=pagos.length?pagos.slice(0,6).map(h=>{const hm=mDe(h.ym);return `<div class="mov"><span class="mi">${icon('ok',34)}</span><span class="tx" style="flex:1;min-width:0"><b>${esc(h.concepto)}${hm>=0?' '+MESL[hm].toLowerCase():''}</b><span>${esc(h.metodo||'')}${h.metodo?' · ':''}${isoDMY(h.fecha)}${h.por?' · '+esc(h.por):''}</span></span><span class="amt num">+${cents(money(h.monto))}</span></div>`;}).join(''):'<div class="muted" style="padding:10px 0">Sin pagos registrados</div>';
-  let opts='';for(let k=Math.max(0,MES_HOY-3);k<=Math.min(11,MES_HOY+1);k++)opts+=`<option value="${k}"${k===MES_HOY?' selected':''}>${MESL[k]} ${ANIO}</option>`;
+  let opts='';for(let k=Math.max(M0,MES_HOY-3);k<=Math.min(11,MES_HOY+1);k++)opts+=`<option value="${k}"${k===MES_HOY?' selected':''}>${mesA(k)}</option>`;
   const desdeTxt=a.alta?'Desde '+MESL[parseInt(a.alta.split('-')[1],10)-1].toLowerCase()+' '+a.alta.split('-')[0]:'Sin fecha de inicio';
   const dn=` data-n="${esc(a.nombre)}"`;
   const est=a.activo?(debeAnio?(estado(a,MES_HOY).e==='par'?'par':'debe'):estado(a,MES_HOY).e):'gris';
-  const mDeben=[];for(let m=0;m<=MES_HOY;m++)if(estado(a,m).debe>0)mDeben.push(MESL[m].toLowerCase());
+  const mDeben=[];for(let m=M0;m<=MES_HOY;m++)if(estado(a,m).debe>0)mDeben.push(MESL[m].toLowerCase());
   const deuTxt=mDeben.length?'Debe '+(mDeben.length>2?mDeben.length+' meses':mDeben.join(' y ')):'Debe';
   const botones=(debeAnio?`<button class="y"${dn} data-act="wa-anio"><span class="qc">${ic('wa')}</span>Cobrar</button>`:'')+`<button${debeAnio?'':' class="y"'}${dn} data-act="cobrar-ficha"><span class="qc">${ic('cash')}</span>Registrar</button><button${dn} data-act="rep-ver"><span class="qc">${ic('link')}</span>Link</button><button${dn} data-act="estado"><span class="qc">${ic('doc')}</span>Estado</button>`;
   abrir(`<div class="f-hero">${avatar(a.nombre,null,64)}<h2 id="sheetTitle">${esc(a.nombre)}</h2><div class="muted">${a.familia?'Familia '+esc(a.familia)+' · ':''}${money(a.tarifa)} al mes${a.activo?'':' · inactivo'} · <button class="linkbtn"${dn} data-act="editar-alu">Editar</button></div>
@@ -1199,7 +1210,7 @@ function marcar(n,tipo){const m=parseInt($('mkMes').value,10),k=n+'|'+ymDe(m);
   guardar();cerrar();refrescar();toast(tipo?'✓ '+MESL[m]+': no vino':'✓ '+MESL[m]+': marca y precio especial quitados');}
 function abrirPrecio(n){
   const a=buscar(n);if(!a)return;const m=parseInt($('mkMes').value,10),s=estado(a,m);
-  abrir(`<h2 id="sheetTitle" style="margin-bottom:4px">Precio especial</h2><div class="muted">${esc(n)} · ${MESL[m]} ${ANIO} · tarifa normal ${money(a.tarifa)}</div>
+  abrir(`<h2 id="sheetTitle" style="margin-bottom:4px">Precio especial</h2><div class="muted">${esc(n)} · ${mesA(m)} · tarifa normal ${money(a.tarifa)}</div>
 ${s.pag>0?`<div class="muted" style="margin-top:4px">Ya pagó ${money(s.pag)} de este mes</div>`:''}
 <label class="f" for="peMonto">¿Cuánto le toca pagar en ${MESL[m]}?</label><div class="money"><span>$</span><input id="peMonto" type="text" inputmode="decimal" placeholder="40" value="${s.esp?coma(s.tar):''}"></div>
 <label class="f" for="peMotivo">Motivo (opcional)</label><input class="inp" id="peMotivo" placeholder="Ej: solo vino una semana">
@@ -1212,7 +1223,7 @@ function guardarPrecio(n,m){const v=num($('peMonto').value);
   S.precios[n+'|'+ymDe(m)]={precio:v,motivo:$('peMotivo').value.trim()};guardar();cerrar();refrescar();toast('✓ '+n+' · '+MESL[m]+': le toca '+money(v));}
 function quitarPrecio(n,m){delete S.precios[n+'|'+ymDe(m)];guardar();cerrar();refrescar();toast('✓ '+MESL[m]+' vuelve a la tarifa normal');}
 function abrirNuevo(){
-  let opts='';for(let k=Math.max(0,MES_HOY-1);k<=Math.min(11,MES_HOY+1);k++)opts+=`<option value="${ymDe(k)}"${k===MES_HOY?' selected':''}>${MESL[k]} ${ANIO}</option>`;
+  let opts='';for(let k=MES_HOY-1;k<=Math.min(11,MES_HOY+1);k++)opts+=`<option value="${ymDe(k)}"${k===MES_HOY?' selected':''}>${mesA(k)}</option>`;
   abrir(`<h2 id="sheetTitle">Nuevo alumno</h2><label class="f" for="nvNom">Nombre y apellido</label><input class="inp" id="nvNom" placeholder="Ej: Sofía Martínez" autocapitalize="words" autocomplete="off">
 <label class="f" for="nvTar">Mensualidad</label><div class="money"><span>$</span><input id="nvTar" type="text" inputmode="decimal" placeholder="60"></div>
 <label class="f" for="nvMes">Empieza en</label><select id="nvMes">${opts}</select>
@@ -1341,7 +1352,7 @@ function verReporte(){
   abrir(`<h2 id="sheetTitle">Reporte semanal</h2><div class="muted" style="margin:4px 0 12px">Asunto: ${esc(ACAD())} · Pendientes de pago al ${hoy.slice(0,5)} — ${money(total)} por cobrar</div>
 <div class="repo"><b style="display:block;font-size:17px">Pendientes de pago</b><div class="muted" style="margin-bottom:10px">${esc(ACAD())} · corte al ${hoy}</div>
 <div class="tot"><span class="muted" style="font-size:12px;letter-spacing:.06em">TOTAL POR COBRAR</span><b class="num">${money(total)}</b></div>
-${bloques.map(b=>`<div class="sech" style="margin:16px 0 4px"><span>${MESL[b.m]} ${ANIO}</span><span class="num">${money(b.lista.reduce((s,x)=>s+x.debe,0))}</span></div>${b.lista.length?b.lista.map(x=>{const det=(x.pagado>0?'pagó '+money(x.pagado)+' de '+money(x.tarifa):'')+(x.especial?(x.pagado>0?' · ':'')+'precio especial':'');return `<div class="kv"><span>${esc(x.nombre)}${det?`<br><span class="muted">${det}</span>`:''}</span><b class="num" style="color:${x.pagado>0?'var(--warn-ink)':'var(--bad-ink)'}">${money(x.debe)}</b></div>`;}).join(''):'<div class="muted">Nadie debe este mes.</div>'}`).join('')}</div>
+${bloques.map(b=>`<div class="sech" style="margin:16px 0 4px"><span>${mesA(b.m)}</span><span class="num">${money(b.lista.reduce((s,x)=>s+x.debe,0))}</span></div>${b.lista.length?b.lista.map(x=>{const det=(x.pagado>0?'pagó '+money(x.pagado)+' de '+money(x.tarifa):'')+(x.especial?(x.pagado>0?' · ':'')+'precio especial':'');return `<div class="kv"><span>${esc(x.nombre)}${det?`<br><span class="muted">${det}</span>`:''}</span><b class="num" style="color:${x.pagado>0?'var(--warn-ink)':'var(--bad-ink)'}">${money(x.debe)}</b></div>`;}).join(''):'<div class="muted">Nadie debe este mes.</div>'}`).join('')}</div>
 <p class="muted" style="margin-top:12px">Es una vista previa: el correo real lo manda la app madre desde Google.</p>
 <button class="btn sec" data-act="ajustes">Volver a Ajustes</button>`);
 }
@@ -1370,7 +1381,7 @@ ${aviso.t!=='libre'?`<label class="f" for="avFecha">Fecha</label><input class="i
 const famKey=a=>a.familia?'F:'+a.familia.toLowerCase():'A:'+a.nombre;
 const famNombre=a=>a.familia?'Familia '+a.familia:a.nombre;
 const pendientes=()=>(S.reportes||[]).filter(r=>r.estado==='pendiente');
-function deudaFamilia(a){const g=grupoDe(a),it=[];for(let m=0;m<=MES_HOY;m++)g.forEach(x=>{const s=estado(x,m);if(s.debe>0)it.push({alumno:x.nombre,m,debe:s.debe});});return it;}
+function deudaFamilia(a){const g=grupoDe(a),it=[];for(let m=M0;m<=MES_HOY;m++)g.forEach(x=>{const s=estado(x,m);if(s.debe>0)it.push({alumno:x.nombre,m,debe:s.debe});});return it;}
 // Reparte lo pagado entre las deudas de la familia, de la más vieja a la más nueva
 function repartir(a,monto){let r=monto;const items=[];for(const i of deudaFamilia(a)){if(r<=0.009)break;const x=Math.min(i.debe,r);items.push({alumno:i.alumno,m:i.m,ym:ymDe(i.m),monto:r2(x)});r=r2(r-x);}return {items,sobra:r2(Math.max(0,r))};}
 function horaRep(f){const d=f.slice(0,10),h=f.slice(11,16);return (d===HOY?'hoy':isoDMY(d).slice(0,5))+(h?' · '+h:'');}
@@ -1981,6 +1992,7 @@ async function famCargar(){
   b.ingresos=(data.pagos||[]).filter(p=>nom[p.alumno_id]).map(p=>({id:++seq,fecha:p.fecha,alumno:nom[p.alumno_id],concepto:'Mensualidad',metodo:p.metodo||'',monto:+p.monto,ym:p.mes?p.mes.slice(0,7):'',nota:'',bs:'',tasa:'',por:''}));
   (data.marcas||[]).forEach(m=>{if(nom[m.alumno_id])b.marcas[nom[m.alumno_id]+'|'+m.mes.slice(0,7)]=m.tipo;});
   (data.precios||[]).forEach(p=>{if(nom[p.alumno_id])b.precios[nom[p.alumno_id]+'|'+p.mes.slice(0,7)]={precio:+p.monto,motivo:''};});
+  {const d=data.desde?mDe(String(data.desde).slice(0,7)):null;M0_FIJO=d===null?(data.desde&&String(data.desde)<ymDe(0)?-12:0):Math.max(-12,Math.min(0,d));}
   S=b;S.reportes=await nbReportes((data.comprobantes||[]).map(c=>Object.assign({familia_id:'f'},c)),b.alumnos,()=>++S.seq);
   derivar();
 }
@@ -2163,7 +2175,7 @@ async function nbArrancar(){
 // ---------- Editar alumno (nombre, mensualidad, WhatsApp, familia, inicio y activo) ----------
 function abrirEditar(n){
   const a=S.alumnos.find(x=>x.nombre===n);if(!a)return;
-  let opts='',hay=false;for(let k=0;k<12;k++){const v=ymDe(k);if(v===a.alta)hay=true;opts+=`<option value="${v}"${v===a.alta?' selected':''}>${MESL[k]} ${ANIO}</option>`;}
+  let opts='',hay=false;for(let k=-12;k<12;k++){const v=ymDe(k);if(v===a.alta)hay=true;opts+=`<option value="${v}"${v===a.alta?' selected':''}>${mesA(k)}</option>`;}
   if(a.alta&&!hay)opts=`<option value="${esc(a.alta)}" selected>${esc(a.alta)}</option>`+opts;
   abrir(`<h2 id="sheetTitle">Editar alumno</h2>
 <label class="f" for="eaNom">Nombre y apellido</label><input class="inp" id="eaNom" value="${esc(a.nombre)}" autocapitalize="words" autocomplete="off">
