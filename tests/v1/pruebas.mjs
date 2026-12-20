@@ -334,8 +334,10 @@ PRUEBAS.interfaz = async () => {
   revisar(s.precios.length === 1 && +s.precios[0].monto === 30 && s.precios[0].motivo === 'Beca', 'el precio especial queda en el servidor', s.precios);
   const ana = s.alumnos.find(a => a.nombre === 'Ana Pérez');
   revisar(ana && ana.whatsapp === '0414 111 2233' && ana.familia === 'Pérez' && +ana.tarifa === 60, 'Ana queda con su WhatsApp, familia y mensualidad', ana);
-  const fam = await D.page.evaluate(async () => (await sb.from('familias').select('nombre,token').eq('academia_id', nbAcad.id)).data);
-  const fp = fam.filter(f => f.nombre === 'Pérez'), fids = s.alumnos.filter(a => a.familia === 'Pérez').map(a => a.familia_id);
+  const fids0 = [...new Set(s.alumnos.filter(a => a.familia === 'Pérez').map(a => a.familia_id).filter(Boolean))];
+  const fam = await D.page.evaluate(async ids => (await sb.from('familias').select('nombre,token').in('id', ids)).data, fids0);
+  // la familia guarda cómo se escribió la primera vez
+  const fp = fam.filter(f => f.nombre.toLowerCase() === 'pérez'), fids = s.alumnos.filter(a => a.familia === 'Pérez').map(a => a.familia_id);
   revisar(fp.length === 1 && /^[0-9a-f]{64}$/.test(fp[0].token || '') && fids.length === 2 && fids[0] && fids[0] === fids[1], 'los hermanos quedan en una sola familia con su link', { fam: fp, fids });
   const pm = await D.page.evaluate(async () => (await sb.from('pagado_mes').select('*').eq('academia_id', nbAcad.id)).data);
   revisar(pm.length === 2 && pm.reduce((t, r) => t + +r.pagado, 0) === 115, 'lo cobrado del mes suma las mensualidades', pm);
