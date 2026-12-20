@@ -525,6 +525,20 @@ body.fam .rep-head.r-hero{padding-top:calc(24px + env(safe-area-inset-top))}
 .blk.set button+button{border-top:1px solid var(--card-line)}
 .blk.set button span{flex:1;font-weight:600}.blk.set button b{font-weight:500;color:var(--muted);font-size:13.5px}
 .blk.set svg{color:var(--muted)}
+
+/* Ideas propias: ojos y flujo */
+.ojos{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px}
+.ojos button{border:0;padding:0;background:var(--on-primary);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.ojos button svg{display:block}
+#aluK{margin-top:16px}#aluK b{color:var(--on-primary);font-weight:700}.k-bad{color:#FF9B8F}
+.flujo{margin-top:16px;display:grid;gap:10px}
+.flujo>div{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;font-size:13px;color:var(--lm)}
+.flujo i{display:block;height:10px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.flujo i b{display:block;height:100%;border-radius:999px;background:var(--on-primary)}
+.flujo .o i b{background:#FF9B8F}
+.flujo>div>b{color:var(--on-primary);font-size:15px;font-weight:700;min-width:58px;text-align:right}
+.cuenta{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:14px 14px;background:var(--s2);border-radius:16px}
+.cuenta p{margin:0;font-size:14px;line-height:1.45;color:var(--lm)}.cuenta p b{color:var(--on-primary);font-weight:700}
 </style>
 </head>
 <body>
@@ -567,7 +581,8 @@ body.fam .rep-head.r-hero{padding-top:calc(24px + env(safe-area-inset-top))}
 <section class="view" id="v-alu" aria-label="Alumnos">
 <div class="hero-v">
 <div class="hv-top"><h1>Alumnos</h1><button class="ghost dk" data-act="nuevo" data-ic="plus" data-ics="xs">Alumno</button></div>
-<div class="hv-k">Alumnos activos</div><div class="hv-big num" id="aluN">–</div>
+<div class="hv-k" id="aluK">La academia de un vistazo</div>
+<div class="ojos" id="aluN" role="group" aria-label="Cada ojo es un alumno"></div>
 <div class="hv-s" id="aluSub"></div>
 <div class="tabs-u" id="aluFiltros" role="group" aria-label="Filtros"></div>
 </div>
@@ -1217,8 +1232,12 @@ function pintarAlumnos(){
   const act=D.alumnos.filter(a=>a.activo);
   const F={act,deben:act.filter(a=>deudaAnio(a)>0),sinwa:act.filter(a=>!a.whatsapp),ina:D.alumnos.filter(a=>!a.activo)};
   const fams={};act.forEach(a=>{if(a.familia)fams[a.familia.toLowerCase()]=1;});const nf=Object.keys(fams).length,mens=act.reduce((t,a)=>t+(+a.tarifa||0),0);
-  $('aluN').textContent=act.length;
-  $('aluSub').innerHTML=`Mensualidades por <b class="num">${money(mens)}</b> al mes`+(nf?` · ${nf} familia${nf===1?'':'s'}`:'')+(F.ina.length?` · ${F.ina.length} inactivo${F.ina.length===1?'':'s'}`:'');
+  const rk={debe:0,par:1,pausa:2,gris:3,fut:3,ok:4},orden=act.map(a=>{const d=deudaAnio(a),e0=estado(a,MES_HOY).e;return [a,d?(e0==='par'?'par':'debe'):e0];}).sort((x,y)=>(rk[x[1]]-rk[y[1]])||x[0].nombre.localeCompare(y[0].nombre));
+  const px=act.length>40?22:act.length>20?28:34;
+  $('aluN').innerHTML=orden.length?orden.map(([a,e])=>`<button data-act="ver" data-n="${esc(a.nombre)}" title="${esc(a.nombre)}: ${LABEL[e]||''}" style="width:${px+6}px;height:${px+6}px"><span class="sr">${esc(a.nombre)}: ${LABEL[e]||''}</span>${icon(e,px)}</button>`).join(''):'<span class="hv-s">Aquí verás un ojo por cada alumno.</span>';
+  const nDeb=orden.filter(o=>o[1]==='debe'||o[1]==='par').length,nOk=orden.filter(o=>o[1]==='ok').length;
+  $('aluK').innerHTML=act.length?`<b class="num">${act.length}</b> alumnos · <span>${nOk} al día</span>${nDeb?` · <span class="k-bad">${nDeb} con el ojo abierto</span>`:''}`:'Todavía no hay alumnos';
+  $('aluSub').innerHTML=`Suman <b class="num">${money(mens)}</b> al mes`+(nf?` · ${nf} familia${nf===1?'':'s'}`:'')+(F.ina.length?` · ${F.ina.length} inactivo${F.ina.length===1?'':'s'}`:'');
   $('aluFiltros').innerHTML=[['act','Todos'],['deben','Deben'],['sinwa','Sin WhatsApp'],['ina','Inactivos']].filter(f=>f[0]==='act'||f[0]==='deben'||F[f[0]].length||filtroAlu===f[0]).map(f=>`<button class="${filtroAlu===f[0]?'on':''}" data-act="filtro" data-f="${f[0]}" aria-pressed="${filtroAlu===f[0]}">${f[1]}<small class="num">${F[f[0]].length}</small></button>`).join('');
   const l=F[filtroAlu].filter(a=>!q||a.nombre.toLowerCase().indexOf(q)>=0||(a.familia||'').toLowerCase().indexOf(q)>=0).sort((x,y)=>x.nombre.localeCompare(y.nombre));
   const vac={act:['👋','Todavía no hay alumnos','Toca “+ Alumno” para agregar el primero.'],deben:['🎉','Nadie debe nada','Todos los activos están al día.'],sinwa:['✅','Todos tienen WhatsApp','Puedes cobrar a cualquiera con un toque.'],ina:['📭','No hay inactivos','']};
@@ -1302,6 +1321,16 @@ function crearAlumno(){
 }
 
 // ---------- Finanzas ----------
+const ojoMira='<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" style="flex:none"><circle cx="15" cy="15" r="11.5" fill="#FFD23F" stroke="#F5F3EE" stroke-width="3"/><circle cx="19" cy="13" r="4.8" fill="#0F1B3D"/></svg>';
+function pilasCuenta(m,ing,gs,sal,net,c){
+  const mes=MESL[m].toLowerCase(),hoy=m===MES_HOY;
+  if(!ing.total&&!sal)return hoy?'Todavía no hay movimientos este mes. Cuando anotes pagos y gastos, aquí te cuento cómo vas.':'En '+mes+' no se anotó nada.';
+  const cat={};gs.forEach(g=>cat[g.categoria]=(cat[g.categoria]||0)+g.monto);const top=Object.keys(cat).sort((a,b)=>cat[b]-cat[a])[0];
+  const topTxt=top&&sal?` <b>${esc(top)}</b> se llevó el ${Math.round(cat[top]/sal*100)} % de los gastos.`:'';
+  if(net<0){const fal=hoy&&c.fal>0?` Si cobras lo que falta (${money(c.fal)}), ${c.fal+net>=0?'cierras en '+money(c.fal+net):'quedas en '+money(c.fal+net)}.`:'';return `<b>Ojo:</b> ${hoy?'este mes':'en '+mes} salió más de lo que entró.${topTxt}${fal}`;}
+  if(hoy&&c.fal>0)return `Vas en verde. Si cobras lo que falta (${money(c.fal)}), cierras el mes en <b>${money(net+c.fal)}</b>.${topTxt}`;
+  return `<b>¡Pilas!</b> ${hoy?'Este mes':'En '+mes} quedaron ${money(net)} a favor${c.esp&&c.fal<=0?' y todos pagaron':''}.${topTxt}`;
+}
 function pintarResumen(){
   const m=resSel,ym=ymDe(m),ing=D.ingMes[ym]||{total:0,metodos:{}};
   const prev=Math.max(0,M0),ant=m>prev,sig=m<MES_HOY;
@@ -1309,7 +1338,8 @@ function pintarResumen(){
   const gs=gastosMes(m),sal=r2(gs.reduce((s,g)=>s+g.monto,0)),c=cobranza(m),net=r2(ing.total-sal);
   const alDia=c.esp?Math.round(c.cob/c.esp*100):0;
   $('resHero').innerHTML=`<div class="hv-k">Quedó en ${MESL[m].toLowerCase()}</div><div class="hv-big num${net<0?' neg':''}">${cents(money(net))}</div>
-<div class="io"><div><span class="io-i in">${ic('down','xs')}</span><span><small>Entró</small><b class="num">${money(ing.total)}</b></span></div><div><span class="io-i out">${ic('up','xs')}</span><span><small>Salió</small><b class="num">${money(sal)}</b></span></div></div>`;
+<div class="flujo"><div><span>Entró</span><i><b style="width:${Math.round(ing.total/Math.max(ing.total,sal,1)*100)}%"></b></i><b class="num">${money(ing.total)}</b></div><div class="o"><span>Salió</span><i><b style="width:${Math.round(sal/Math.max(ing.total,sal,1)*100)}%"></b></i><b class="num">${money(sal)}</b></div></div>
+<div class="cuenta">${ojoMira}<p>${pilasCuenta(m,ing,gs,sal,net,c)}</p></div>`;
   const desde=Math.max(prev,MES_HOY-5),datos=[];let max=1;
   for(let j=desde;j<=MES_HOY;j++){const e=(D.ingMes[ymDe(j)]||{total:0}).total,s=gastosMes(j).reduce((t,g)=>t+g.monto,0);datos.push([j,e,s]);max=Math.max(max,e,s);}
   const chart=`<div class="ch6" role="img" aria-label="Entró y salió en los últimos meses">${datos.map(d=>`<button class="${d[0]===m?'on':''}" data-act="res" data-m="${d[0]}" aria-label="${MESL[d[0]]}"><span class="cb"><i class="i" style="height:${Math.max(2,Math.round(d[1]/max*100))}%"></i><i class="o" style="height:${Math.max(2,Math.round(d[2]/max*100))}%"></i></span><span class="cl">${MES[d[0]]}</span></button>`).join('')}</div>`;
