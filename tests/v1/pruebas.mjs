@@ -696,6 +696,16 @@ PRUEBAS.anioNuevo = async () => {
   await J.page.evaluate(() => { cerrar(); enviarEstado('Beto Año'); });
   const est = await J.page.inputValue('#waTxt');
   revisar(new RegExp('Diciembre ' + A0).test(est) && /pendiente/.test(est), 'el estado de cuenta muestra lo pendiente de diciembre', est.slice(0, 300));
+  // Finanzas en enero: se puede ver el resumen del año pasado y sus meses
+  await J.page.evaluate(() => { cerrar(); resSel = MES_HOY; pintarResumen(); ir('fin'); });
+  await J.page.locator('[data-act="res-anio"][data-v="' + A0 + '"]').click();
+  const ra = await J.page.locator('#resAnio').innerText();
+  { const dir = process.env.PILAS_FOTOS || '/tmp/pilas-pruebas'; fs.mkdirSync(dir, { recursive: true }); await J.page.locator('#resAnio').scrollIntoViewIfNeeded(); await J.page.waitForTimeout(300); await J.page.locator('#resAnio').screenshot({ path: path.join(dir, 'resumen-anio.png') }); }
+  revisar(new RegExp('Resumen ' + A0).test(ra) && /155/.test(ra), 'Finanzas muestra el resumen de ' + A0 + ' (entró $155)', ra.slice(0, 300));
+  await J.page.locator('#resAnio [data-act="res"]').first().click();
+  const mesVisto = await J.page.evaluate(() => resSel);
+  revisar(mesVisto < 0, 'desde el resumen se abre un mes de ' + A0, mesVisto);
+  revisar(!(await J.page.locator('#resMeses button').first().isDisabled()) || mesVisto === -12, 'se puede ir hacia atrás por los meses de ' + A0);
   // Un teléfono que tenía guardado diciembre no pierde nada al abrir en enero
   await D.page.evaluate(f => localStorage.setItem('pilas-prueba-hoy', f), enero);
   await D.ctx.setOffline(true);

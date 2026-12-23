@@ -1337,9 +1337,32 @@ function pilasCuenta(m,ing,gs,sal,net,c){
   if(hoy&&c.fal>0)return `Vas en verde. Si cobras lo que falta (${money(c.fal)}), cierras el mes en <b>${money(net+c.fal)}</b>.${topTxt}`;
   return `<b>¡Pilas!</b> ${hoy?'Este mes':'En '+mes} quedaron ${money(net)} a favor${c.esp&&c.fal<=0?' y todos pagaron':''}.${topTxt}`;
 }
+// ¿Hay algo anotado del año pasado? Entonces Finanzas deja ver sus meses y su resumen
+const hayAnioPasado=()=>Object.keys(D.ingMes).some(k=>k.slice(0,4)===String(ANIO-1))||D.gastos.some(g=>g.ym.slice(0,4)===String(ANIO-1));
+let resAnio=null;
+function resumenAnio(y){
+  const ms=[];if(y===ANIO){for(let m=0;m<=MES_HOY;m++)ms.push(m);}else for(let m=-12;m<0;m++)ms.push(m);
+  let ent=0,sal=0,esp=0,cob=0;const met={},filas=[];
+  ms.forEach(m=>{const i=D.ingMes[ymDe(m)]||{total:0,metodos:{}},g=r2(gastosMes(m).reduce((t,x)=>t+x.monto,0));
+    Object.keys(i.metodos).forEach(k=>met[k]=r2((met[k]||0)+i.metodos[k]));
+    if(m>=M0){const c=cobranza(m);esp+=c.esp;cob+=c.cob;}
+    ent+=i.total;sal+=g;if(i.total||g)filas.push([m,i.total,g]);});
+  return {ent:r2(ent),sal:r2(sal),net:r2(ent-sal),esp:r2(esp),cob:r2(cob),met,filas};
+}
+function bloqueAnio(){
+  const pasado=hayAnioPasado(),y=pasado&&resAnio===ANIO-1?ANIO-1:ANIO,r=resumenAnio(y);
+  const tabs=pasado?`<div class="seg" role="group" aria-label="Año" style="margin:4px 0 8px">${[ANIO-1,ANIO].map(a=>`<button class="${a===y?'on':''}" data-act="res-anio" data-v="${a}" aria-pressed="${a===y}">${a}${a===ANIO?' hasta hoy':''}</button>`).join('')}</div>`:'';
+  const tm=Object.keys(r.met).sort((a,b)=>r.met[b]-r.met[a]).slice(0,3);
+  const filas=r.filas.map(([m,e,g])=>`<button class="kv2" data-act="res" data-m="${m}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit;color:inherit"><span>${MESL[m].split(' ')[0]}</span><span class="muted num">+${money(e)} · −${money(g)}</span><b class="num${e-g<0?' neg':''}">${money(r2(e-g))}</b></button>`).join('');
+  return `<div class="blk" id="resAnio"><div class="blk-h"><h3>Resumen ${y}</h3><span class="num">${r.esp?Math.round(r.cob/r.esp*100)+' % cobrado':''}</span></div>${tabs}
+<div class="kv2"><span>Entró</span><b class="num">${money(r.ent)}</b></div><div class="kv2"><span>Salió</span><b class="num">${money(r.sal)}</b></div><div class="kv2" style="font-weight:700"><span>Quedó</span><b class="num${r.net<0?' neg':''}">${money(r.net)}</b></div>
+${r.esp?`<div class="kv2"><span>Mensualidades de ${y} cobradas</span><b class="num">${money(r.cob)} de ${money(r.esp)}</b></div>`:''}
+${tm.length?`<div class="kv2"><span>Más usado</span><span class="muted">${tm.map(k=>esc(k)+' '+(r.ent?Math.round(r.met[k]/r.ent*100):0)+' %').join(' · ')}</span></div>`:''}
+${filas?`<div class="muted" style="margin:12px 0 2px;font-size:13px">Mes por mes (toca uno para verlo)</div>${filas}`:'<div class="muted" style="padding:6px 0 10px">Sin movimientos ese año</div>'}</div>`;
+}
 function pintarResumen(){
   const m=resSel,ym=ymDe(m),ing=D.ingMes[ym]||{total:0,metodos:{}};
-  const prev=Math.max(0,M0),ant=m>prev,sig=m<MES_HOY;
+  const prev=hayAnioPasado()?-12:Math.max(0,M0),ant=m>prev,sig=m<MES_HOY;
   $('resMeses').innerHTML=`<button data-act="res" data-m="${m-1}" aria-label="Mes anterior"${ant?'':' disabled'}>${ic('chev','s')}</button><b>${MESL[m]}${MESL[m].indexOf(' ')<0?' '+ANIO:''}</b><button data-act="res" data-m="${m+1}" aria-label="Mes siguiente"${sig?'':' disabled'}>${ic('chev','s')}</button>`;
   const gs=gastosMes(m),sal=r2(gs.reduce((s,g)=>s+g.monto,0)),c=cobranza(m),net=r2(ing.total-sal);
   const alDia=c.esp?Math.round(c.cob/c.esp*100):0;
@@ -1357,6 +1380,7 @@ function pintarResumen(){
 <div class="cob-l"><span>Cobrado <b class="num">${money(c.cob)}</b> de <b class="num">${money(c.esp)}</b></span>${c.fal>0?`<span class="s-bad">Faltan ${money(c.fal)}</span>`:'<span class="s-ok">Completo</span>'}</div>
 <div class="bar"><i style="width:${Math.min(100,alDia)}%"></i></div>${c.fal>0&&m<=MES_HOY?`<button class="lnk" data-act="ir-cob" data-m="${m}">Ver quién falta</button>`:'<div style="height:8px"></div>'}</div>
 <div class="blk"><div class="blk-h"><h3>Últimos meses</h3><span class="lg"><i class="i"></i>Entró <i class="o"></i>Salió</span></div>${chart}</div>
+${bloqueAnio()}
 <div class="blk"><div class="blk-h"><h3>Cómo entró</h3><span class="num">${money(ing.total)}</span></div>${metodos}</div>
 <div class="blk"><div class="blk-h"><h3>Gastos</h3><span class="num">${money(sal)}</span></div>${listaG}</div>
 <div class="blk set"><button data-act="tasa"><span>Tasa ${esc(TE())}</span><b class="num">${D.tasa?fmt(D.tasa.valor,2):'Sin tasa'}</b>${ic('chev','s')}</button><button data-act="ajustes"><span>Ajustes</span><b>Pagos, equipo y cuenta</b>${ic('chev','s')}</button></div>
@@ -2354,6 +2378,7 @@ document.addEventListener('click',e=>{
     case 'activo':cambiarActivo(n);break;
     case 'crear-alumno':crearAlumno();break;
     case 'res':resSel=m;pintarResumen();centrarMes();break;
+    case 'res-anio':resAnio=+v;pintarResumen();break;
     case 'gcat':leerGasto();gasto.categoria=v;pintarGasto(true);break;
     case 'gmet':leerGasto();gasto.metodo=v;pintarGasto(true);break;
     case 'guardar-gasto':guardarGasto();break;
