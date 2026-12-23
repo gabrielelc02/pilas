@@ -7,6 +7,15 @@
 <meta name="theme-color" content="#0F1B3D" id="metaTheme">
 <meta name="description" content="Pilas: cobra y recuerda las mensualidades de tu academia.">
 <meta name="robots" content="noindex, nofollow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pilas">
+<meta property="og:title" content="Pilas · Tu estado de cuenta">
+<meta property="og:description" content="Mira lo que tienes pendiente con tu academia y envía tu comprobante en un toque.">
+<meta property="og:image" content="https://gabrielelc02.github.io/pilas/v1/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="es_VE">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -546,6 +555,45 @@ body.fam .rep-head.r-hero{padding-top:calc(24px + env(safe-area-inset-top))}
 .foto-l{display:flex;gap:16px;margin-top:10px;font-size:13px;color:var(--lm)}
 .foto-l i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .foto-l b{color:var(--on-primary);font-weight:700}
+
+/* Sin plantilla */
+.toast.err{background:#5C1A1A}.toast.err::before{content:"";width:8px;height:8px;border-radius:50%;background:#FF9B8F;flex:none}
+.toast.ok::before{content:"";width:16px;height:9px;border:solid #7FD1A0;border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) translate(1px,-2px);flex:none}
+.empty .e svg{display:inline-block}
+.fam-err{min-height:100vh;background:var(--primary);color:var(--on-primary);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 28px;gap:6px}
+.fam-err .fe-logo{position:absolute;top:calc(28px + env(safe-area-inset-top))}
+.fam-err .fe-ojo{background:var(--on-primary);border-radius:50%;padding:14px;margin-bottom:14px;display:flex}
+.fam-err h2{font-family:var(--display);font-weight:800;font-size:24px;margin:0}
+.fam-err p{color:var(--lm);font-size:15px;line-height:1.45;max-width:300px;margin:6px 0 20px}
+.fam-err .btn{max-width:260px;background:var(--accent);color:var(--on-accent)}
+.lg-aviso{display:flex;gap:10px;align-items:flex-start;background:#FEF3C7;color:#78350F;border-radius:14px;padding:12px;margin:-4px 0 14px;font-size:13.5px;line-height:1.4}
+.lg-aviso svg{flex:none}
+
+/* Sin casillas redondeadas: esquinas firmes (dic 2026) */
+.card,.blk,.tip,.aviso-ini,.lineas,.repo,.drop,.full,.cuenta,.io>div,.lg-aviso,.demo,.hero,.f-hero,#login .lg-caja,.paybar .in,.desc,.tasa,.money,.sw,.mono{border-radius:6px!important}
+.btn,.ghost,.chip,.seg,.seg button,.search,.search.sq,.inp,select,textarea,.mstep,.mstep button,.btns3 button,.fab,.r-chip,.r-hero .btn,.pal button,.falta-f .cobrar,.toast,.badge,.pill,.state-pill,.hero .pills span,.hero .go,.qa button,.aviso-ini .pl{border-radius:6px!important}
+.hero-v .seg,.hero-v .seg button{border-radius:6px!important}
+.hero-v,.rep-head.r-hero,.ojo-hero{border-radius:0!important}
+.sheet{border-radius:14px 14px 0 0!important}
+nav.tabs button{border-radius:0!important}
+.bar,.bar i,.hb .b,.hb .b i,.stack,.flujo i,.flujo i b,.foto i{border-radius:2px!important}
+.bars12 div i,.bars12 i{border-radius:3px!important}
+.chip{box-shadow:none!important;border:1px solid var(--card-line,#E6E3DC)!important;background:var(--surface)!important}
+.x{border-radius:6px!important}
+.chip.on{background:var(--btn-bg)!important;color:var(--btn-ink)!important;border-color:var(--btn-bg)!important}
+.btn.sec,.ghost:not(.dk):not([data-act="novino"]){box-shadow:none!important;border:1px solid #D9D5CC!important}
+/* Ficha: acciones del mes y datos como filas */
+.f-acc{padding:2px 16px}
+.f-acc .fr{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:14px 0;min-height:52px;text-align:left;font-size:15px;color:var(--ink);border-top:1px solid var(--card-line)}
+.f-acc .fr:first-child{border-top:0}
+.f-acc .fr>span{flex:1;font-weight:600}.f-acc .fr small{color:var(--muted);font-size:13px;font-weight:500}
+.f-acc .fr svg.chev{color:var(--muted)}
+.f-acc .fr select{border:0!important;background:none;font-weight:700;font-size:15px;color:var(--ink);padding:0 22px 0 0;width:auto;min-height:0;box-shadow:none;text-align:right}
+.f-acc .kv{padding:13px 0}
+
+#sello.gear{display:flex;align-items:center;gap:8px;background:var(--s2);color:var(--on-primary);border:0;border-radius:6px;height:40px;min-width:40px;padding:0 10px;justify-content:center;font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none}
+#sello.gear.warn .gt{color:#FFD9A8}
+#sello.gear svg{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -650,7 +698,7 @@ const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'
 const METODOS=['Zelle','Pago móvil','Efectivo USD','Binance'];
 const CONCEPTOS=['Mensualidad','Inscripción','Clase suelta','Clase particular','Otro ingreso'];
 const CAT_GASTOS=['Alquiler de cancha','Entrenadores','Material deportivo','Mantenimiento','Marketing','Servicios','Otro'];
-const EMOJIS=['🏅','🎾','⚽','🏊','🥋','🏀'];
+const EMOJIS=['🏅','🎾','⚽','🏀','🏐','🏊','🥋','🤸','🩰','🎵','🎨','🗣️','📚','♟️'];
 // Tasa de ejemplo: el prototipo no se conecta al BCV
 const TASA_EJEMPLO={dolar:245.5,euro:284.2};
 
@@ -700,7 +748,7 @@ x:'<path d="M6 6l12 12M18 6L6 18"/>',
 chev:'<path d="M9 6l6 6-6 6"/>',
 down:'<path d="M6 9l6 6 6-6"/>',
 up:'<path d="M6 15l6-6 6 6"/>',
-gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>',
+gear:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
 doc:'<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9.5 13h6M9.5 17h6"/>',
 pause:'<rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/>',
 tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
@@ -884,13 +932,13 @@ const telDe=g=>{for(const x of g)if(x.whatsapp)return x.whatsapp;return '';};
 const debeConDesc=(x,m)=>{const s=estado(x,m),p=AJ().descuentoPct||0;return s.debe>0?r2(Math.max(0,s.tar*(1-p/100)-s.pag)):0;};
 function pieCobro(totalUsd,totalDesc){const aj=AJ();let t='';
   if(D.tasa&&totalUsd)t+='\n(En bolívares: '+moneyBs(totalUsd*D.tasa.valor)+' a '+TE()+' '+fmt(D.tasa.valor,2)+')';
-  if(aj.descuentoPct>0&&totalUsd&&aj.descuentoMetodos.length&&totalDesc<totalUsd)t+='\n💵 Pagando en divisas ('+aj.descuentoMetodos.join(', ')+'): *'+money(totalDesc)+'* (−'+aj.descuentoPct+'%)';
+  if(aj.descuentoPct>0&&totalUsd&&aj.descuentoMetodos.length&&totalDesc<totalUsd)t+='\nPagando en divisas ('+aj.descuentoMetodos.join(', ')+'): *'+money(totalDesc)+'* (−'+aj.descuentoPct+'%)';
   if(aj.datosPago)t+='\n\n*Datos para pagar:*\n'+aj.datosPago;return t;}
 function mensajeCobro(a,meses){
   const grupo=grupoDe(a),lineas=[];let total=0,totalD=0;
   grupo.forEach(x=>meses.forEach(k=>{const s=estado(x,k);if(s.debe>0){lineas.push('• '+x.nombre+' – '+MESL[k]+': '+money(s.debe));total+=s.debe;totalD+=debeConDesc(x,k);}}));
   if(!total)return null;
-  return {grupo,total:r2(total),msg:'Hola 👋 Te escribimos de *'+ACAD()+'* '+EMO()+'\n\nTe recordamos que está pendiente:\n'+lineas.join('\n')+'\n\n*Total: '+money(r2(total))+'*'+pieCobro(r2(total),r2(totalD))+'\n\n¡Muchas gracias!'};
+  return {grupo,total:r2(total),msg:'¡Hola! Les escribimos de *'+ACAD()+'* '+EMO()+'\n\nPara que lo tengan a mano, esto es lo que está pendiente:\n'+lineas.join('\n')+'\n\n*Total: '+money(r2(total))+'*'+pieCobro(r2(total),r2(totalD))+'\n\nCualquier duda, aquí estamos. ¡Gracias!'};
 }
 function textoEstado(a){
   const grupo=grupoDe(a),bloques=[];let total=0,totalD=0;
@@ -909,7 +957,7 @@ function textoEstado(a){
     cerrar(MES_HOY);
     bloques.push('*'+x.nombre+'*\n'+(l.length?l.join('\n'):'Sin meses en '+ANIO));
   });
-  return '📄 *Estado de cuenta '+ANIO+' · '+ACAD()+'*\n\n'+bloques.join('\n\n')+'\n\n'+(total?'*Total pendiente: '+money(r2(total))+'*'+pieCobro(r2(total),r2(totalD)):'¡Está todo al día! Gracias 🙌')+'\n\n'+EMO();
+  return '*Estado de cuenta '+ANIO+' · '+ACAD()+'*\n\n'+bloques.join('\n\n')+'\n\n'+(total?'*Total pendiente: '+money(r2(total))+'*'+pieCobro(r2(total),r2(totalD)):'¡Está todo al día! Gracias por su puntualidad.')+'\n\n'+EMO();
 }
 function abrirMensaje(titulo,para,msg,tel,extra){
   abrir(`<h2 id="sheetTitle">${titulo}</h2><p class="muted" style="margin:6px 0 12px">${para}</p>
@@ -935,7 +983,7 @@ function abrir(html,keep){if(!sheet.classList.contains('on'))ultimoFoco=document
   if(!keep)setTimeout(()=>{const f=$('sheetBody').querySelector('button,input,a,select,textarea');if(f)f.focus({preventScroll:true});},320);}
 function cerrar(){sheet.classList.remove('on');backdrop.classList.remove('on');if(ultimoFoco&&document.body.contains(ultimoFoco))ultimoFoco.focus({preventScroll:true});}
 let toastFn=null;
-function toast(t,btn,fn,ms){$('toastTxt').textContent=t;const b=$('toastBtn');b.textContent=btn||'';b.classList.toggle('hidden',!btn);toastFn=fn||null;
+function toast(t,btn,fn,ms){let k='';t=String(t);if(t.indexOf('⚠️ ')===0){k='err';t=t.slice(3);}else if(t.indexOf('✓ ')===0){k='ok';t=t.slice(2);}const T=$('toast');T.classList.toggle('err',k==='err');T.classList.toggle('ok',k==='ok');$('toastTxt').textContent=t;const b=$('toastBtn');b.textContent=btn||'';b.classList.toggle('hidden',!btn);toastFn=fn||null;
   $('toast').classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>$('toast').classList.remove('on'),ms||2800);}
 const ocultarToast=()=>$('toast').classList.remove('on');
 const err=t=>toast('⚠️ '+t,'OK',ocultarToast,6000);
@@ -955,7 +1003,8 @@ function ir(v){
 function pintarPaybar(){const on=tab==='reg'&&!!reg.al;$('paybar').classList.toggle('hidden',!on);$('main').classList.toggle('conpay',on);}
 function centrarMes(){const s=$('resMeses'),on=s&&s.querySelector('.on');if(on)s.scrollLeft=on.offsetLeft-16;}
 function saludo(){const h=new Date().getHours();return h<12?'Buenos días':(h<19?'Buenas tardes':'Buenas noches');}
-const vacio=(e,t,s)=>`<div class="card empty"><div class="e">${e}</div><b>${t}</b>${s||''}</div>`;
+const EMP={'🎉':'ok','✅':'ok','👋':'gris','📭':'gris','🔍':'par'};
+const vacio=(e,t,s)=>`<div class="card empty"><div class="e">${EMP[e]?icon(EMP[e],44):e}</div><b>${t}</b>${s||''}</div>`;
 const badge=a=>a.familia?`<span class="badge">${esc(a.familia)}</span>`:'';
 // Avatar con iniciales y el ojo del estado; centavos en pequeño
 const TINTS=['#DCE5F7','#F3E6CC','#E3DDF3','#D8EEE4','#F6DCDC','#E1E7EE'];
@@ -1257,7 +1306,7 @@ function pintarAlumnos(){
     const sub=(a.familia?'Familia '+esc(a.familia)+' · ':'')+(!a.activo?'Inactivo':(debe?`<span class="s-bad">Debe ${money(debe)}</span>`:'Al día'));
     let sep='';if(letras){const L=a.nombre.charAt(0).toUpperCase();if(L!==ult){ult=L;sep=`<div class="lsep">${esc(L)}</div>`;}}
     return `${sep}<button class="row" data-act="ver" data-n="${esc(a.nombre)}"><span class="ic">${avatar(a.nombre,a.activo?e:'gris')}</span><div class="tx"><div class="n"><span class="nm">${esc(a.nombre)}</span></div><div class="s">${sub}</div></div><span class="amt num${deb&&debe?' bad':''}">${deb&&debe?cents(money(debe)):money(a.tarifa)}</span></button>`;
-  }).join(''):(q?`<div class="empty">Sin resultados para “${esc(q)}”</div>`:`<div class="empty"><div class="e">${vac[filtroAlu][0]}</div><b>${vac[filtroAlu][1]}</b>${vac[filtroAlu][2]}</div>`);
+  }).join(''):(q?`<div class="empty">Sin resultados para “${esc(q)}”</div>`:`<div class="empty"><div class="e">${EMP[vac[filtroAlu][0]]?icon(EMP[vac[filtroAlu][0]],44):vac[filtroAlu][0]}</div><b>${vac[filtroAlu][1]}</b>${vac[filtroAlu][2]}</div>`);
 }
 function familiasDatalist(){const f={};D.alumnos.forEach(a=>{if(a.familia)f[a.familia]=1;});return '<datalist id="dlFam">'+Object.keys(f).sort().map(x=>`<option value="${esc(x)}">`).join('')+'</datalist>';}
 function verAlumno(n){
@@ -1281,10 +1330,13 @@ ${debeAnio?`<div class="f-deu">${icon('debe',24)}${deuTxt}</div><div class="f-bi
 <div class="qa-r">${botones}</div></div>
 <div class="blk"><div class="blk-h"><h3>${ANIO}</h3><span>${desdeTxt}</span></div><div class="bars12">${g}</div></div>
 <div class="blk"><div class="blk-h"><h3>Movimientos</h3></div>${hist}</div>
-<label class="f" for="mkMes">Marcar un mes</label><select id="mkMes">${opts}</select><div class="chips" style="margin-top:10px">
-<button class="chip"${dn} data-act="marcar" data-tipo="Pausa">${ic('pause','xs')}No vino</button><button class="chip"${dn} data-act="precio">${ic('tag','xs')}Precio especial</button><button class="chip"${dn} data-act="marcar" data-tipo="">Quitar marca</button></div>
-<label class="f">Datos del alumno</label><div class="card flat" style="padding:4px 14px"><div class="kv first"><span>WhatsApp</span><b>${a.whatsapp?esc(a.whatsapp):'<span class="muted">Sin número</span>'}</b></div><div class="kv"><span>Familia</span><b>${a.familia?esc(a.familia):'<span class="muted">—</span>'}</b></div><div class="kv"><span>Mensualidad</span><b class="num">${money(a.tarifa)}</b></div><div class="kv"><span>Estado</span><b>${a.activo?'Activo':'Inactivo'}</b></div>
-<button class="btn sec"${dn} data-act="editar-alu" style="margin:10px 0 10px">Editar nombre, mensualidad y datos</button></div>`);
+<div class="blk f-acc"><div class="blk-h"><h3>Ajustar un mes</h3></div>
+<label class="fr" for="mkMes"><span>Mes</span><select id="mkMes">${opts}</select></label>
+<button class="fr"${dn} data-act="marcar" data-tipo="Pausa">${ic('pause','s')}<span>No vino ese mes<br><small>No se le cobra</small></span>${ic('chev','s')}</button>
+<button class="fr"${dn} data-act="precio">${ic('tag','s')}<span>Precio especial<br><small>Cobrarle otro monto ese mes</small></span>${ic('chev','s')}</button>
+<button class="fr"${dn} data-act="marcar" data-tipo="">${ic('x','s')}<span>Quitar marca<br><small>Vuelve a la mensualidad normal</small></span>${ic('chev','s')}</button></div>
+<div class="blk f-acc"><div class="blk-h"><h3>Datos del alumno</h3></div><div class="kv first"><span>WhatsApp</span><b>${a.whatsapp?esc(a.whatsapp):'<span class="muted">Sin número</span>'}</b></div><div class="kv"><span>Familia</span><b>${a.familia?esc(a.familia):'<span class="muted">—</span>'}</b></div><div class="kv"><span>Mensualidad</span><b class="num">${money(a.tarifa)}</b></div><div class="kv"><span>Estado</span><b>${a.activo?'Activo':'Inactivo'}</b></div>
+<button class="fr"${dn} data-act="editar-alu"><span>Editar nombre, mensualidad y datos</span>${ic('chev','s')}</button></div>`);
 }
 function guardarContacto(n){
   const wa=$('edWa').value.trim(),fam=$('edFam').value.trim().replace(/\s+/g,' ');
@@ -1441,9 +1493,8 @@ function pintarAjustes(keep){
   const f=ajE.tasaFuente,metsDesc=ajE.descuentoMetodos||[];
   abrir(`<h2 id="sheetTitle">Ajustes</h2>
 <label class="f" for="ajAcad">Nombre de la academia</label><input class="inp" id="ajAcad" value="${esc(ajE.academia)}">
-<label class="f" for="ajUsu">Tu nombre (para el saludo y “cargado por”)</label><input class="inp" id="ajUsu" value="${esc(ajE.usuario)}">
-<label class="f">Emoji de la academia</label><div class="chips">${EMOJIS.map(x=>`<button class="chip${x===ajE.emoji?' on':''}" data-act="ajemoji" data-v="${x}" aria-pressed="${x===ajE.emoji}" style="font-size:20px;padding:6px 12px">${x}</button>`).join('')}</div>
-<div class="muted" style="margin-top:6px">En la app real esto se configura una sola vez al instalarla.</div>
+<label class="f" for="ajUsu">Tu nombre <small class="muted">(sale en cada pago que anotes)</small></label><input class="inp" id="ajUsu" value="${esc(ajE.usuario)}">
+<label class="f">¿De qué es tu academia?</label><div class="chips">${EMOJIS.map(x=>`<button class="chip${x===ajE.emoji?' on':''}" data-act="ajemoji" data-v="${x}" aria-pressed="${x===ajE.emoji}" style="font-size:20px;padding:6px 12px">${x}</button>`).join('')}</div>
 <label class="f" for="ajPago">Datos para pagar</label><textarea id="ajPago" style="min-height:110px" placeholder="Pago móvil: Banco · teléfono · cédula&#10;Zelle: correo&#10;Binance: correo">${esc(ajE.datosPago||'')}</textarea>
 <div class="muted" style="margin-top:6px">Se agregan al final de cada cobro, aviso y estado de cuenta.</div>
 <label class="f">Tasa para pagos en bolívares</label><div class="seg" style="margin-bottom:8px">${[['dolar','BCV dólar'],['euro','BCV euro'],['propia','Propia']].map(x=>`<button class="${f===x[0]?'on':''}" data-act="ajtasa" data-v="${x[0]}" aria-pressed="${f===x[0]}">${x[1]}</button>`).join('')}</div>
@@ -1483,11 +1534,11 @@ ${bloques.map(b=>`<div class="sech" style="margin:16px 0 4px"><span>${mesA(b.m)}
 
 // ---------- Aviso al grupo ----------
 const AVISOS=[
-['susp','Clase suspendida',f=>'📢 *'+ACAD()+'*\n\nHola familias '+EMO()+'. Les informamos que la clase del *'+f+'* queda *suspendida*.\n\nMotivo: ______\n\n¡Nos vemos en la próxima clase!'],
-['pago','Recordatorio de pago',f=>'📢 *'+ACAD()+'*\n\nHola familias '+EMO()+'. Les recordamos que la mensualidad de *'+MESL[MES_HOY].toLowerCase()+'* vence el *'+f+'*.'+(AJ().datosPago?'\n\n*Datos para pagar:*\n'+AJ().datosPago:'')+'\n\n¡Gracias por su puntualidad!'],
-['hora','Cambio de horario',f=>'📢 *'+ACAD()+'*\n\nHola familias. A partir del *'+f+'* el horario de clases será:\n\n______\n\nCualquier duda nos escriben.'],
-['evento','Torneo o evento',f=>'🏆 *'+ACAD()+'*\n\n¡Hola familias! El *'+f+'* tendremos ______.\n\nPor favor confirmen asistencia respondiendo este mensaje.'],
-['libre','Mensaje libre',()=>'📢 *'+ACAD()+'*\n\n']];
+['susp','Clase suspendida',f=>'*'+ACAD()+'* '+EMO()+'\n\nHola, familias. Les avisamos que la clase del *'+f+'* queda *suspendida*.\n\nMotivo: ______\n\n¡Nos vemos en la próxima clase!'],
+['pago','Recordatorio de pago',f=>'*'+ACAD()+'* '+EMO()+'\n\nHola, familias. Les recordamos que la mensualidad de *'+MESL[MES_HOY].toLowerCase()+'* vence el *'+f+'*.'+(AJ().datosPago?'\n\n*Datos para pagar:*\n'+AJ().datosPago:'')+'\n\n¡Gracias por su puntualidad!'],
+['hora','Cambio de horario',f=>'*'+ACAD()+'* '+EMO()+'\n\nHola, familias. A partir del *'+f+'* el horario de clases será:\n\n______\n\nCualquier duda nos escriben.'],
+['evento','Torneo o evento',f=>'*'+ACAD()+'* '+EMO()+'\n\n¡Hola, familias! El *'+f+'* tendremos ______.\n\nPor favor confirmen asistencia respondiendo este mensaje.'],
+['libre','Mensaje libre',()=>'*'+ACAD()+'* '+EMO()+'\n\n']];
 function mananaISO(){const d=new Date();d.setDate(d.getDate()+1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
 function abrirAviso(){aviso={t:'susp',fecha:mananaISO()};pintarAviso(true);}
 function pintarAviso(regenerar,keep){
@@ -1629,7 +1680,7 @@ async function rechazarReporte(id){
   if(!(await reclamarReporte(r,'rechazado',rechazo.motivo)))return;
   r.estado='rechazado';r.motivo=rechazo.motivo;guardar();refrescar();
   const a=alumnoDe(r),tel=a?telDe(grupoDe(a)):'';
-  const msg='Hola 👋 Te escribimos de *'+ACAD()+'* '+EMO()+'\n\nNo pudimos confirmar tu pago de '+montoRep(r)+' ('+r.motivo.toLowerCase()+').\n\n¿Nos ayudas revisándolo y enviando el comprobante de nuevo? ¡Gracias!';
+  const msg='¡Hola! Les escribimos de *'+ACAD()+'* '+EMO()+'\n\nRevisamos el pago de '+montoRep(r)+' y no lo pudimos confirmar ('+r.motivo.toLowerCase()+').\n\n¿Nos ayudan revisándolo y enviando el comprobante otra vez desde el link? ¡Gracias!';
   abrirMensaje('Avisar a la familia',esc(r.nombre)+' · comprobante rechazado',msg,tel);
 }
 
@@ -1710,7 +1761,7 @@ let promptInstalar=null;
 const esMovil=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const esIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function instalada(){try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}catch(e){return false;}}
-function opinionHref(){return waHref(OPINION_WA,'Hola 👋 Probé Pilas ('+MARCA+'). Mi opinión: ');}
+function opinionHref(){return waHref(OPINION_WA,'Hola, probé Pilas ('+MARCA+'). Mi opinión: ');}
 function instalar(){
   const ios=`<div class="card"><b>En iPhone (Safari)</b><div class="muted" style="margin-top:6px;line-height:1.55">1. Toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).<br>2. Toca <b>Agregar a inicio</b> o <b>Agregar a pantalla de inicio</b>. Si no aparece, desliza la lista hacia abajo.<br>3. Toca <b>Agregar</b>.</div><div class="muted" style="margin-top:8px;line-height:1.5"><b>Instálala antes de anotar nada:</b> en iPhone, Safari y la app instalada no comparten lo guardado.</div></div>`;
   const and=`<div class="card"><b>En Android (Chrome)</b><div class="muted" style="margin-top:6px;line-height:1.55">1. Toca el menú <b>⋮</b> arriba a la derecha.<br>2. Toca <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.<br>3. Confirma.</div></div>`;
@@ -1734,7 +1785,7 @@ const fechaCorta=iso=>{const d=new Date(iso);return d.getDate()+' '+MESC[d.getMo
 function fechaImp(){const i=S.importado;if(!i)return '';const d=new Date(i.fecha);return fechaCorta(i.fecha)+' a las '+hora12(d);}
 function lista(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];}
 function pintarSello(){const el=$('sello');if(!el)return;
-  if(nbAcad){el.textContent=shEst.error==='SIN_RED'?'Sin internet':(shEst.pend||shEst.error?'Pendiente':'En vivo');el.setAttribute('aria-label','Estado del guardado en el servidor: abrir ajustes');}
+  if(nbAcad){const t=shEst.error==='SIN_RED'?'Sin internet':(shEst.pend||shEst.error?'Pendiente':'');el.className='gear'+(t?' warn':'');el.innerHTML=(t?`<span class="gt">${t}</span>`:'')+ic('gear','s');el.setAttribute('aria-label','Ajustes'+(t?' · '+t:' · guardado en vivo'));return;}
   else if(S.importado){el.textContent='Excel · '+fechaCorta(S.importado.fecha);el.setAttribute('aria-label','Datos del Excel del '+fechaCorta(S.importado.fecha)+': abrir ajustes');}
   else{el.textContent='Sin datos';el.setAttribute('aria-label','Todavía no hay datos: abrir ajustes');}}
 function tarjetaTraer(){
@@ -2092,14 +2143,14 @@ async function reclamarReporte(r,estado,motivo){
   }catch(e){return true;}
 }
 const linkFamilia=a=>{const t=a&&a.fid&&S.tokens&&S.tokens[a.fid];return t?location.origin+location.pathname.replace(/[^/]*$/,'')+(PRUEBAS?'?pruebas':'')+'#f='+t:'';};
-const pieLink=a=>{const u=linkFamilia(a);return u?'\n\n👉 Aquí ves lo que debes y nos envías tu comprobante:\n'+u:'';};
+const pieLink=a=>{const u=linkFamilia(a);return u?'\n\nEn este link ven lo pendiente y nos mandan el comprobante:\n'+u:'';};
 async function abrirLinkFamilia(n,otraVez){
   const a=buscar(n);if(!a)return;const url=linkFamilia(a);
   if(!url){
     if(otraVez||!conectado()){err('Todavía no tengo el link de '+n+'. Revisa que haya internet y prueba en un momento.');return;}
     toast('Preparando el link…');await shSync(true);abrirLinkFamilia(n,true);return;
   }
-  const g=grupoDe(a),msg='Hola 👋 Te escribimos de *'+ACAD()+'* '+EMO()+'\n\nAquí ves lo que debes y nos envías tu comprobante cuando pagues:\n'+url;
+  const g=grupoDe(a),msg='¡Hola! Les escribimos de *'+ACAD()+'* '+EMO()+'\n\nEn este link ven lo que tienen pendiente y, cuando paguen, nos mandan el comprobante ahí mismo:\n'+url;
   abrir(`<h2 id="sheetTitle">Link de la familia</h2><p class="muted" style="margin:6px 0 12px">${esc(famNombre(a))}${g.length>1?' · '+g.length+' alumnos':''}. Con este link ven lo que deben y te mandan el comprobante. Les llega a la bandeja «Por confirmar» de todo el equipo.</p>
 <label class="sr" for="lkUrl">Link</label><input class="inp" id="lkUrl" readonly value="${esc(url)}">
 <a class="btn wa" id="waLink" data-tel="${esc(telDe(g))}" href="${esc(waHref(telDe(g),msg))}" target="_blank" rel="noopener">${ic('wa','s')}Enviar por WhatsApp</a>
@@ -2108,7 +2159,7 @@ async function abrirLinkFamilia(n,otraVez){
 }
 // ---------- Link de la familia: lo que abre el representante, sin cuenta ----------
 let famEnviando=false;
-function famError(t){$('repIn').innerHTML=`<div class="card" style="text-align:center;padding:26px 16px;margin-top:30px"><b style="font-size:18px">${esc(t)}</b><div class="muted" style="margin-top:6px">Si crees que es un error, pídele el link de nuevo a la academia.</div></div>`;}
+function famError(t){$('repIn').innerHTML=`<div class="fam-err"><div class="fe-logo">${THEME.logo(40)}</div><div class="fe-ojo">${icon('par',72)}</div><h2>${esc(t)}</h2><p>${/internet/i.test(t)?'Revisa tu conexión y vuelve a abrir el link.':'Puede que la academia haya enviado uno más nuevo. Búscalo en el chat o pídeselo por WhatsApp.'}</p><button class="btn y" onclick="location.reload()">Intentar de nuevo</button></div>`;}
 async function famCargar(){
   const {data,error}=await sb.rpc('familia_ver',{p_token:FAM_TOKEN});if(error)throw error;
   const b=base(),ac=data.academia||{},aj=ac.ajustes||{};
@@ -2158,7 +2209,8 @@ function pintarLogin(){
   const el=$('loginCaja');let h='';
   const cE=`<label class="f" for="lgEmail">Tu correo</label><input class="inp" id="lgEmail" type="email" inputmode="email" autocomplete="email" placeholder="tucorreo@gmail.com" value="${esc(lg.email)}">`;
   const cP=(id,nuevo)=>`<label class="f" for="${id}">${nuevo?'Contraseña (mínimo 8 letras o números)':'Contraseña'}</label><div style="position:relative"><input class="inp" id="${id}" type="password" autocomplete="${nuevo?'new-password':'current-password'}" style="padding-right:76px"><button type="button" class="linkbtn" data-act="lg-ver" data-v="${id}" style="position:absolute;right:12px;top:50%;transform:translateY(-50%)">Ver</button></div>`;
-  if(lg.paso==='correo')h=`<h1>Entra a Pilas</h1>${cE}${cP('lgPass')}
+  const aviso=LINK_MALO&&(lg.paso==='correo'||lg.paso==='olvide')?`<div class="lg-aviso">${icon('par',28)}<span><b>Ese link ya no sirve.</b> Los links del correo vencen en una hora y se usan una sola vez. Entra con tu contraseña o pide uno nuevo.</span></div>`:'';
+  if(lg.paso==='correo')h=`${aviso}<h1>Entra a Pilas</h1>${cE}${cP('lgPass')}
 <button class="btn" data-act="lg-entrar"${lg.ocupado?' disabled':''}>${lg.ocupado?'Entrando…':'Entrar'}</button>
 <button class="btn sec" data-act="lg-paso" data-v="registro">Crear una cuenta</button><button class="linkbtn" data-act="lg-paso" data-v="olvide" style="display:block;margin:14px auto 0">Olvidé mi contraseña</button>`;
   else if(lg.paso==='registro')h=`<h1>Crea tu cuenta</h1><p class="muted">Con tu correo y una contraseña. Si alguien de tu academia te invitó, usa el mismo correo que él puso.</p>${cE}${cP('lgPass',true)}
@@ -2173,7 +2225,7 @@ function pintarLogin(){
   else if(lg.paso==='elegir')h=`<h1>¿A qué academia entras?</h1>${lg.academias.map((a,i)=>`<button class="btn sec" data-act="lg-elegir" data-v="${i}">${esc((a.emoji||'')+' '+a.nombre)} · ${a.rol==='dueno'?'dueño':'ayudante'}</button>`).join('')}<button class="btn sec" data-act="lg-crear-abrir">Crear otra academia</button>`;
   else if(lg.paso==='crear')h=`<h1>Crea tu academia</h1><p class="muted">Tu correo todavía no está en ninguna academia. Si alguien te invitó, pídele que revise que puso <b>${esc(lg.email)}</b>. Si es tu academia, créala aquí.</p>
 <label class="f" for="lgAcad">Nombre de la academia</label><input class="inp" id="lgAcad" maxlength="80" placeholder="Ej: Academia de Tenis Los Altos">
-<label class="f">Ícono</label><div class="chips" id="lgEmo">${EMOJIS.map((e,i)=>`<button class="chip${i===0?' on':''}" data-act="lg-emo" data-v="${e}">${e}</button>`).join('')}</div>
+<label class="f">¿De qué es tu academia?</label><div class="chips" id="lgEmo">${EMOJIS.map((e,i)=>`<button class="chip${i===0?' on':''}" data-act="lg-emo" data-v="${e}">${e}</button>`).join('')}</div>
 <button class="btn" data-act="lg-crear"${lg.ocupado?' disabled':''}>${lg.ocupado?'Creando…':'Crear academia'}</button><button class="btn sec" data-act="lg-salir">Salir</button>`;
   el.innerHTML=h;
   const f=el.querySelector('input');if(f)setTimeout(()=>f.focus(),50);
@@ -2183,7 +2235,8 @@ function textoErrAuth(e){const m=(e&&e.message)||'';const c=e&&(e.code||'');
   if(/rate|too many|security purposes/i.test(m)||c==='over_email_send_rate_limit'||c==='over_request_rate_limit')return 'Pediste muchos códigos seguidos. Espera unos minutos y prueba otra vez.';
   if(/expired|invalid/i.test(m)||c==='otp_expired')return 'Ese código no sirve o ya venció. Pide uno nuevo.';
   if(navigator.onLine===false||/fetch|network/i.test(m))return 'Sin internet. Conéctate y prueba otra vez.';
-  return 'No se pudo: '+m;}
+  try{console.warn('Pilas auth',e);}catch(x){}
+  return 'Algo falló de nuestro lado. Prueba otra vez en un momento.';}
 const leerEmail=()=>{const v=($('lgEmail').value||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){errLogin('Revisa el correo');return null;}lg.email=v;return v;};
 const volverAqui=()=>location.origin+location.pathname+(PRUEBAS?'?pruebas':'');
 async function lgOcupado(fn){if(lg.ocupado)return;lg.ocupado=true;pintarLogin();try{return await fn();}finally{lg.ocupado=false;}}
@@ -2270,7 +2323,7 @@ async function invitar(){
 }
 async function quitarDelEquipo(v){
   const q=v.startsWith('i:')?sb.from('invitaciones').delete().eq('academia_id',nbAcad.id).eq('email',v.slice(2)):sb.from('miembros').delete().eq('academia_id',nbAcad.id).eq('usuario_id',v.slice(2));
-  const {error}=await q;if(error){err('No se pudo: '+textoErrAuth(error));return;}
+  const {error}=await q;if(error){err(textoErrAuth(error));return;}
   toast('Listo');abrirEquipo();
 }
 function descartarPendientes(){
@@ -2285,6 +2338,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('online',()=>{if(nbAcad)programarSync(200,true);});
 setInterval(()=>{if(document.visibilityState==='visible'&&nbAcad&&!shCorriendo)shSync(true);},60000);
 const RECUPERAR=/type=recovery/.test(location.hash);
+const LINK_MALO=(()=>{const h=location.hash+location.search;if(!/error_code=|error=access_denied/.test(h))return '';try{history.replaceState(null,'',location.pathname+location.search.replace(/[?&](error|error_code|error_description)=[^&]*/g,''));}catch(e){}return /otp_expired|expired/i.test(h)?'vencido':'malo';})();
 async function nbArrancar(){
   let session=null;try{session=(await sb.auth.getSession()).data.session;}catch(e){}
   if(RECUPERAR&&session){lg.email=session.user.email||'';mostrarLogin('nueva');return;}
