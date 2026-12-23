@@ -262,7 +262,7 @@ PRUEBAS.entrar = async () => {
   // Entrar bien, con Enter
   await page.fill('#lgEmail', DUENO); await page.fill('#lgPass', CLAVE);
   await page.locator('[data-act="lg-ver"]').click();
-  revisar(await page.getAttribute('#lgPass', 'type') === 'text', 'el botón Ver muestra la contraseña');
+  revisar(await page.getAttribute('#lgPass', 'type') === 'text', 'el ojo muestra la contraseña');
   await page.press('#lgPass', 'Enter');
   const paso = await hasta(() => page.evaluate(() => typeof conectado === 'function' && conectado() ? 'dentro' : (document.querySelector('#login.on [data-act="lg-elegir"]') ? 'elegir' : null)), 20000);
   if (paso === 'elegir') { await page.locator('[data-act="lg-elegir"]', { hasText: ACADEMIA }).click(); }
