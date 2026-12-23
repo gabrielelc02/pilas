@@ -172,7 +172,7 @@ async function preparar() {
   await d.page.evaluate(async ([id, em]) => { await sb.from('invitaciones').upsert({ academia_id: id, email: em, rol: 'ayudante' }, { onConflict: 'academia_id,email' }); }, [a.academia_id, AYUDANTE]);
   await entrarAcademia(d);
   await vaciarTodo(d);
-  await d.page.evaluate(() => { S.ajustes.academia = 'Pruebas automáticas'; S.ajustes.datosPago = 'Zelle: pruebas@pilas.test'; S.ajustes.descuentoPct = 0; guardar(); });
+  await d.page.evaluate(() => { S.ajustes.academia = 'Pruebas automáticas'; S.ajustes.datosPago = 'Zelle: pruebas@pilas.test'; S.ajustes.descuentoPct = 0; S.ajustes.descuentoMetodos = []; S.ajustes.tasaFuente = 'dolar'; S.ajustes.emoji = '🧪'; guardar(); }); // los toques al azar dejan ajustes cambiados
   await sincronizar(d);
   const h = await telefono(AYUDANTE);
   const ah = h.academias.find(x => x.nombre === ACADEMIA);
@@ -406,6 +406,24 @@ PRUEBAS.sinInternet = async () => {
   revisar(await sincronizar(A), 'al volver el internet se sube solo');
   await sincronizar(D);
   revisar(await D.page.evaluate(() => S.ingresos.some(r => r.alumno === 'Daniela Offline' && r.monto === 45)), 'el dueño recibe lo anotado sin internet');
+};
+
+// Con internet lento, lo que se anota mientras se está subiendo otra cosa no se puede perder
+PRUEBAS.internetLento = async () => {
+  await vaciarTodo(D);
+  await D.page.evaluate(() => { ['Lento Uno', 'Lento Dos'].forEach(n => S.alumnos.push({ nombre: n, tarifa: 50, activo: true, tipo: 'Mensual', alta: ymDe(MES_HOY), whatsapp: '', familia: '' })); guardar(); });
+  await sincronizar(D);
+  await D.ctx.route('**/rest/v1/pagos*', async r => { if (r.request().method() === 'POST') await esperar(2500); await r.continue(); });
+  const paga = n => D.page.evaluate(n => { S.ingresos.push({ id: ++S.seq, fecha: HOY, alumno: n, concepto: 'Mensualidad', metodo: 'Zelle', monto: 50, ym: ymDe(MES_HOY), nota: '', bs: '', tasa: '', por: 'Prueba' }); guardar(); }, n);
+  const sube = D.page.waitForRequest(r => /\/rest\/v1\/pagos/.test(r.url()) && r.method() === 'POST');
+  await paga('Lento Uno'); await sube;
+  // Con ese pago todavía subiendo: otro pago, un "no vino", un WhatsApp nuevo, y deshacer el primero
+  await paga('Lento Dos');
+  await D.page.evaluate(() => { S.marcas['Lento Uno|' + ymDe(MES_HOY)] = 'Pausa'; S.alumnos.find(a => a.nombre === 'Lento Dos').whatsapp = '04145556677'; S.ingresos = S.ingresos.filter(r => r.alumno !== 'Lento Uno'); guardar(); });
+  await esperar(4000); await sincronizar(D, 40000);
+  await D.ctx.unroute('**/rest/v1/pagos*');
+  const s = await servidor(D), v = [s.pagos.map(p => p.alumno_nombre).join(), s.marcas.length, s.alumnos.find(a => a.nombre === 'Lento Dos').whatsapp];
+  revisar(v[0] === 'Lento Dos' && v[1] === 1 && v[2] === '04145556677', 'con internet lento, lo que se anota o se deshace mientras sube otra cosa no se pierde', v);
 };
 
 PRUEBAS.conflictos = async () => {
@@ -771,7 +789,9 @@ PRUEBAS.recorrido = async () => {
   const s = await servidor(D);
   const hugo = s.alumnos.find(a => a.nombre === 'Hugo'), irene = s.alumnos.find(a => a.nombre === 'Irene');
   revisar(+hugo.tarifa === 52 && +irene.tarifa === 52 && hugo.whatsapp === '0424 765 4321', 'los cambios de mensualidad y WhatsApp llegan al servidor', [hugo, irene]);
-  revisar(s.precios.length === 2 && s.precios.every(p => +p.monto === 35 && p.motivo === 'Vino 2 semanas'), 'los precios especiales llegan', s.precios);
+  const esp = s.precios.filter(p => p.motivo === 'Vino 2 semanas'), ant = s.precios.filter(p => p.motivo === 'Mensualidad anterior');
+  revisar(esp.length === 2 && esp.every(p => +p.monto === 35), 'los precios especiales llegan', s.precios);
+  revisar(ant.length === (await D.page.evaluate(() => MES_HOY >= 2 ? 1 : 0)) && ant.every(p => +p.monto === 50) && s.precios.length === esp.length + ant.length, 'los meses de antes conservan la mensualidad que tenían', s.precios);
   revisar(s.marcas.length === 0, 'las marcas quitadas no quedan', s.marcas);
   const pm = s.pagos.filter(p => p.metodo === 'Pago móvil');
   revisar(pm.length === 2 && pm.every(p => +p.tasa === 250.5 && +p.monto_bs > 0), 'los pagos en bolívares guardan la tasa y el monto en Bs', pm.map(p => [p.monto_usd, p.monto_bs, p.tasa]));
@@ -780,6 +800,104 @@ PRUEBAS.recorrido = async () => {
   const usu = await Promise.all([D, A].map(t => t.page.evaluate(() => S.ajustes.usuario)));
   revisar(usu[0] === 'Gabriele' && usu[1] === '', 'el nombre de cada persona queda solo en su teléfono', usu);
   revisar(await foto(D) === await foto(A), 'dueño y ayudante quedan iguales');
+};
+
+// Lo que encontró la revisión completa del 23 dic 2026
+PRUEBAS.revision = async () => {
+  await vaciarTodo(D);
+  await D.page.evaluate(async () => { await sb.from('comprobantes').delete().eq('academia_id', nbAcad.id); });
+  const enero = '2027-01-10', J = await telefonoEnFecha(DUENO, enero);
+  await J.page.evaluate(() => {
+    S.ajustes.descuentoPct = 10; S.ajustes.descuentoMetodos = ['Zelle'];
+    const al = (nombre, tarifa, alta, familia) => S.alumnos.push({ nombre, tarifa, activo: true, tipo: 'Mensual', alta: ymDe(alta), whatsapp: '', familia });
+    al('Sube Precio', 60, -4, ''); al('Desc Uno', 60, 0, ''); al('<img src=x onerror=window.MALO=1>', 60, 0, '"><script>window.MALO=1</script>');
+    for (let m = -4; m <= -1; m++) S.ingresos.push({ id: ++S.seq, fecha: ymDe(m) + '-05', alumno: 'Sube Precio', concepto: 'Mensualidad', metodo: 'Binance', monto: m === -4 ? 20 : 60, ym: ymDe(m), nota: '<img src=x onerror=window.MALO=1>', bs: '', tasa: '', por: '<img src=x onerror=window.MALO=1>' });
+    guardar(); refrescar();
+  });
+  revisar(await sincronizar(J), 'los datos de la revisión se suben');
+  // Subir la mensualidad no crea deudas en los meses ya pagados
+  await J.page.evaluate(() => { cerrar(); abrirEditar('Sube Precio'); });
+  await J.page.fill('#eaTar', '70');
+  revisar(await J.page.locator('#eaDesde').isVisible(), 'al cambiar la mensualidad pregunta desde qué mes');
+  await toca(J, '[data-act="guardar-alu"]');
+  const sp = await J.page.evaluate(() => [deudaAnio(buscar('Sube Precio')), estado(buscar('Sube Precio'), -1).e, estado(buscar('Sube Precio'), -1).esp, estado(buscar('Sube Precio'), 0).tar]);
+  revisar(sp[0] === 110 && sp[1] === 'ok' && sp[2] === false && sp[3] === 70, 'los meses pagados siguen pagados y enero queda en $70 (debe $40 de septiembre + $70)', sp);
+  // Septiembre se puede cobrar en enero desde la ficha, aunque hayan pasado más de 3 meses
+  await J.page.evaluate(() => { cerrar(); verAlumno('Sube Precio'); });
+  revisar(await J.page.locator('#mkMes option[value="-4"]').count() === 1, 'se puede ajustar un mes viejo desde la ficha');
+  await toca(J, '[data-act="cobrar-ficha"]');
+  revisar(JSON.stringify(await J.page.evaluate(() => reg.meses)) === '[-4]' && await J.page.locator('[data-act="mes"][data-m="-4"]').isVisible(), 'Registrar empieza por la deuda más vieja');
+  await J.page.evaluate(() => { reg = nuevoReg(); ir('ini'); verReporte(); });
+  revisar(/Diciembre 2026/.test(await J.page.locator('.sheet.on').innerText()), 'en enero, la lista de quién debe incluye diciembre');
+  await J.page.evaluate(() => cerrar());
+  // Nada escrito por alguien se ejecuta como código
+  for (const v of ['ini', 'cob', 'alu', 'fin']) await J.page.evaluate(v => { ir(v); refrescar(); }, v);
+  await J.page.evaluate(() => { verAlumno('<img src=x onerror=window.MALO=1>'); }); await J.page.waitForTimeout(300);
+  await J.page.evaluate(() => { cerrar(); verAlumno('Sube Precio'); }); await J.page.waitForTimeout(300);
+  revisar(!(await J.page.evaluate(() => window.MALO)), 'un nombre con código no se ejecuta');
+  // La familia paga justo lo que dice el descuento: queda saldada
+  await sincronizar(J);
+  const url = await linkDe(J, 'Desc Uno'), F = await telefonoEnFecha('familia', enero, url);
+  await F.page.waitForSelector('#repIn .rep-head');
+  revisar(/\$54/.test(await F.page.locator('#repIn').innerText()), 'la familia ve el precio con descuento ($54)');
+  revisar(await familiaReporta(F, 54, false, '778899'), 'la familia manda los $54');
+  await F.page.reload(); await F.page.waitForSelector('#repIn .rep-head');
+  const tx = await F.page.locator('#repIn').innerText();
+  revisar(!/Detalle[\s\S]*Te falta\s*\$6/.test(tx), 'no le dice que le faltan $6', tx.slice(0, 300));
+  await cerrarTel(F);
+  // El dueño le pone familia antes de aprobar: el comprobante y el link no se pierden
+  await J.page.evaluate(() => { cerrar(); S.alumnos.find(a => a.nombre === 'Desc Uno').familia = 'Familia ' + Date.now(); guardar(); });
+  await sincronizar(J);
+  revisar(await linkDe(J, 'Desc Uno') === url, 'al ponerle familia a un alumno, su link sigue siendo el mismo');
+  const idC = await hasta(() => J.page.evaluate(() => (pendientes()[0] || {}).id), 15000);
+  revisar(!!idC, 'el comprobante sigue en la bandeja después de cambiar la familia');
+  await J.page.evaluate(id => { cerrar(); abrirAprobar(id); }, idC);
+  await toca(J, '[data-act="rep-ok"]');
+  await J.page.waitForSelector('[data-act="deshacer-pago"]', { state: 'visible' });
+  revisar(await J.page.evaluate(() => estado(buscar('Desc Uno'), 0).debe) === 0, 'al aprobar los $54 el mes queda saldado');
+  // Deshacer lo devuelve a la bandeja, y "Ajustar" también lo anota una sola vez
+  await toca(J, '[data-act="deshacer-pago"]'); await sincronizar(J);
+  revisar(await J.page.evaluate(() => [pendientes().length, estado(buscar('Desc Uno'), 0).debe].join()) === '1,60', 'deshacer lo devuelve a la bandeja');
+  await J.page.evaluate(id => ajustarReporte(id), await J.page.evaluate(() => pendientes()[0].id));
+  await toca(J, '[data-act="confirmar"]'); await toca(J, '[data-act="guardar-pago"]');
+  await J.page.waitForSelector('[data-act="deshacer-pago"]', { state: 'visible', timeout: 10000 });
+  await sincronizar(J);
+  const cs = await J.page.evaluate(async () => (await sb.from('comprobantes').select('estado').eq('academia_id', nbAcad.id)).data.map(x => x.estado).join());
+  revisar(cs === 'aprobado' && await J.page.evaluate(() => S.ingresos.filter(r => r.alumno === 'Desc Uno').length) === 1, 'ajustar y guardar deja el comprobante aprobado y un solo pago', cs);
+  // Sin tasa del BCV no se inventa una
+  const tasa = await J.page.evaluate(() => { const b = BCV; BCV = {}; const m = S.tasaManual; S.tasaManual = null; const t = tasaActual(); BCV = b; S.tasaManual = m; return t; });
+  revisar(tasa === null, 'sin la tasa del BCV la app no inventa una', tasa);
+  revisar(await J.page.evaluate(() => { const b = BCV; BCV = { dolar: { valor: 948.9664 } }; const r = [numTasa('948.966'), numTasa('1.015,76'), numTasa('948,97')]; BCV = b; return r.join(); }) === '948.966,1015.76,948.97', 'la tasa se entiende con punto o con coma');
+  // Si se daña la copia del teléfono, no se borra nada en el servidor
+  const n0 = (await servidor(J)).alumnos.length;
+  await J.page.evaluate(() => localStorage.setItem(KEY, 'dañado')); await J.page.reload();
+  await J.page.waitForFunction(() => typeof conectado === 'function' && conectado() && S.alumnos.length > 0, null, { timeout: 20000 }).catch(() => { });
+  await sincronizar(J);
+  revisar((await servidor(J)).alumnos.length === n0 && await J.page.evaluate(() => S.alumnos.length) === n0, 'si se daña la copia del teléfono, el servidor no pierde nada', n0);
+  // La app que se queda abierta pasa sola al día siguiente
+  await Promise.all([J.page.waitForNavigation({ timeout: 15000 }).catch(() => { }), J.page.evaluate(() => { localStorage.setItem('pilas-prueba-hoy', '2027-02-01'); revisarDia(); })]);
+  await J.page.waitForFunction(() => typeof MES_HOY !== 'undefined');
+  // (la prueba vuelve a poner el 10 de enero al abrir: basta con que haya recargado)
+  revisar(await J.page.evaluate(() => performance.getEntriesByType('navigation')[0].type) === 'reload', 'si cambia el día con la app abierta, se actualiza sola');
+  // Un ayudante no ve ajustes que no puede guardar
+  await A.page.evaluate(() => { cerrar(); abrirAjustes(); });
+  revisar(await A.page.locator('#ajPago').count() === 0 && await A.page.locator('#ajUsu').count() === 1, 'el ayudante solo ve su nombre en Ajustes');
+  await A.page.evaluate(() => cerrar());
+  // Desde otra academia no se puede apuntar a un alumno de esta
+  const alu = (await servidor(J)).alumnos[0], i = await telefono(INTRUSO);
+  let mias = i.academias.find(x => x.rol === 'dueno');
+  if (!mias) mias = { academia_id: await i.page.evaluate(async () => (await sb.rpc('crear_academia', { p_nombre: 'Intruso (pruebas)' })).data) };
+  {
+    const x = await i.page.evaluate(async ([ac, al]) => { const o = {};
+      o.pago = (await sb.from('pagos').insert({ academia_id: ac, alumno_id: al, alumno_nombre: 'x', fecha: '2027-01-01', concepto: 'Mensualidad', mes_que_cubre: '2027-01-01', monto_usd: 60 })).error?.message;
+      o.marca = (await sb.from('marcas').insert({ academia_id: ac, alumno_id: al, mes: '2027-01-01', tipo: 'Pausa' })).error?.message; return o; }, [mias.academia_id, alu.id]);
+    revisar(x.pago === 'OTRA_ACADEMIA' && x.marca === 'OTRA_ACADEMIA', 'otra academia no puede anotarle pagos ni marcas a un alumno de esta', x);
+  }
+  await cerrarTel(i);
+  await J.page.evaluate(() => { S.ajustes.descuentoPct = 0; S.ajustes.descuentoMetodos = []; guardar(); });
+  await sincronizar(J); await cerrarTel(J);
+  await D.page.evaluate(async () => { await sb.from('comprobantes').delete().eq('academia_id', nbAcad.id); });
+  await sincronizar(D); await sincronizar(A);
 };
 
 // Toques al azar en los dos teléfonos a la vez, como un niño con el teléfono
@@ -841,7 +959,7 @@ PRUEBAS.limpiar = async () => {
 };
 
 // ---------- Correr ----------
-const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'recorrido', 'sinInternet', 'conflictos', 'borrados', 'carga', 'monos', 'limpiar'];
+const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;

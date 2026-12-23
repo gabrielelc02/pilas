@@ -8,6 +8,8 @@ servidor de **pruebas** (`pilas-pruebas` en Supabase) y revisan:
 - **ajustes**: solo el dueño sube los ajustes; Ajustes y Equipo en los dos roles.
 - **familia**: el link de cada familia (sin cuenta) muestra solo lo suyo, manda "Ya pagué" con captura o referencia, llega a la bandeja de todo el equipo, y si dos aprueban a la vez el pago se anota una sola vez.
 - **recorrido**: la ficha del alumno, tasa a mano, pago en bolívares, recibo, estado de cuenta, aviso y reporte, en los dos roles.
+- **revision**: lo que encontró la revisión del 23 dic 2026 (subir la mensualidad, deudas de más de 3 meses, descuento desde el link, cambio de día, cruces entre academias).
+- **internetLento**: lo que se anota mientras sube otra cosa no se pierde.
 - **sinInternet**: lo anotado sin internet sobrevive a cerrar la app y sube al volver.
 - **conflictos**: dos teléfonos anotando sin internet a la vez, cambios de nombre, borrar mientras el otro cobra.
 - **borrados**: el freno a muchos borrados de golpe.
