@@ -574,14 +574,20 @@ body.fam .rep-head.r-hero{padding-top:calc(24px + env(safe-area-inset-top))}
 .btn,.ghost,.chip,.seg,.seg button,.search,.search.sq,.inp,select,textarea,.mstep,.mstep button,.btns3 button,.fab,.r-chip,.r-hero .btn,.pal button,.falta-f .cobrar,.toast,.badge,.pill,.state-pill,.hero .pills span,.hero .go,.qa button,.aviso-ini .pl{border-radius:6px!important}
 .hero-v .seg,.hero-v .seg button{border-radius:6px!important}
 .hero-v,.rep-head.r-hero,.ojo-hero{border-radius:0!important}
-.sheet{border-radius:14px 14px 0 0!important}
+.sheet{border-radius:6px 6px 0 0!important}
 nav.tabs button{border-radius:0!important}
 .bar,.bar i,.hb .b,.hb .b i,.stack,.flujo i,.flujo i b,.foto i{border-radius:2px!important}
 .bars12 div i,.bars12 i{border-radius:3px!important}
 .chip{box-shadow:none!important;border:1px solid var(--card-line,#E6E3DC)!important;background:var(--surface)!important}
-.x{border-radius:6px!important}
+.x,.thumb,.thumb img,.drop img,.rbtns button,.rep-bar button,.toast button,.repo .tot,.tip .ico,.grid12 div,.btns3 button,.ch6 button,.ch6 .cb{border-radius:6px!important}
 .chip.on{background:var(--btn-bg)!important;color:var(--btn-ink)!important;border-color:var(--btn-bg)!important}
 .btn.sec,.ghost:not(.dk):not([data-act="novino"]){box-shadow:none!important;border:1px solid #D9D5CC!important}
+/* Nombres largos, montos grandes y teléfonos angostos */
+.falta-f .tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.lst-h button{min-height:40px}
+.ojo-num b.largo{font-size:26px}.ojo-num b.xl{font-size:22px}
+.fam-err{margin:-16px -16px -48px;min-height:100dvh}
+@media(max-width:359px){.ojo-est{gap:9px}.ojo-est button{font-size:11.5px;gap:3px}.ojo-est b{font-size:13.5px}.ojo-est button svg{width:15px;height:15px}}
 /* Ficha: acciones del mes y datos como filas */
 .f-acc{padding:2px 16px}
 .f-acc .fr{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:14px 0;min-height:52px;text-align:left;font-size:15px;color:var(--ink);border-top:1px solid var(--card-line)}
@@ -699,7 +705,7 @@ const METODOS=['Zelle','Pago móvil','Efectivo USD','Binance'];
 const CONCEPTOS=['Mensualidad','Inscripción','Clase suelta','Clase particular','Otro ingreso'];
 const CAT_GASTOS=['Alquiler de cancha','Entrenadores','Material deportivo','Mantenimiento','Marketing','Servicios','Otro'];
 const EMOJIS=['🏅','🎾','⚽','🏀','🏐','🏊','🥋','🤸','🩰','🎵','🎨','🗣️','📚','♟️'];
-// Tasa de ejemplo: el prototipo no se conecta al BCV
+// Solo para los datos de muestra: la app nunca cobra con esta tasa
 const TASA_EJEMPLO={dolar:245.5,euro:284.2};
 
 const pad=n=>(n<10?'0':'')+n;
@@ -717,7 +723,8 @@ let nbAcad=FAM_TOKEN?null:(()=>{try{return JSON.parse(localStorage.getItem(NB_AC
 function guardarAcad(){try{if(nbAcad)localStorage.setItem(NB_ACAD,JSON.stringify(nbAcad));else localStorage.removeItem(NB_ACAD);}catch(e){}}
 // Si lo guardado es de un año que ya terminó, la app se queda en ese año (al 31 de diciembre) en vez de borrarlo.
 // Solo para las pruebas automáticas: 'pilas-prueba-hoy' simula otra fecha (ej. el año nuevo)
-const HOYREAL=(()=>{try{const t=localStorage.getItem('pilas-prueba-hoy');if(t&&/^\d{4}-\d{2}-\d{2}$/.test(t))return new Date(t+'T12:00:00');}catch(e){}return new Date();})();
+const hoyReal=()=>{try{const t=localStorage.getItem('pilas-prueba-hoy');if(t&&/^\d{4}-\d{2}-\d{2}$/.test(t))return new Date(t+'T12:00:00');}catch(e){}return new Date();};
+const HOYREAL=hoyReal();
 const ANIO_DATOS=0; // v1: los años viejos quedan en el servidor; la app siempre abre el año actual
 const HOYD=ANIO_DATOS?new Date(ANIO_DATOS,11,31):HOYREAL;
 const ANIO=HOYD.getFullYear(),MES_HOY=HOYD.getMonth(),DIA_HOY=HOYD.getDate();
@@ -774,6 +781,8 @@ const r2=v=>Math.round(v*100)/100;
 function num(v){let s=String(v||'').replace(/\s/g,'').replace(/^bs\.?/i,'').replace('$','');
   if(s.indexOf(',')>=0)s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
   const n=parseFloat(s);return isNaN(n)?0:n;}
+// Una tasa escrita con punto y tres decimales (948.966) no es 948 mil: se compara con la del BCV
+function numTasa(t){const v=num(t),b=BCV.dolar&&BCV.dolar.valor;return b&&v>b*100&&/^\s*\d{1,3}\.\d{3}\s*$/.test(String(t))?v/1000:v;}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isBs=met=>/\bbs\b|bol[ií]var|pago m[oó]vil/i.test(met||'');
 const isoDMY=iso=>{const f=String(iso).split('-');return esc(f[2]+'/'+f[1]+'/'+f[0]);};
@@ -794,7 +803,7 @@ const DEMO=[
 ['Daniel Vargas',75,99,'','nuevo'],['Ana Lucía Ramírez',60,2,'','inactivo']];
 function base(){return {v:2,anio:ANIO,seq:0,demo:false,tasaManual:null,importado:null,
   ajustes:{academia:'',usuario:'',emoji:'🏅',datosPago:'',
-    tasaFuente:'euro',tasaPropia:0,descuentoPct:0,descuentoMetodos:[]},
+    tasaFuente:'dolar',tasaPropia:0,descuentoPct:0,descuentoMetodos:[]},
   alumnos:[],ingresos:[],marcas:{},precios:{},gastos:[],reportes:[]};}
 function semilla(){
   const S0=base(),tasa=TASA_EJEMPLO.dolar,pagos=[];
@@ -844,7 +853,8 @@ function capturaEjemplo(bs){
 let S,D,tab='ini',mesSel=MES_HOY,resSel=MES_HOY,filtroAlu='act',ultimo=null,ultimoGasto=null,pendienteDup=null,ultimoFoco=null,gasto=null,aviso=null,ajE=null;
 const nuevoReg=()=>({al:null,meses:[],montos:{},metodo:null,concepto:'Mensualidad',hermanos:{},especial:{},desc:true,mas:false,fecha:HOY,nota:''});
 let reg=nuevoReg();
-function cargarDatos(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===2&&(o.anio===ANIO||o.anio===ANIO-1)&&nbAcad&&o.acad===nbAcad.id){S=o;S.anio=ANIO;if(!S.reportes){S.reportes=[];}return;}}}catch(e){}S=base();if(nbAcad)S.acad=nbAcad.id;}
+function cargarDatos(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===2&&(o.anio===ANIO||o.anio===ANIO-1)&&nbAcad&&o.acad===nbAcad.id){S=o;S.anio=ANIO;if(!S.reportes){S.reportes=[];}return;}}}catch(e){}
+  S=base();if(nbAcad){S.acad=nbAcad.id;if(nbBase)guardarBase(null);}} // sin la copia del teléfono se trae todo del servidor: nunca se toma por borrado
 function guardar(){try{localStorage.setItem(KEY,JSON.stringify(S));return true;}catch(e){return false;}}
 const AJ=()=>S.ajustes;
 const ACAD=()=>AJ().academia||'Tu academia';
@@ -855,7 +865,7 @@ function tasaActual(){const a=AJ();
   if(S.tasaManual&&S.tasaManual.fecha===HOY&&S.tasaManual.fuente===a.tasaFuente)return {valor:S.tasaManual.valor,manual:true};
   const b=BCV[a.tasaFuente==='euro'?'euro':'dolar'];
   if(b&&b.valor>0)return {valor:b.valor,bcv:true,fecha:b.fecha};
-  return {valor:TASA_EJEMPLO[a.tasaFuente]||TASA_EJEMPLO.dolar,ejemplo:true};}
+  return null;} // sin tasa leída no se inventa una: se pide escribirla
 // Tasa oficial del BCV (dólar y euro), leída de ve.dolarapi.com, que la toma de bcv.org.ve. Se guarda y se renueva cada 3 horas.
 const BCV_KEY='pilas-bcv';
 let BCV=(()=>{try{return JSON.parse(localStorage.getItem(BCV_KEY)||'{}')||{};}catch(e){return {};}})();
@@ -871,11 +881,11 @@ async function leerBCV(forzar){
   }catch(x){return false;}
 }
 async function refrescarBCV(forzar){const ok=await leerBCV(forzar);if(ok&&S){derivar();pintarTodo();if(FAM_TOKEN&&rep.a&&!rep.enviado&&$('rep').classList.contains('on')){leerRep();pintarRep(true);}}if(forzar)toast(ok?'✓ Tasa BCV actualizada':'⚠️ No pude leer el BCV ahora. Intenta en un rato.');return ok;}
-const notaTasa=t=>t.propia?'de la academia':(t.manual?'escrita a mano hoy':(t.bcv?'BCV'+(t.fecha&&fechaBCV(t.fecha)?' del '+fechaBCV(t.fecha):''):'valor de ejemplo, sin conexión al BCV'));
+const notaTasa=t=>t.propia?'de la academia':(t.manual?'escrita a mano hoy':'BCV'+(t.fecha&&fechaBCV(t.fecha)?' del '+fechaBCV(t.fecha):''));
 
 // Arma la vista de datos: lo pagado, marcas y precios especiales de cada alumno por mes
 function derivar(){
-  const al=S.alumnos.map(a=>Object.assign({},a,{pagos:Array(12).fill(0),marcas:Array(12).fill(''),precios:Array(12).fill(0),historial:[]}));
+  const al=S.alumnos.map(a=>Object.assign({},a,{pagos:Array(12).fill(0),marcas:Array(12).fill(''),precios:Array(12).fill(0),ant:{},historial:[]}));
   const by={};al.forEach(a=>by[a.nombre]=a);
   const ingMes={};
   S.ingresos.forEach(r=>{
@@ -886,7 +896,7 @@ function derivar(){
     a.historial.push(r);
   });
   Object.keys(S.marcas).forEach(k=>{const i=k.lastIndexOf('|'),a=by[k.slice(0,i)],m=mDe(k.slice(i+1));if(a&&m!==null)a.marcas[m]=S.marcas[k];});
-  Object.keys(S.precios).forEach(k=>{const i=k.lastIndexOf('|'),a=by[k.slice(0,i)],m=mDe(k.slice(i+1));if(a&&m!==null)a.precios[m]=S.precios[k].precio;});
+  Object.keys(S.precios).forEach(k=>{const i=k.lastIndexOf('|'),a=by[k.slice(0,i)],m=mDe(k.slice(i+1));if(a&&m!==null){a.precios[m]=S.precios[k].precio;a.ant[m]=esAnt(S.precios[k]);}});
   al.forEach(a=>a.historial.sort((x,y)=>y.fecha.localeCompare(x.fecha)||y.id-x.id));
   // Las deudas del año pasado cuentan desde el primer mes que la academia anotó en Pilas (nunca antes de enero del año pasado)
   if(M0_FIJO!==null)M0=M0_FIJO;else{let mn=0;S.ingresos.forEach(r=>{if(r.concepto==='Mensualidad'){const m=mDe(r.ym);if(m!==null&&m<mn)mn=m;}});M0=Math.max(-12,mn);}
@@ -897,9 +907,11 @@ function derivar(){
 const buscar=n=>D.alumnos.find(a=>a.nombre===n)||null;
 
 // ---------- Reglas de cobro (las de la app madre) ----------
+// Al cambiar la mensualidad, los meses de antes guardan la que tenían (no es un precio especial)
+const MOT_ANT='Mensualidad anterior',esAnt=p=>!!p&&p.motivo===MOT_ANT;
 const tarifaMes=(a,m)=>(a.precios&&a.precios[m]>0)?a.precios[m]:a.tarifa;
 function estado(a,m){
-  const ym=ymDe(m),pag=a.pagos[m]||0,marca=a.marcas[m],tar=tarifaMes(a,m),esp=!!(a.precios&&a.precios[m]>0);
+  const ym=ymDe(m),pag=a.pagos[m]||0,marca=a.marcas[m],tar=tarifaMes(a,m),esp=!!(a.precios&&a.precios[m]>0)&&!(a.ant&&a.ant[m]);
   const r=(e,debe)=>({e,pag,debe,tar,esp});
   if(marca==='Pausa')return r('pausa',0);
   if(!a.alta||ym<a.alta)return r(pag>0?'ok':'gris',0);
@@ -1038,7 +1050,7 @@ function pintarInicio(){
     (dia<10?'Llevas '+money(c.cob)+' de '+money(c.esp)+'. Hoy es '+dia+': ¡pilas con el 10!':'Llevas '+money(c.cob)+' de '+money(c.esp)+'.');
   h+=`<div class="ojo-hero"><div class="ojo-fila">
 <button class="ojo-aro" data-act="ir-cob" data-m="${m}" aria-label="${money(c.fal)} por cobrar en ${MESL[m]}, llevas ${pct}%"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="${R}" class="pista"/>${pct>0?`<circle cx="75" cy="75" r="${R}" class="lleno" stroke-dasharray="${(C*pct/100).toFixed(1)} ${C.toFixed(1)}"/>`:''}${ojoAro(R,pct)}</svg>
-<span class="ojo-num"><b class="num">${cents(money(c.fal))}</b><small>por cobrar</small></span></button>
+<span class="ojo-num"><b class="num${money(c.fal).length>9?' xl':money(c.fal).length>6?' largo':''}">${cents(money(c.fal))}</b><small>por cobrar</small></span></button>
 <div class="ojo-est">${[['ok',c.ok.length,'al día','ir-alu'],['par',c.par.length,c.par.length===1?'pagó menos':'pagaron menos','ir-cob'],['debe',c.deb.length,c.deb.length===1?'no ha pagado':'no han pagado','ir-cob']].map(x=>`<button data-act="${x[3]}" data-m="${m}">${icon(x[0],26)}<b class="num">${x[1]}</b><span>${x[2]}</span></button>`).join('')}</div></div>
 <div class="ojo-pista">${pista}</div>
 <div class="qa-r"><button class="y" data-act="ir-cob" data-m="${m}"><span class="qc">${ic('wa')}</span>Cobrar</button><button data-tab="reg"><span class="qc">${ic('plus')}</span>Registrar</button><button data-act="aviso"><span class="qc">${ic('bell')}</span>Aviso</button><button data-act="gasto"><span class="qc">${ic('out')}</span>Gasto</button></div></div>`;
@@ -1116,7 +1128,7 @@ function pintarPend(){
 }
 // "No vino": marca el mes en pausa. Deshacer lo deja como estaba (incluido un precio especial previo).
 function noVino(n,m){const k=n+'|'+ymDe(m),previo={marca:S.marcas[k]||'',precio:S.precios[k]||null};
-  S.marcas[k]='Pausa';delete S.precios[k];guardar();refrescar();
+  S.marcas[k]='Pausa';if(!esAnt(S.precios[k]))delete S.precios[k];guardar();refrescar();
   toast('✓ '+n+': no vino en '+MESL[m],'Deshacer',()=>{ocultarToast();if(previo.marca)S.marcas[k]=previo.marca;else delete S.marcas[k];if(previo.precio)S.precios[k]=previo.precio;guardar();refrescar();toast('Listo: '+MESL[m]+' de '+n+' vuelve como estaba');},8000);}
 function cobrar(n,meses){cerrar();elegirAlumno(n,meses);ir('reg');}
 
@@ -1134,7 +1146,7 @@ function elegirAlumno(n,meses){
   const a=buscar(n);if(!a)return;
   reg=nuevoReg();reg.al=a;
   if(meses&&meses.length)reg.meses=meses.slice();
-  else{let m=MES_HOY;for(let k=Math.max(M0,MES_HOY-2);k<=MES_HOY;k++){const s=estado(a,k);if(s.e==='debe'||s.e==='par'){m=k;break;}}reg.meses=[m];}
+  else{let m=MES_HOY;for(let k=M0;k<=MES_HOY;k++){const s=estado(a,k);if(s.e==='debe'||s.e==='par'){m=k;break;}}reg.meses=[m];}
   $('busAl').value='';$('sug').classList.add('hidden');
   pintarReg();try{window.scrollTo(0,0);}catch(e){}
 }
@@ -1171,7 +1183,8 @@ function pintarReg(){
   $('regSel').classList.toggle('hidden',!a);$('regBus').classList.toggle('hidden',!!a);pintarPaybar();
   if(!a){$('regResto').innerHTML='';$('regSel').innerHTML='';return;}
   $('regSel').innerHTML=`<span class="ic">${icon(estado(a,MES_HOY).e,44)}</span><div class="tx"><div class="n">${esc(a.nombre)}</div><div class="s">${money(a.tarifa)} al mes${a.activo?'':' · inactivo'}${a.familia?' · familia '+esc(a.familia):''}</div></div><button class="ghost" data-act="cambiar">Cambiar</button>`;
-  const desde=Math.max(M0,Math.min.apply(null,[MES_HOY-3].concat(reg.meses))),hasta=Math.min(11,MES_HOY+1);
+  let vieja=MES_HOY;for(let m=M0;m<MES_HOY;m++)if(estado(a,m).debe>0){vieja=m;break;}
+  const desde=Math.max(M0,Math.min.apply(null,[MES_HOY-3,vieja].concat(reg.meses))),hasta=Math.min(11,MES_HOY+1);
   let chips='';
   for(let m=desde;m<=hasta;m++){const s=estado(a,m),on=reg.meses.indexOf(m)>=0;
     chips+=`<button class="chip${on?' on':''}" data-act="mes" data-m="${m}" aria-pressed="${on}" aria-label="${MESL[m]}: ${LABEL[s.e]}"><span class="dot" style="background:${DOT[s.e]}"></span>${MES[m]}</button>`;}
@@ -1243,6 +1256,9 @@ function guardarPago(forzar){
   const it=pendienteDup?pendienteDup.it:itemsPago(),bs=isBs(reg.metodo);
   const p=pendienteDup?pendienteDup.p:{concepto:reg.concepto,metodo:reg.metodo,fecha:reg.fecha,nota:reg.nota,tasa:bs&&D.tasa?D.tasa.valor:''};
   if(!forzar){const dups=revisarDuplicados(it,p.concepto);if(dups.length){pendienteDup={p,it};mostrarDuplicados(dups);return;}}
+  if(reg.reporteId&&!reg.apartado){ // antes de anotar, se aparta: así dos personas no anotan el mismo comprobante
+    if(reg.apartando)return;reg.apartando=true;const g=reg,rp=S.reportes.find(x=>x.id===reg.reporteId);
+    (rp?reclamarReporte(rp,'aprobado',null):Promise.resolve(true)).then(ok=>{g.apartando=false;if(reg!==g)return;if(ok){g.apartado=true;guardarPago(true);}else{pendienteDup=null;reg=nuevoReg();refrescar();ir('cob');}});return;}
   pendienteDup=null;
   const repId=reg.reporteId;
   const ids=[],prevPrecios=[];
@@ -1257,15 +1273,15 @@ function guardarPago(forzar){
   reg=nuevoReg();refrescar();ir('ini');mostrarGuardado();
 }
 function mostrarDuplicados(dups){
-  abrir(`<h2 id="sheetTitle">¿Pago repetido?</h2><div class="muted" style="margin:6px 0 12px">Ya hay pagos registrados para ${dups.length>1?'estos meses':'este mes'}. Puede que tu socio ya lo haya cargado.</div>
-${dups.map(d=>`<div class="card"><b>${esc(d.alumno)} · ${MESL[d.m]}</b>${d.pagos.map(e=>`<div class="kv"><span>${isoDMY(e.fecha)} · ${esc(e.metodo||'sin método')}<br><span class="muted">${e.por?'Cargado por '+esc(e.por):'Cargado en el Sheet'}</span></span><b class="num">${money(e.monto)}</b></div>`).join('')}
+  abrir(`<h2 id="sheetTitle">¿Pago repetido?</h2><div class="muted" style="margin:6px 0 12px">Ya hay pagos registrados para ${dups.length>1?'estos meses':'este mes'}. Puede que alguien de tu equipo ya lo haya cargado.</div>
+${dups.map(d=>`<div class="card"><b>${esc(d.alumno)} · ${MESL[d.m]}</b>${d.pagos.map(e=>`<div class="kv"><span>${isoDMY(e.fecha)} · ${esc(e.metodo||'sin método')}<br><span class="muted">${e.por?'Cargado por '+esc(e.por):'Cargado antes'}</span></span><b class="num">${money(e.monto)}</b></div>`).join('')}
 <div class="muted" style="margin-top:8px">Ya pagó ${money(d.pagado)}${d.tarifa?' de '+money(d.tarifa):''}. Con este pago de ${money(d.nuevo)} quedaría en <b>${money(d.pagado+d.nuevo)}</b>.</div></div>`).join('')}
 <button class="btn" data-act="no-guardar-dup">No guardar</button><button class="btn warn" data-act="guardar-igual">Guardar igual (es otro pago)</button>`);
 }
 function mostrarGuardado(){
   const u=ultimo;if(!u)return;const tot=u.items.reduce((s,x)=>s+x.monto,0);
   const tel=telDe(u.alumnos.map(buscar).filter(Boolean));
-  abrir(`<div class="ok-big">${icon('ok',110)}</div><h2 id="sheetTitle" style="text-align:center;margin:0 0 4px">Pago guardado</h2><div class="muted" style="text-align:center;margin-bottom:14px">Ya lo ve todo tu equipo</div>
+  abrir(`<div class="ok-big">${icon('ok',110)}</div><h2 id="sheetTitle" style="text-align:center;margin:0 0 4px">Pago guardado</h2><div class="muted" style="text-align:center;margin-bottom:14px">${navigator.onLine===false?'Se sube solo cuando vuelva el internet':'Lo ve todo tu equipo'}</div>
 <div class="card">${u.items.map((x,i)=>`<div class="kv${i?'':' first'}"><span>${esc(x.alumno)} · ${MESL[x.m]}</span><b class="num">${money(x.monto)}</b></div>`).join('')}<div class="kv"><b>Total · ${esc(u.metodo)}</b><b class="num">${money(tot)}</b></div></div>
 <button class="btn wa" data-act="recibo">${ic('wa','s')}Enviar recibo por WhatsApp</button>
 ${tel?'':'<div class="muted" style="margin-top:6px;text-align:center">Sin WhatsApp guardado: podrás elegir el contacto.</div>'}
@@ -1317,8 +1333,8 @@ function verAlumno(n){
     let sub=s.pag?money(s.pag):lab;if(s.esp&&s.e!=='pausa')sub=(s.pag?money(s.pag)+'/':'Esp. ')+money(s.tar);
     g+=`<div class="g-${s.e}" title="${MES[m]}: ${esc(sub||LABEL[s.e]||'')}"><i></i><span aria-hidden="true">${MES[m][0]}</span><span class="sr">${MES[m]}: ${esc(sub||LABEL[s.e]||'')}</span></div>`;}
   const pagos=a.historial.filter(h=>h.monto>0);
-  const hist=pagos.length?pagos.slice(0,6).map(h=>{const hm=mDe(h.ym);return `<div class="mov"><span class="mi">${icon('ok',34)}</span><span class="tx" style="flex:1;min-width:0"><b>${esc(h.concepto)}${hm>=0?' '+MESL[hm].toLowerCase():''}</b><span>${esc(h.metodo||'')}${h.metodo?' · ':''}${isoDMY(h.fecha)}${h.por?' · '+esc(h.por):''}</span></span><span class="amt num">+${cents(money(h.monto))}</span></div>`;}).join(''):'<div class="muted" style="padding:10px 0">Sin pagos registrados</div>';
-  let opts='';for(let k=Math.max(M0,MES_HOY-3);k<=Math.min(11,MES_HOY+1);k++)opts+=`<option value="${k}"${k===MES_HOY?' selected':''}>${mesA(k)}</option>`;
+  const hist=pagos.length?pagos.slice(0,6).map(h=>{const hm=mDe(h.ym);return `<div class="mov"><span class="mi">${icon('ok',34)}</span><span class="tx" style="flex:1;min-width:0"><b>${esc(h.concepto)}${hm!==null?' '+MESL[hm].toLowerCase():''}</b><span>${esc(h.metodo||'')}${h.metodo?' · ':''}${isoDMY(h.fecha)}${h.por?' · '+esc(h.por):''}</span></span><span class="amt num">+${cents(money(h.monto))}</span></div>`;}).join(''):'<div class="muted" style="padding:10px 0">Sin pagos registrados</div>';
+  let opts='';for(let k=M0;k<=Math.min(11,MES_HOY+1);k++)opts+=`<option value="${k}"${k===MES_HOY?' selected':''}>${mesA(k)}</option>`;
   const desdeTxt=a.alta?'Desde '+MESL[parseInt(a.alta.split('-')[1],10)-1].toLowerCase()+' '+a.alta.split('-')[0]:'Sin fecha de inicio';
   const dn=` data-n="${esc(a.nombre)}"`;
   const est=a.activo?(debeAnio?(estado(a,MES_HOY).e==='par'?'par':'debe'):estado(a,MES_HOY).e):'gris';
@@ -1347,7 +1363,7 @@ function guardarTarifa(n){const t=num($('edTar').value);if(!(t>0)){err('Tarifa i
   S.alumnos.find(x=>x.nombre===n).tarifa=t;guardar();cerrar();refrescar();toast('✓ Tarifa de '+n+': '+money(t));}
 function cambiarActivo(n){const a=S.alumnos.find(x=>x.nombre===n);a.activo=!a.activo;guardar();cerrar();refrescar();toast(a.activo?'✓ '+n+' está activo':'✓ '+n+' pasó a inactivos');}
 function marcar(n,tipo){const m=parseInt($('mkMes').value,10),k=n+'|'+ymDe(m);
-  if(tipo)S.marcas[k]=tipo;else delete S.marcas[k];delete S.precios[k];
+  if(tipo)S.marcas[k]=tipo;else delete S.marcas[k];if(!esAnt(S.precios[k]))delete S.precios[k];
   guardar();cerrar();refrescar();toast(tipo?'✓ '+MESL[m]+': no vino':'✓ '+MESL[m]+': marca y precio especial quitados');}
 function abrirPrecio(n){
   const a=buscar(n);if(!a)return;const m=parseInt($('mkMes').value,10),s=estado(a,m);
@@ -1474,45 +1490,48 @@ function editarTasa(){
   const t=D.tasa,prop=AJ().tasaFuente==='propia';
   abrir(`<h2 id="sheetTitle">Tasa ${esc(TE())}</h2><div class="muted" style="margin-top:4px">${t?'Actual: '+fmt(t.valor,4)+' ('+notaTasa(t)+')':'Sin tasa'}</div>
 ${prop?'':`<div class="card flat" style="margin-top:12px"><b style="font-size:14px">Se lee sola del BCV</b><div class="muted">Pilas toma la tasa oficial del BCV (${AJ().tasaFuente==='euro'?'euro':'dólar'}) y la renueva cada 3 horas. Si ves que no coincide, escríbela a mano: vale solo por hoy.</div><button class="btn sec sm" data-act="bcv-ya" style="margin-top:10px">Actualizar ahora</button></div>`}
-<label class="f" for="tasaMan">${prop?'Tasa de la academia':'O escríbela a mano (vale por hoy)'}</label><input class="inp" id="tasaMan" type="text" inputmode="decimal" placeholder="Ej: 245,50">
+<label class="f" for="tasaMan">${prop?'Tasa de la academia':'O escríbela a mano (vale por hoy)'}</label><input class="inp" id="tasaMan" type="text" inputmode="decimal" placeholder="Ej: ${BCV.dolar?fmt(BCV.dolar.valor,2):'950,25'}">
 <button class="btn" data-act="guardar-tasa">Guardar tasa</button>
 <div class="muted" style="margin-top:12px;text-align:center">¿Usar BCV euro, dólar o una tasa propia? Finanzas → Ajustes.</div>`);
 }
-function guardarTasa(){const v=num($('tasaMan').value);if(!(v>0)){err('Tasa inválida');return;}
+function guardarTasa(){const v=numTasa($('tasaMan').value);if(!(v>0)){err('Tasa inválida');return;}
+  if(AJ().tasaFuente==='propia'&&!esDueno()){err('La tasa propia la cambia el dueño de la academia');return;}
   if(AJ().tasaFuente==='propia')AJ().tasaPropia=v;else S.tasaManual={valor:v,fecha:HOY,fuente:AJ().tasaFuente};
   guardar();cerrar();refrescar();toast('✓ Tasa guardada');}
 
 // ---------- Ajustes ----------
 function abrirAjustes(){ajE=JSON.parse(JSON.stringify(AJ()));pintarAjustes();}
 function leerAjustes(){
+  if($('ajUsu'))ajE.usuario=$('ajUsu').value;
   if(!$('ajPago'))return;
-  ajE.academia=$('ajAcad').value;ajE.usuario=$('ajUsu').value;ajE.datosPago=$('ajPago').value;ajE.descuentoPct=num($('ajPct').value);
+  ajE.academia=$('ajAcad').value;ajE.datosPago=$('ajPago').value;ajE.descuentoPct=num($('ajPct').value);
   if($('ajTasa'))ajE.tasaPropiaTxt=$('ajTasa').value;
 }
 function pintarAjustes(keep){
   const f=ajE.tasaFuente,metsDesc=ajE.descuentoMetodos||[];
   abrir(`<h2 id="sheetTitle">Ajustes</h2>
-<label class="f" for="ajAcad">Nombre de la academia</label><input class="inp" id="ajAcad" value="${esc(ajE.academia)}">
+${!esDueno()?'':`<label class="f" for="ajAcad">Nombre de la academia</label><input class="inp" id="ajAcad" value="${esc(ajE.academia)}">`}
 <label class="f" for="ajUsu">Tu nombre <small class="muted">(sale en cada pago que anotes)</small></label><input class="inp" id="ajUsu" value="${esc(ajE.usuario)}">
-<label class="f">¿De qué es tu academia?</label><div class="chips">${EMOJIS.map(x=>`<button class="chip${x===ajE.emoji?' on':''}" data-act="ajemoji" data-v="${x}" aria-pressed="${x===ajE.emoji}" style="font-size:20px;padding:6px 12px">${x}</button>`).join('')}</div>
+${!esDueno()?'<div class="muted" style="margin-top:8px">Los datos para pagar, la tasa y el descuento los cambia el dueño de la academia.</div>':`<label class="f">¿De qué es tu academia?</label><div class="chips">${EMOJIS.map(x=>`<button class="chip${x===ajE.emoji?' on':''}" data-act="ajemoji" data-v="${x}" aria-pressed="${x===ajE.emoji}" style="font-size:20px;padding:6px 12px">${x}</button>`).join('')}</div>
 <label class="f" for="ajPago">Datos para pagar</label><textarea id="ajPago" style="min-height:110px" placeholder="Pago móvil: Banco · teléfono · cédula&#10;Zelle: correo&#10;Binance: correo">${esc(ajE.datosPago||'')}</textarea>
 <div class="muted" style="margin-top:6px">Se agregan al final de cada cobro, aviso y estado de cuenta.</div>
 <label class="f">Tasa para pagos en bolívares</label><div class="seg" style="margin-bottom:8px">${[['dolar','BCV dólar'],['euro','BCV euro'],['propia','Propia']].map(x=>`<button class="${f===x[0]?'on':''}" data-act="ajtasa" data-v="${x[0]}" aria-pressed="${f===x[0]}">${x[1]}</button>`).join('')}</div>
-${f==='propia'?`<label class="sr" for="ajTasa">Tasa propia</label><input class="inp" id="ajTasa" type="text" inputmode="decimal" placeholder="Bs por cada $ (ej. 245,50)" value="${esc(ajE.tasaPropiaTxt!==undefined?ajE.tasaPropiaTxt:(ajE.tasaPropia?coma(ajE.tasaPropia):''))}"><div class="muted" style="margin-top:6px">La tasa propia no vence: queda hasta que la cambies.</div>`:'<div class="muted">Se lee sola del BCV y se renueva cada 3 horas.</div>'}
+${f==='propia'?`<label class="sr" for="ajTasa">Tasa propia</label><input class="inp" id="ajTasa" type="text" inputmode="decimal" placeholder="Bs por cada $ (ej. ${BCV.dolar?fmt(BCV.dolar.valor,2):'950,25'})" value="${esc(ajE.tasaPropiaTxt!==undefined?ajE.tasaPropiaTxt:(ajE.tasaPropia?coma(ajE.tasaPropia):''))}"><div class="muted" style="margin-top:6px">La tasa propia no vence: queda hasta que la cambies.</div>`:'<div class="muted">Se lee sola del BCV y se renueva cada 3 horas.</div>'}
 <label class="f" for="ajPct">Descuento por pagar en divisas</label><div style="display:flex;gap:10px;align-items:center"><input class="inp" id="ajPct" type="text" inputmode="decimal" style="width:110px" value="${ajE.descuentoPct||0}"><span class="muted">% de descuento (0 = sin descuento)</span></div>
-<div class="muted" style="margin:10px 0 8px">Aplica a estos métodos:</div><div class="chips">${METODOS.map(x=>`<button class="chip${metsDesc.indexOf(x)>=0?' on':''}" data-act="ajmet" data-v="${esc(x)}" aria-pressed="${metsDesc.indexOf(x)>=0}">${esc(x)}</button>`).join('')}</div>
+<div class="muted" style="margin:10px 0 8px">Aplica a estos métodos:</div><div class="chips">${METODOS.map(x=>`<button class="chip${metsDesc.indexOf(x)>=0?' on':''}" data-act="ajmet" data-v="${esc(x)}" aria-pressed="${metsDesc.indexOf(x)>=0}">${esc(x)}</button>`).join('')}</div>`}
 <button class="btn" data-act="guardar-ajustes">Guardar ajustes</button>
-<label class="f" style="margin-top:26px">Reporte semanal por correo</label><div class="card flat"><div class="muted" style="margin-bottom:10px">Cada lunes a las 8:00 le llega a los dueños un correo con quién debe el mes anterior y el mes en curso.</div><button class="btn sec sm" data-act="reporte">${ic('mail','s')}Ver ejemplo del reporte</button></div>
+<label class="f" style="margin-top:26px">Quién debe</label><div class="card flat"><div class="muted" style="margin-bottom:10px">La lista de lo que falta por cobrar del mes anterior y de este, para verla o mandársela a tu socio.</div><button class="btn sec sm" data-act="reporte">${ic('doc','s')}Ver la lista</button></div>
 <label class="f" style="margin-top:20px">Respaldo</label><div class="card flat"><div class="muted" style="margin-bottom:10px">Tus datos están en el servidor de Pilas. Si quieres, descarga una copia para guardarla aparte. ${textoResp()}</div><button class="btn sec sm" data-act="respaldo">${ic('out','s')}Descargar respaldo</button></div>
-${OPINION_WA||WEB?`<label class="f" style="margin-top:20px">Sobre este prototipo</label><div class="card flat">${OPINION_WA?`<a class="btn wa" style="margin-top:0" href="${esc(opinionHref())}" target="_blank" rel="noopener">${ic('wa','s')}Danos tu opinión</a>`:''}${WEB?`${instalada()?'':`<button class="btn sec" data-act="instalar">${ic('out','s')}Cómo instalarla</button>`}`:''}</div>`:''}
+${OPINION_WA||WEB?`<label class="f" style="margin-top:20px">Ayúdanos a mejorar Pilas</label><div class="card flat">${OPINION_WA?`<a class="btn wa" style="margin-top:0" href="${esc(opinionHref())}" target="_blank" rel="noopener">${ic('wa','s')}Danos tu opinión</a>`:''}${WEB?`${instalada()?'':`<button class="btn sec" data-act="instalar">${ic('out','s')}Cómo instalarla</button>`}`:''}</div>`:''}
 <label class="f" style="margin-top:20px">Tu cuenta</label><div class="card flat"><div class="muted" style="margin-bottom:10px">Entraste como <b>${esc(nbAcad?nbAcad.email:'')}</b> en <b>${esc(nbAcad?nbAcad.nombre:'')}</b> (${esDueno()?'dueño':'ayudante'}). Lo que anotes lo ve todo tu equipo. <span id="shEstado">${esc(textoEstadoSh())}</span></div><button class="btn sec sm" data-act="sh-sync">Actualizar ahora</button> <button class="btn sec sm" data-act="equipo" style="margin-top:8px">Equipo</button>${shEst.error==='MUCHOS'?' <button class="btn sec sm" data-act="nb-masivo" style="margin-top:8px">Subir los borrados igual</button>':''}${shEst.pend&&shEst.error&&shEst.error!=='SIN_RED'?' <button class="btn warn sm" data-act="nb-descartar" style="margin-top:8px">Descartar cambios sin subir</button>':''} <button class="btn warn sm" data-act="nb-salir" style="margin-top:8px">Cerrar sesión</button></div>
-${!esDueno()?'':`<label class="f" style="margin-top:20px">Traer datos de la app madre</label><div class="card flat"><div class="muted" style="margin-bottom:10px">${S.importado?`Traídos del Excel el ${esc(fechaImp())}: ${esc(S.importado.alumnos)} alumnos y ${esc(S.importado.movs)} movimientos. `:''}Si tu academia lleva sus cobros en la app madre (Google Sheet), trae su Excel. <b>Reemplaza todo lo que hay en la academia, para todo el equipo.</b></div>
+${!esDueno()?'':`<label class="f" style="margin-top:20px">Traer datos desde un Excel</label><div class="card flat"><div class="muted" style="margin-bottom:10px">${S.importado?`Traídos del Excel el ${esc(fechaImp())}: ${esc(S.importado.alumnos)} alumnos y ${esc(S.importado.movs)} movimientos. `:''}Sirve para el Excel del Sheet de Slice, con las pestañas Control de Pagos e Ingresos. <b>Reemplaza todo lo que hay en la academia, para todo el equipo.</b></div>
 <button class="btn sec sm" data-act="importar">${ic('doc','s')}${S.importado?'Actualizar desde el Excel':'Elegir el Excel'}</button><button class="btn sec sm" data-act="como-excel" style="margin-top:8px">Cómo sacar el Excel del Sheet</button>${D.alumnos.length?'<button class="btn warn sm" data-act="vaciar" style="margin-top:8px">Borrar todos los datos de la academia</button>':''}</div>`}`,keep);
 }
 function guardarAjustesUI(){
   leerAjustes();
+  if(!esDueno()){S.ajustes.usuario=(ajE.usuario||'').trim();ajE=null;guardar();cerrar();refrescar();toast('✓ Tu nombre quedó guardado');return;}
   if(!ajE.academia.trim()){err('Escribe el nombre de la academia');return;}
-  if(ajE.tasaFuente==='propia'){const v=num(ajE.tasaPropiaTxt!==undefined?ajE.tasaPropiaTxt:ajE.tasaPropia);if(!(v>0)){err('Escribe la tasa de la academia');return;}ajE.tasaPropia=v;}
+  if(ajE.tasaFuente==='propia'){const v=ajE.tasaPropiaTxt!==undefined?numTasa(ajE.tasaPropiaTxt):ajE.tasaPropia;if(!(v>0)){err('Escribe la tasa de la academia');return;}ajE.tasaPropia=v;}
   if(!(ajE.descuentoPct>=0&&ajE.descuentoPct<100)){err('El descuento debe estar entre 0 y 99%');return;}
   delete ajE.tasaPropiaTxt;ajE.academia=ajE.academia.trim();ajE.usuario=ajE.usuario.trim();
   S.ajustes=ajE;ajE=null;guardar();cerrar();refrescar();toast('✓ Ajustes guardados');
@@ -1522,15 +1541,19 @@ function pendientesDelMes(m){
   return l.sort((x,y)=>y.debe-x.debe||x.nombre.localeCompare(y.nombre));
 }
 function verReporte(){
-  const meses=[MES_HOY-1,MES_HOY].filter(m=>m>=0),bloques=meses.map(m=>({m,lista:pendientesDelMes(m)}));
+  const meses=[MES_HOY-1,MES_HOY].filter(m=>m>=M0),bloques=meses.map(m=>({m,lista:pendientesDelMes(m)}));
   const total=bloques.reduce((s,b)=>s+b.lista.reduce((t,x)=>t+x.debe,0),0),hoy=isoDMY(HOY);
-  abrir(`<h2 id="sheetTitle">Reporte semanal</h2><div class="muted" style="margin:4px 0 12px">Asunto: ${esc(ACAD())} · Pendientes de pago al ${hoy.slice(0,5)} — ${money(total)} por cobrar</div>
+  abrir(`<h2 id="sheetTitle" style="margin-bottom:12px">Quién debe</h2>
 <div class="repo"><b style="display:block;font-size:17px">Pendientes de pago</b><div class="muted" style="margin-bottom:10px">${esc(ACAD())} · corte al ${hoy}</div>
 <div class="tot"><span class="muted" style="font-size:12px;letter-spacing:.06em">TOTAL POR COBRAR</span><b class="num">${money(total)}</b></div>
 ${bloques.map(b=>`<div class="sech" style="margin:16px 0 4px"><span>${mesA(b.m)}</span><span class="num">${money(b.lista.reduce((s,x)=>s+x.debe,0))}</span></div>${b.lista.length?b.lista.map(x=>{const det=(x.pagado>0?'pagó '+money(x.pagado)+' de '+money(x.tarifa):'')+(x.especial?(x.pagado>0?' · ':'')+'precio especial':'');return `<div class="kv"><span>${esc(x.nombre)}${det?`<br><span class="muted">${det}</span>`:''}</span><b class="num" style="color:${x.pagado>0?'var(--warn-ink)':'var(--bad-ink)'}">${money(x.debe)}</b></div>`;}).join(''):'<div class="muted">Nadie debe este mes.</div>'}`).join('')}</div>
-<p class="muted" style="margin-top:12px">Es una vista previa: el correo real lo manda la app madre desde Google.</p>
+<button class="btn wa" data-act="reporte-wa">${ic('wa','s')}Mandar por WhatsApp</button>
 <button class="btn sec" data-act="ajustes">Volver a Ajustes</button>`);
 }
+
+function enviarReporteWa(){const ms=[MES_HOY-1,MES_HOY].filter(m=>m>=M0);let total=0;
+  const b=ms.map(m=>{const l=pendientesDelMes(m);total+=l.reduce((t,x)=>t+x.debe,0);return '*'+mesA(m)+'*\n'+(l.length?l.map(x=>'• '+x.nombre+': '+money(x.debe)+(x.pagado>0?' (pagó '+money(x.pagado)+' de '+money(x.tarifa)+')':'')).join('\n'):'Nadie debe');});
+  abrirMensaje('Quién debe','Es para tu equipo: no lo mandes al grupo de las familias.','*'+ACAD()+'* · Pendientes al '+isoDMY(HOY)+'\n\n'+b.join('\n\n')+'\n\n*Total por cobrar: '+money(r2(total))+'*','');}
 
 // ---------- Aviso al grupo ----------
 const AVISOS=[
@@ -1558,7 +1581,11 @@ const famNombre=a=>a.familia?'Familia '+a.familia:a.nombre;
 const pendientes=()=>(S.reportes||[]).filter(r=>r.estado==='pendiente');
 function deudaFamilia(a){const g=grupoDe(a),it=[];for(let m=M0;m<=MES_HOY;m++)g.forEach(x=>{const s=estado(x,m);if(s.debe>0)it.push({alumno:x.nombre,m,debe:s.debe});});return it;}
 // Reparte lo pagado entre las deudas de la familia, de la más vieja a la más nueva
-function repartir(a,monto){let r=monto;const items=[];for(const i of deudaFamilia(a)){if(r<=0.009)break;const x=Math.min(i.debe,r);items.push({alumno:i.alumno,m:i.m,ym:ymDe(i.m),monto:r2(x)});r=r2(r-x);}return {items,sobra:r2(Math.max(0,r))};}
+// Si pagó justo lo que sale con el descuento por divisas, esos meses quedan saldados con su descuento.
+function repartir(a,monto,metodo){let r=monto,desc=0;const items=[],deu=deudaFamilia(a),aj=AJ(),pct=aj.descuentoPct||0;
+  if(pct>0&&(aj.descuentoMetodos||[]).indexOf(metodo)>=0){let t=0;for(let k=0;k<deu.length;k++){t=r2(t+(deu[k].dd=debeConDesc(buscar(deu[k].alumno),deu[k].m)));if(!(deu[k].dd>0))break;if(Math.abs(t-monto)<0.05){desc=k+1;break;}}}
+  if(desc)return {items:deu.slice(0,desc).map(i=>({alumno:i.alumno,m:i.m,ym:ymDe(i.m),monto:i.dd,cubre:i.debe,precio:r2(estado(buscar(i.alumno),i.m).pag+i.dd),motivo:'Descuento '+pct+'% por pago en '+metodo})),sobra:0,desc:true};
+  for(const i of deu){if(r<=0.009)break;const x=Math.min(i.debe,r);items.push({alumno:i.alumno,m:i.m,ym:ymDe(i.m),monto:r2(x),cubre:r2(x)});r=r2(r-x);}return {items,sobra:r2(Math.max(0,r))};}
 function horaRep(f){const d=f.slice(0,10),h=f.slice(11,16);return (d===HOY?'hoy':isoDMY(d).slice(0,5))+(h?' · '+h:'');}
 let rep={a:null,tab:'debo',img:null,moneda:'USD',metodo:'Pago móvil',monto:'',ref:'',enviado:false};
 function abrirRep(n){const a=buscar(n);if(!a)return;rep={a,tab:'debo',img:null,moneda:'USD',metodo:'Pago móvil',monto:'',ref:'',enviado:false};$('rep').classList.add('on');pintarRep();$('rep').scrollTop=0;}
@@ -1569,7 +1596,7 @@ const montoRep=r=>r.moneda==='Bs'?moneyBs(r.monto):money(r.monto);
 function pintarRep(keep){
   const a=buscar(rep.a.nombre)||rep.a;rep.a=a;
   const it=deudaFamilia(a),tot=r2(it.reduce((s,i)=>s+i.debe,0)),tasa=D.tasa?D.tasa.valor:0,ult=ultimoReporte(a),aj=AJ();
-  const enviado=r2(pendientes().filter(r=>r.key===famKey(a)).reduce((s,r)=>s+r.montoUsd,0)),falta=r2(Math.max(0,tot-enviado));
+  const enviado=r2(pendientes().filter(r=>r.key===famKey(a)).reduce((s,r)=>{const p=repartir(a,r.montoUsd,r.metodo);return s+(p.desc?p.items.reduce((t,x)=>t+x.cubre,0):r.montoUsd);},0)),falta=r2(Math.max(0,tot-enviado));
   const ini=(ACAD().replace(/^(academia|club|escuela)\s+(de\s+)?/i,'').trim()[0]||'A').toUpperCase();
   const ojoLogo='<svg width="34" height="34" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11.5" fill="#FFD23F" stroke="#F5F3EE" stroke-width="3"/><circle cx="19" cy="13" r="4.8" fill="#0F1B3D"/></svg>';
   let chip='';
@@ -1624,7 +1651,7 @@ function enviarReporte(){
   const r={id:++S.seq,key:famKey(a),nombre:famNombre(a),alumnos:grupoDe(a).map(x=>x.nombre),fecha:HOY+'T'+pad(d.getHours())+':'+pad(d.getMinutes()),monto:v,moneda:rep.moneda,montoUsd:rep.moneda==='Bs'?r2(v/t):v,metodo:rep.metodo,ref:rep.ref.trim(),img:rep.img,estado:'pendiente',motivo:''};
   S.reportes.push(r);
   S.reportes.forEach((x,i)=>{if(x.estado!=='pendiente'&&i<S.reportes.length-10)x.img=null;});
-  if(!guardar()){r.img=null;guardar();toast('La imagen era muy pesada para este teléfono de prueba: se guardó sin la imagen');}
+  if(!guardar()){r.img=null;guardar();toast('La imagen era muy pesada para este teléfono: se guardó sin la imagen');}
   rep.enviado=true;rep.img=null;rep.ref='';rep.monto='';refrescar();pintarRep();
 }
 // ---------- Bandeja "Por confirmar" (lo que ve el dueño) ----------
@@ -1638,28 +1665,29 @@ function verImagen(id){const r=S.reportes.find(x=>x.id===id);if(!r||!r.img)retur
 function alumnoDe(r){for(const n of r.alumnos){const a=buscar(n);if(a)return a;}return null;}
 function abrirAprobar(id){
   const r=S.reportes.find(x=>x.id===id);if(!r)return;const a=alumnoDe(r);if(!a){err('Esa familia ya no está en Pilas');return;}
-  const p=repartir(a,r.montoUsd);
+  const p=repartir(a,r.montoUsd,r.metodo);
   abrir(`<h2 id="sheetTitle">Aprobar pago</h2><div class="muted" style="margin-top:4px">${esc(r.nombre)} · ${horaRep(r.fecha)}</div>
 ${r.img?`<img class="full lim" src="${esc(r.img)}" alt="Comprobante de ${esc(r.nombre)}" data-act="rep-img" data-id="${r.id}">`:''}
 <div class="card"><div class="kv first"><span>Reportó</span><b class="num">${r.moneda==='Bs'?moneyBs(r.monto)+'<br><span class="muted">≈ '+money(r.montoUsd)+'</span>':money(r.monto)}</b></div><div class="kv"><span>Método</span><b>${esc(r.metodo)}</b></div>${r.ref?`<div class="kv"><span>Referencia</span><b>${esc(r.ref)}</b></div>`:''}</div>
-${p.items.length?`<label class="f">Se anota así</label><div class="card">${p.items.map((x,k)=>`<div class="kv${k?'':' first'}"><span>${esc(x.alumno)} · ${MESL[x.m]}</span><b class="num">${money(x.monto)}</b></div>`).join('')}${p.sobra?`<div class="muted" style="margin-top:8px">Sobran ${money(p.sobra)} que no cubren ninguna deuda: ajústalo antes de anotar.</div>`:''}</div>
+${p.items.length?`<label class="f">Se anota así</label><div class="card">${p.items.map((x,k)=>`<div class="kv${k?'':' first'}"><span>${esc(x.alumno)} · ${MESL[x.m]}</span><b class="num">${money(x.monto)}</b></div>`).join('')}${p.desc?`<div class="muted" style="margin-top:8px">Con el descuento del ${AJ().descuentoPct}% por divisas, queda todo saldado.</div>`:''}${p.sobra?`<div class="muted" style="margin-top:8px">Sobran ${money(p.sobra)} que no cubren ninguna deuda: ajústalo antes de anotar.</div>`:''}</div>
 <p class="muted">Antes de aprobar, revisa en tu banco que el pago llegó.</p>
 <button class="btn" data-act="rep-ok" data-id="${r.id}">${ic('check','s')}Aprobar y anotar</button>`:`<div class="card"><b>Esta familia no tiene deudas pendientes.</b><div class="muted">Puede ser un pago repetido o un adelanto. Ajústalo en Registrar o recházalo.</div></div>`}
 <button class="btn sec" data-act="rep-ajustar" data-id="${r.id}">Ajustar antes de anotar</button><button class="btn warn" data-act="rep-rechazar" data-id="${r.id}">Rechazar</button>`);
 }
 async function aprobarReporte(id){
   const r=S.reportes.find(x=>x.id===id);if(!r)return;const a=alumnoDe(r);if(!a)return;
-  const p=repartir(a,r.montoUsd);if(!p.items.length)return;
+  const p=repartir(a,r.montoUsd,r.metodo);if(!p.items.length)return;
   if(!(await reclamarReporte(r,'aprobado',null)))return;
-  const tasa=r.moneda==='Bs'&&r.montoUsd?r2(r.monto/r.montoUsd):'',ids=[];
-  p.items.forEach(x=>{const ing={id:++S.seq,fecha:HOY,alumno:x.alumno,concepto:'Mensualidad',metodo:r.metodo,monto:x.monto,ym:x.ym,nota:'Comprobante enviado por el representante'+(r.ref?' · ref '+r.ref:''),bs:tasa?r2(x.monto*tasa):'',tasa,por:'Link de la familia'};S.ingresos.push(ing);ids.push(ing.id);});
+  const tasa=r.moneda==='Bs'&&r.montoUsd?r2(r.monto/r.montoUsd):'',ids=[],prevPrecios=[];
+  p.items.forEach(x=>{const ing={id:++S.seq,fecha:HOY,alumno:x.alumno,concepto:'Mensualidad',metodo:r.metodo,monto:x.monto,ym:x.ym,nota:'Comprobante enviado por el representante'+(r.ref?' · ref '+r.ref:''),bs:tasa?r2(x.monto*tasa):'',tasa,por:'Link de la familia'};S.ingresos.push(ing);ids.push(ing.id);
+    if(x.precio>0){const k=x.alumno+'|'+x.ym;prevPrecios.push([k,S.precios[k]||null]);S.precios[k]={precio:x.precio,motivo:x.motivo};}});
   r.estado='aprobado';guardar();
-  ultimo={ids,prevPrecios:[],items:p.items,metodo:r.metodo,concepto:'Mensualidad',fecha:HOY,tasa,recibo:ids[0],alumnos:p.items.map(x=>x.alumno).filter((v,i,s)=>s.indexOf(v)===i),reporteId:id};
+  ultimo={ids,prevPrecios,items:p.items,metodo:r.metodo,concepto:'Mensualidad',fecha:HOY,tasa,recibo:ids[0],alumnos:p.items.map(x=>x.alumno).filter((v,i,s)=>s.indexOf(v)===i),reporteId:id};
   refrescar();mostrarGuardado();
 }
 function ajustarReporte(id){
   const r=S.reportes.find(x=>x.id===id);if(!r)return;const a=alumnoDe(r);if(!a)return;
-  const p=repartir(a,r.montoUsd),quien=p.items.length?p.items[0].alumno:a.nombre,propios=p.items.filter(x=>x.alumno===quien);
+  const p=repartir(a,r.montoUsd,r.metodo),quien=p.items.length?p.items[0].alumno:a.nombre,propios=p.items.filter(x=>x.alumno===quien);
   cerrar();elegirAlumno(quien,propios.length?propios.map(x=>x.m):null);
   reg.reporteId=id;reg.metodo=r.metodo;reg.nota='Comprobante enviado por el representante'+(r.ref?' · ref '+r.ref:'');
   propios.forEach(x=>{reg.montos[x.m]=x.monto;});
@@ -1763,12 +1791,11 @@ const esIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platfor
 function instalada(){try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}catch(e){return false;}}
 function opinionHref(){return waHref(OPINION_WA,'Hola, probé Pilas ('+MARCA+'). Mi opinión: ');}
 function instalar(){
-  const ios=`<div class="card"><b>En iPhone (Safari)</b><div class="muted" style="margin-top:6px;line-height:1.55">1. Toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).<br>2. Toca <b>Agregar a inicio</b> o <b>Agregar a pantalla de inicio</b>. Si no aparece, desliza la lista hacia abajo.<br>3. Toca <b>Agregar</b>.</div><div class="muted" style="margin-top:8px;line-height:1.5"><b>Instálala antes de anotar nada:</b> en iPhone, Safari y la app instalada no comparten lo guardado.</div></div>`;
+  const ios=`<div class="card"><b>En iPhone (Safari)</b><div class="muted" style="margin-top:6px;line-height:1.55">1. Toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).<br>2. Toca <b>Agregar a inicio</b> o <b>Agregar a pantalla de inicio</b>. Si no aparece, desliza la lista hacia abajo.<br>3. Toca <b>Agregar</b>.</div><div class="muted" style="margin-top:8px;line-height:1.5">La primera vez que la abras te pide entrar con tu correo, aunque ya hayas entrado en Safari.</div></div>`;
   const and=`<div class="card"><b>En Android (Chrome)</b><div class="muted" style="margin-top:6px;line-height:1.55">1. Toca el menú <b>⋮</b> arriba a la derecha.<br>2. Toca <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.<br>3. Confirma.</div></div>`;
   const win=`<div class="card"><b>En la computadora (Windows, con Edge o Chrome)</b><div class="muted" style="margin-top:6px;line-height:1.55">1. Abre este link en <b>Edge</b> o <b>Chrome</b>.<br>2. Toca el ícono de <b>Instalar</b> a la derecha de la barra de direcciones. Si no lo ves, abre el menú <b>⋯</b> o <b>⋮</b> y busca <b>Instalar</b>.<br>3. Confirma. Queda en el menú Inicio y puedes anclarla a la barra de tareas.</div></div>`;
   abrir(`<h2 id="sheetTitle">Instalar Pilas</h2><p class="muted" style="margin:6px 0 14px">Queda en tu pantalla de inicio con su ícono y abre a pantalla completa, como una app.</p>
-${promptInstalar?`<button class="btn" data-act="instalar-ya" style="margin:0 0 14px">${ic('out','s')}Instalar ahora</button>`:''}${esIOS()?ios+and+win:esMovil()?and+ios+win:win+and+ios}
-<p class="muted">Instálala desde el link del navegador donde vas a entrar: en iPhone, Safari y la app instalada no comparten la sesión.</p>`);
+${promptInstalar?`<button class="btn" data-act="instalar-ya" style="margin:0 0 14px">${ic('out','s')}Instalar ahora</button>`:''}${esIOS()?ios+and+win:esMovil()?and+ios+win:win+and+ios}`);
 }
 if(WEB){
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e;});
@@ -1791,7 +1818,7 @@ function pintarSello(){const el=$('sello');if(!el)return;
 function tarjetaTraer(){
   return `<div class="card traer"><div class="k">${esc(ACAD())}</div><h2>Empieza con tus alumnos</h2>
 <div class="muted" style="font-size:15px;line-height:1.5">Agrega a tus alumnos con su mensualidad. Desde ahí, Pilas te dice quién te debe y te deja cobrar por WhatsApp.</div>
-<button class="btn" data-act="nuevo">${ic('plus','s')}Agregar un alumno</button>${esDueno()?`<button class="btn sec" data-act="importar">${ic('doc','s')}Traer el Excel de la app madre</button>`:''}</div>`;}
+<button class="btn" data-act="nuevo">${ic('plus','s')}Agregar un alumno</button></div>`;}
 function avisosImport(){return '';
   const tip=(b,t)=>`<button class="tip" data-act="importar"><span class="ico">${ic('doc')}</span><span><b>${b}</b><span class="t">${t}</span></span></button>`;
   if(ANIO_DATOS)return tip('Estás viendo '+ANIO_DATOS+' completo','Pilas trabaja un año a la vez. Cuando el Sheet tenga '+(ANIO_DATOS+1)+', trae el Excel de nuevo.');
@@ -1807,7 +1834,7 @@ function elegirExcel(){const inp=$('archivoExcel');inp.value='';inp.click();}
 const ERR_IMP={
   NAVEGADOR:['Este navegador no puede abrir el Excel','Actualiza el teléfono, o abre Pilas en Chrome o Safari al día.'],
   NO_XLSX:['Ese archivo no es un Excel','Descarga el Sheet como Microsoft Excel (.xlsx) y elígelo de nuevo.'],
-  SIN_PESTANAS:['Ese Excel no es el de la app madre','Le faltan las pestañas Control de Pagos e Ingresos.'],
+  SIN_PESTANAS:['Ese Excel no tiene el formato que Pilas lee','Le faltan las pestañas Control de Pagos e Ingresos.'],
   SIN_ALUMNOS:['El Excel no trae alumnos','La pestaña Control de Pagos está vacía.'],
   FUTURO:['Ese Excel es del año que viene','Tráelo desde el 1 de enero.']};
 function errorImport(c){const e=ERR_IMP[c]||['No se pudo leer el Excel','Descárgalo otra vez del Sheet y vuelve a intentarlo.'];
@@ -1851,7 +1878,7 @@ ${z.gastos?fila('Gastos',z.gastos,money(z.totalGastos)):''}
 </div>
 ${av.length?`<label class="f">Para que lo sepas</label><div class="card" style="padding:2px 16px">${av.map(a=>`<div class="aviso-imp"><span class="ico">${ic(a[0],'s')}</span><span><b>${esc(a[1])}</b><span class="t">${esc(a[2])}</span></span></div>`).join('')}</div>`:''}
 ${z.quedan.length?`<div class="muted" style="margin:12px 2px 0">Se quedan en el Sheet: ${esc(lista(z.quedan))}.</div>`:''}
-${reemplaza?`<div class="muted" style="margin:8px 2px 0"><b>Ojo:</b> reemplaza lo que hay en este teléfono, también lo que anotaste aquí.</div>`:''}
+${reemplaza?`<div class="muted" style="margin:8px 2px 0"><b>Ojo:</b> reemplaza todos los alumnos, pagos y gastos de la academia, para todo el equipo. No se puede deshacer.</div>`:''}
 <button class="btn" data-act="confirm-importar" style="margin-top:16px">${reemplaza?'Reemplazar con este Excel':'Traer a Pilas'}</button>
 <button class="btn sec" data-act="cerrar">Cancelar</button>`);
 }
@@ -1881,7 +1908,7 @@ function diasResp(){const u=S.ultimoResp,t=u?new Date(u):null;if(!t||isNaN(t))re
 function textoResp(){const d=diasResp();return d<0?'Todavía no has guardado ningún respaldo de estos datos.':'Último respaldo: '+(d===0?'hoy':d===1?'ayer':'hace '+d+' días')+'.';}
 function pideResp(){return false&&!S.demo&&S.alumnos&&S.alumnos.length>0&&(diasResp()<0||diasResp()>=14);}
 function pedirPersistencia(){try{if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(p=>{if(!p&&navigator.storage.persist)return navigator.storage.persist();}).catch(()=>{});}catch(e){}}
-function desdeAjustes(){return !!$('ajAcad');}
+function desdeAjustes(){return !!$('ajUsu');}
 function volverAjustes(){if(ajE)pintarAjustes(true);else cerrar();}
 function marcarResp(){S.ultimoResp=new Date().toISOString();guardar();pedirPersistencia();refrescar();
   if(desdeAjustes()||ajE)volverAjustes();else cerrar();
@@ -2012,11 +2039,12 @@ async function nbSinHuerfanos(o){
   o.ing.forEach(r=>{if(r.alumno_id&&!hay.has(r.alumno_id))r.alumno_id=null;});
   o.marca=o.marca.filter(r=>hay.has(r.alumno_id));o.pre=o.pre.filter(r=>hay.has(r.alumno_id));
 }
-async function nbSubir(o){
-  try{await nbSubirYa(o);}
-  catch(e){if(!(e&&e.code==='23503'))throw e;await nbSinHuerfanos(o);await nbSubirYa(o);}
+// "foto" es lo que había al calcular los cambios: lo que se anote mientras suben queda pendiente para la próxima
+async function nbSubir(o,foto){
+  try{await nbSubirYa(o,foto);}
+  catch(e){if(!(e&&e.code==='23503'))throw e;await nbSinHuerfanos(o);await nbSubirYa(o,foto);}
 }
-async function nbSubirYa(o){
+async function nbSubirYa(o,foto){
   const A=nbAcad.id;
   for(const t of trozos(o.alu,400))await nbOk(sb.from('alumnos').upsert(t,{onConflict:'id'}));
   for(const t of trozos(o.ing,400))await nbOk(sb.from('pagos').upsert(t,{onConflict:'id'}));
@@ -2032,7 +2060,7 @@ async function nbSubirYa(o){
   for(const t of trozos(o.aluDel,200))await nbOk(sb.from('alumnos').delete().eq('academia_id',A).in('id',t));
   for(const c of o.comp)await nbOk(sb.from('comprobantes').update(datosRevision(c.estado,c.motivo)).eq('academia_id',A).eq('id',c.id));
   if(o.aj)await nbOk(sb.from('academias').update({ajustes:o.aj,nombre:(o.aj.academia||'').trim()||nbAcad.nombre,emoji:o.aj.emoji||null}).eq('id',A));
-  guardarBase(snapNube());
+  guardarBase(foto);
   try{localStorage.removeItem(NB_MASIVO);}catch(e){}
 }
 async function nbTodas(t,orden){let out=[],d=0;for(;;){const {data,error}=await sb.from(t).select('*').eq('academia_id',nbAcad.id).order(orden).order('id').range(d,d+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;d+=1000;}return out;}
@@ -2086,7 +2114,7 @@ async function shSync(leer){
     else{
       const o=nbOps();
       if(o.borra>15&&!masivoOk())throw new Error('MUCHOS');
-      if(o.n)await nbSubir(o);
+      if(o.n)await nbSubir(o,snapNube());
       if(leer&&puedoRefrescar())await nbTraer();
     }
     shEst.ultimo=new Date().toISOString();shEst.error='';
@@ -2138,6 +2166,7 @@ async function nbReportes(co,alumnos,nuevoId){
 async function reclamarReporte(r,estado,motivo){
   if(!r.sid||!conectado()||navigator.onLine===false)return true;
   try{const {data,error}=await sb.from('comprobantes').update(datosRevision(estado,motivo)).eq('academia_id',nbAcad.id).eq('id',r.sid).eq('estado','por_confirmar').select('id');
+    if(!error&&data.length&&nbBase){const b=(nbBase.reportes||[]).find(x=>x.sid===r.sid);if(b){b.estado=estado;b.motivo=motivo||'';guardarBase(nbBase);}} // así, si se deshace, el servidor se entera
     if(error||data.length)return true;
     cerrar();toast('Otra persona del equipo ya revisó este comprobante','OK',ocultarToast,6000);programarSync(100,true);return false;
   }catch(e){return true;}
@@ -2201,7 +2230,7 @@ async function famEnviar(v,t){
     if(btn){btn.disabled=false;btn.textContent='Enviar comprobante';}}
   finally{famEnviando=false;}
 }
-// ---------- Cuenta: entrar con el código del correo ----------
+// ---------- Cuenta: entrar con correo y contraseña ----------
 let lg={paso:'correo',email:'',academias:[],ocupado:false};
 function mostrarLogin(paso){lg.paso=paso||lg.paso;$('login').classList.add('on');document.body.classList.add('con-login');pintarLogin();}
 function ocultarLogin(){$('login').classList.remove('on');document.body.classList.remove('con-login');}
@@ -2223,7 +2252,7 @@ function pintarLogin(){
   else if(lg.paso==='nueva')h=`<h1>Tu contraseña nueva</h1>${cP('lgPass',true)}
 <button class="btn" data-act="lg-nueva"${lg.ocupado?' disabled':''}>${lg.ocupado?'Guardando…':'Guardar y entrar'}</button>`;
   else if(lg.paso==='elegir')h=`<h1>¿A qué academia entras?</h1>${lg.academias.map((a,i)=>`<button class="btn sec" data-act="lg-elegir" data-v="${i}">${esc((a.emoji||'')+' '+a.nombre)} · ${a.rol==='dueno'?'dueño':'ayudante'}</button>`).join('')}<button class="btn sec" data-act="lg-crear-abrir">Crear otra academia</button>`;
-  else if(lg.paso==='crear')h=`<h1>Crea tu academia</h1><p class="muted">Tu correo todavía no está en ninguna academia. Si alguien te invitó, pídele que revise que puso <b>${esc(lg.email)}</b>. Si es tu academia, créala aquí.</p>
+  else if(lg.paso==='crear')h=`<h1>Crea tu academia</h1><p class="muted">${lg.academias.length?'Queda aparte de las que ya tienes: cada una con sus alumnos y sus cobros.':`Tu correo todavía no está en ninguna academia. Si alguien te invitó, pídele que revise que puso <b>${esc(lg.email)}</b>. Si es tu academia, créala aquí.`}</p>
 <label class="f" for="lgAcad">Nombre de la academia</label><input class="inp" id="lgAcad" maxlength="80" placeholder="Ej: Academia de Tenis Los Altos">
 <label class="f">¿De qué es tu academia?</label><div class="chips" id="lgEmo">${EMOJIS.map((e,i)=>`<button class="chip${i===0?' on':''}" data-act="lg-emo" data-v="${e}">${e}</button>`).join('')}</div>
 <button class="btn" data-act="lg-crear"${lg.ocupado?' disabled':''}>${lg.ocupado?'Creando…':'Crear academia'}</button><button class="btn sec" data-act="lg-salir">Salir</button>`;
@@ -2232,8 +2261,9 @@ function pintarLogin(){
 }
 function errLogin(t){toast('⚠️ '+t,'OK',ocultarToast,7000);}
 function textoErrAuth(e){const m=(e&&e.message)||'';const c=e&&(e.code||'');
-  if(/rate|too many|security purposes/i.test(m)||c==='over_email_send_rate_limit'||c==='over_request_rate_limit')return 'Pediste muchos códigos seguidos. Espera unos minutos y prueba otra vez.';
-  if(/expired|invalid/i.test(m)||c==='otp_expired')return 'Ese código no sirve o ya venció. Pide uno nuevo.';
+  if(/rate|too many|security purposes/i.test(m)||c==='over_email_send_rate_limit'||c==='over_request_rate_limit')return 'Van muchos intentos seguidos. Espera unos minutos y prueba otra vez.';
+  if(c==='email_address_invalid'||/email.*invalid|invalid.*email/i.test(m))return 'Ese correo no existe o está mal escrito. Revísalo.';
+  if(/expired|invalid/i.test(m)||c==='otp_expired')return 'Ese link ya no sirve o venció. Pide uno nuevo.';
   if(navigator.onLine===false||/fetch|network/i.test(m))return 'Sin internet. Conéctate y prueba otra vez.';
   try{console.warn('Pilas auth',e);}catch(x){}
   return 'Algo falló de nuestro lado. Prueba otra vez en un momento.';}
@@ -2346,7 +2376,7 @@ async function nbArrancar(){
   nbEscuchar();shSync(true);
   // Revisa en segundo plano que sigue en la academia (y acepta invitaciones nuevas)
   sb.rpc('entrar').then(({data,error})=>{if(error||!data)return;const a=data.find(x=>x.academia_id===nbAcad.id);
-    if(!a){toast('⚠️ Ya no estás en '+nbAcad.nombre+'. Entra de nuevo.','OK',ocultarToast,8000);return;}
+    if(!a){const n=nbAcad.nombre;nbAcad=null;try{[KEY,NB_BASE,NB_ACAD,NB_MASIVO].forEach(k=>localStorage.removeItem(k));}catch(e){}recargarCon('⚠️ Ya no estás en el equipo de '+n);return;}
     if(a.rol!==nbAcad.rol||a.nombre!==nbAcad.nombre){nbAcad.rol=a.rol;nbAcad.nombre=a.nombre;guardarAcad();}});
 }
 
@@ -2359,13 +2389,18 @@ function abrirEditar(n){
   if(a.alta&&!hay)opts=`<option value="${esc(a.alta)}" selected>${esc(a.alta)}</option>`+opts;
   abrir(`<h2 id="sheetTitle">Editar alumno</h2>
 <label class="f" for="eaNom">Nombre y apellido</label><input class="inp" id="eaNom" value="${esc(a.nombre)}" autocapitalize="words" autocomplete="off">
-<label class="f" for="eaTar">Mensualidad</label><div class="money"><span>$</span><input id="eaTar" type="text" inputmode="decimal" value="${coma(a.tarifa)}"></div>
+<label class="f" for="eaTar">Mensualidad</label><div class="money"><span>$</span><input id="eaTar" type="text" inputmode="decimal" value="${coma(a.tarifa)}" data-antes="${a.tarifa}"></div>
+<div id="eaDesdeC" class="hidden"><label class="f" for="eaDesde">La mensualidad nueva vale desde</label><select id="eaDesde">${opcDesde(n)}</select><div class="muted" style="margin-top:6px">Los meses de antes quedan con la mensualidad que tenían.</div></div>
 <label class="f" for="eaWa">WhatsApp del alumno o representante</label><input class="inp" id="eaWa" type="tel" placeholder="0414 123 4567" value="${esc(a.whatsapp||'')}">
 <label class="f" for="eaFam">Familia (el mismo nombre agrupa a los hermanos)</label><input class="inp" id="eaFam" list="dlFam" placeholder="Ej: Rojas" value="${esc(a.familia||'')}">${familiasDatalist()}
 <label class="f" for="eaAlta">Empezó en</label><select id="eaAlta">${a.alta?'':'<option value="" selected>Sin fecha</option>'}${opts}</select>
 <div class="toggle" style="margin-top:16px"><div><b>Activo</b><div class="muted">Si no está activo, no se le cobra y queda en Inactivos</div></div><button class="sw${a.activo?' on':''}" id="eaAct" data-act="ea-act" role="switch" aria-checked="${a.activo}" aria-label="Activo"></button></div>
 <button class="btn" data-n="${esc(a.nombre)}" data-act="guardar-alu">Guardar cambios</button><button class="btn sec" data-n="${esc(a.nombre)}" data-act="ver">Volver</button>`);
 }
+function opcDesde(n){const a=buscar(n),ya=a&&estado(a,MES_HOY).e==='ok',sig=MES_HOY<11?mesA(MES_HOY+1):'Enero '+(ANIO+1);
+  return [[MES_HOY,mesA(MES_HOY)+(ya?' (ya lo pagó)':'')],[MES_HOY+1,sig],['todos','Siempre (estaba mal escrita)']].map(([v,t])=>`<option value="${v}"${v===(ya?MES_HOY+1:MES_HOY)?' selected':''}>${t}</option>`).join('');}
+function congelarTarifa(a,desde){const v=buscar(a.nombre),ini=mDe(a.alta);if(!v||!(a.tarifa>0)||a.tipo==='Suelta')return;
+  for(let m=Math.max(M0,ini===null?M0:ini);m<Math.min(12,desde);m++){const k=a.nombre+'|'+ymDe(m);if(!S.precios[k])S.precios[k]={precio:a.tarifa,motivo:MOT_ANT};}}
 // Cambia el nombre en todo: alumno, pagos, marcas, precios especiales y comprobantes
 function renombrarEn(X,de,a){
   (X.alumnos||[]).forEach(x=>{if(x.nombre===de)x.nombre=a;});
@@ -2380,6 +2415,7 @@ function guardarAlumno(n){
   if(!(t>0)){err('Escribe la mensualidad');return;}
   if(wa&&waNum(wa).length<10){err('Revisa el número (ej. 0414 123 4567 o +58 414 1234567)');return;}
   if(nuevo!==n&&S.alumnos.some(x=>x!==a&&x.nombre.toLowerCase()===nuevo.toLowerCase())){err('Ya hay un alumno que se llama así');return;}
+  if(t!==a.tarifa&&$('eaDesde').value!=='todos')congelarTarifa(a,+$('eaDesde').value);
   if(nuevo!==n){renombrarEn(S,n,nuevo);ultimo=null;}
   a.tarifa=t;a.whatsapp=wa;a.familia=fam;if(alta)a.alta=alta;a.activo=act;
   guardar();refrescar();verAlumno(nuevo);toast('✓ Cambios de '+nuevo+' guardados'+(nuevo!==n&&!conectado()&&S.importado?'. Cámbialo también en el Sheet: si vuelves a traer el Excel, vuelve el nombre viejo.':''));
@@ -2448,6 +2484,7 @@ document.addEventListener('click',e=>{
     case 'ajmet':{leerAjustes();const l=ajE.descuentoMetodos||[],i=l.indexOf(v);if(i>=0)l.splice(i,1);else l.push(v);ajE.descuentoMetodos=l;pintarAjustes(true);break;}
     case 'guardar-ajustes':guardarAjustesUI();break;
     case 'reporte':verReporte();break;
+    case 'reporte-wa':enviarReporteWa();break;
     case 'importar':elegirExcel();break;
     case 'confirm-importar':confirmarImport();break;
     case 'como-excel':comoExcel();break;
@@ -2524,6 +2561,7 @@ document.addEventListener('input',e=>{
   else if(t.id==='regFecha')reg.fecha=t.value;
   else if(t.id==='regNota')reg.nota=t.value;
   else if(t.id==='repMonto')actualizarEq();
+  else if(t.id==='eaTar')$('eaDesdeC').classList.toggle('hidden',!(num(t.value)>0)||num(t.value)===+t.dataset.antes);
   else if(t.id==='waTxt'){const a=$('waLink');if(a)a.href=waHref(a.dataset.tel,t.value);}
 });
 document.addEventListener('change',e=>{
@@ -2546,6 +2584,14 @@ pintarPal();
 cargarDatos();derivar();pintarTodo();
 refrescarBCV(false);setInterval(()=>{if(document.visibilityState==='visible')refrescarBCV(false);},600000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refrescarBCV(false);});
+// Si la app se quedó abierta y cambió el día (o el año), se vuelve a abrir con la fecha nueva.
+// Lo anotado ya está guardado; solo espera si hay un formulario a medio llenar.
+function revisarDia(){const d=hoyReal();if(d.getFullYear()===ANIO&&d.getMonth()===MES_HOY&&d.getDate()===DIA_HOY)return;
+  if($('login').classList.contains('on')||shCorriendo||famEnviando||reg.al||(FAM_TOKEN&&rep.tab!=='debo')||(sheet.classList.contains('on')&&$('sheetBody').querySelector('input,textarea,select')))return;
+  location.reload();}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarDia();});
+setInterval(()=>{if(document.visibilityState==='visible')revisarDia();},30000);
+window.addEventListener('hashchange',()=>{if(/^#f=[0-9a-f]{64}$/.test(location.hash))location.reload();});
 toastTrasRecarga();
 if(FAM_TOKEN)$('splash').classList.add('off');else setTimeout(()=>$('splash').classList.add('off'),1300);
 if(FAM_TOKEN)famArrancar();else nbArrancar();
