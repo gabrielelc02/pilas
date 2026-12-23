@@ -656,9 +656,13 @@ const TASA_EJEMPLO={dolar:245.5,euro:284.2};
 
 const pad=n=>(n<10?'0':'')+n;
 // Pilas · Slice: datos propios en este teléfono, separados de la versión de muestra
-const KEY='pilas-v1';
+// Dos servidores: el real (el de siempre) y el de pruebas (v1/?pruebas, o la página abierta en local).
+// Cada uno guarda lo suyo aparte en el teléfono, para que nunca se mezclen datos reales con los de prueba.
+const PRUEBAS=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||/^\?pruebas\b/.test(location.search);
+const K_SRV=PRUEBAS?'pilas-v1':'pilas-v1-real';
+const KEY=K_SRV;
 // Pilas v1: la academia en la que entraste (id, nombre, rol y correo)
-const NB_ACAD='pilas-v1-acad';
+const NB_ACAD=K_SRV+'-acad';
 // Link de la familia: pilas/v1/#f=<token> abre solo lo de esa familia, sin cuenta
 const FAM_TOKEN=(location.hash.match(/^#f=([0-9a-f]{64})$/)||[])[1]||null;
 let nbAcad=FAM_TOKEN?null:(()=>{try{return JSON.parse(localStorage.getItem(NB_ACAD)||'null');}catch(e){return null;}})();
@@ -962,7 +966,7 @@ function avatar(n,e,px){let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0)
 const cents=t=>String(t).replace(/^(.*?)(,\d+)?$/,(x,a,b)=>`<span class="mc">${a}<small>${b||',00'}</small></span>`);
 function refrescar(){derivar();pintarTodo();}
 function pintarTodo(){
-  $('academyLine').textContent=ACAD()+' · '+MESL[MES_HOY]+' '+ANIO;
+  $('academyLine').textContent=ACAD()+' · '+MESL[MES_HOY]+' '+ANIO+(PRUEBAS?' · PRUEBAS':'');
   pintarSello();
   pintarInicio();pintarBandeja();pintarSeg();pintarPend();pintarAlumnos();pintarResumen();
   if(reg.al){const a=buscar(reg.al.nombre);reg.al=a;}
@@ -1890,9 +1894,11 @@ try{const t=sessionStorage.getItem('pilas-resp-aviso');if(t){sessionStorage.remo
 // Los datos de la academia viven en el servidor. El teléfono guarda una copia para trabajar sin internet.
 // "nbBase" es lo último que se sabe que está en el servidor: lo que cambió desde ahí se sube solo.
 // Si no hay internet, los cambios esperan y suben cuando vuelve.
-const SB_URL='https://tuezazruhcixtoopdlve.supabase.co',SB_KEY='sb_publishable_tpEmdp1imYdUz_2goMnFyw_Wkj3U7-f';
-const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'pilas-v1-auth'}});
-const NB_BASE='pilas-v1-base',NB_MASIVO='pilas-v1-masivo';
+const [SB_URL,SB_KEY]=PRUEBAS
+  ?['https://tuezazruhcixtoopdlve.supabase.co','sb_publishable_tpEmdp1imYdUz_2goMnFyw_Wkj3U7-f']
+  :['https://lcckqtpyzxelwttujnxz.supabase.co','sb_publishable_ynyYm1FHgYFLp6Xpp4zepQ_WDalcXsr'];
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:K_SRV+'-auth'}});
+const NB_BASE=K_SRV+'-base',NB_MASIVO=K_SRV+'-masivo';
 let nbBase=(()=>{try{const b=JSON.parse(localStorage.getItem(NB_BASE)||'null');return b&&nbAcad&&b.acad===nbAcad.id?b:null;}catch(e){return null;}})();
 let nbUid=null,shEst={ultimo:'',error:'',pend:0},shTimer=null,shCorriendo=false,shOtraVez=false,shAplicando=false,nbCanal=null;
 const conectado=()=>!!nbAcad&&!!nbBase;
@@ -2085,7 +2091,7 @@ async function reclamarReporte(r,estado,motivo){
     cerrar();toast('Otra persona del equipo ya revisó este comprobante','OK',ocultarToast,6000);programarSync(100,true);return false;
   }catch(e){return true;}
 }
-const linkFamilia=a=>{const t=a&&a.fid&&S.tokens&&S.tokens[a.fid];return t?location.origin+location.pathname.replace(/[^/]*$/,'')+'#f='+t:'';};
+const linkFamilia=a=>{const t=a&&a.fid&&S.tokens&&S.tokens[a.fid];return t?location.origin+location.pathname.replace(/[^/]*$/,'')+(PRUEBAS?'?pruebas':'')+'#f='+t:'';};
 const pieLink=a=>{const u=linkFamilia(a);return u?'\n\n👉 Aquí ves lo que debes y nos envías tu comprobante:\n'+u:'';};
 async function abrirLinkFamilia(n,otraVez){
   const a=buscar(n);if(!a)return;const url=linkFamilia(a);
@@ -2179,7 +2185,7 @@ function textoErrAuth(e){const m=(e&&e.message)||'';const c=e&&(e.code||'');
   if(navigator.onLine===false||/fetch|network/i.test(m))return 'Sin internet. Conéctate y prueba otra vez.';
   return 'No se pudo: '+m;}
 const leerEmail=()=>{const v=($('lgEmail').value||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){errLogin('Revisa el correo');return null;}lg.email=v;return v;};
-const volverAqui=()=>location.origin+location.pathname;
+const volverAqui=()=>location.origin+location.pathname+(PRUEBAS?'?pruebas':'');
 async function lgOcupado(fn){if(lg.ocupado)return;lg.ocupado=true;pintarLogin();try{return await fn();}finally{lg.ocupado=false;}}
 async function lgEntrar(){
   const e=leerEmail();if(!e)return;const p=$('lgPass').value||'';if(!p){errLogin('Escribe tu contraseña');return;}

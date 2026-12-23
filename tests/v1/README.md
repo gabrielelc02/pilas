@@ -14,6 +14,8 @@ servidor de **pruebas** (`pilas-pruebas` en Supabase) y revisan:
 - **carga**: 120 alumnos y 600 pagos.
 - **monos**: cientos de toques al azar en los dos teléfonos a la vez; al final todo tiene que coincidir.
 
+La página abierta en local usa siempre el servidor de pruebas. En internet, `v1/` usa el servidor real y `v1/?pruebas` el de pruebas.
+
 Solo tocan la academia "Pruebas automáticas". Nunca academias reales.
 
 ```
