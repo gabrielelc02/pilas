@@ -1909,6 +1909,7 @@ function guardarTasa(){const v=numTasa($('tasaMan').value);if(!(v>0)){err('Tasa 
 // ---------- Ajustes ----------
 function abrirAjustes(){ajE=JSON.parse(JSON.stringify(AJ()));pintarAjustes();}
 function leerAjustes(){
+  if(!ajE)return;
   if($('ajUsu'))ajE.usuario=$('ajUsu').value;
   if(!$('ajPago'))return;
   if($('ajEmo'))ajE.emoji=$('ajEmo').value;
