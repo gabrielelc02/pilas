@@ -606,13 +606,40 @@ nav.tabs button{border-radius:0!important}
 .ac-logo{display:block;flex:none;width:24px;height:24px;border-radius:4px;object-fit:cover;background:#fff}
 .academy.con-logo{display:flex;align-items:center;gap:8px;opacity:1}
 .academy.con-logo span{overflow:hidden;text-overflow:ellipsis;opacity:.75}
-.aj-logo{display:flex;align-items:center;gap:16px;background:var(--surface);border-radius:6px;padding:14px;margin-top:14px}
-.aj-logo .ac-logo,.aj-logo .sin{width:76px;height:76px;border-radius:6px}
-.aj-logo .ac-logo{box-shadow:0 0 0 1px var(--line)}
-.aj-logo .sin{flex:none;display:flex;align-items:center;justify-content:center;border:1.5px dashed var(--line-strong);color:var(--muted)}
-.aj-logo .tx b{display:block;font-size:15px}.aj-logo .tx .muted{font-size:13px;margin-top:2px}
-.aj-logo .fila{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.aj-logo label.btn{cursor:pointer}.aj-logo label.btn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.ac-ini{display:flex;align-items:center;justify-content:center;flex:none;background:var(--on-primary);color:var(--primary);font-family:var(--display);font-weight:800;border-radius:6px}
+/* Ajustes: arriba la academia como la ven las familias; abajo, renglones */
+.aj-hero{background:var(--primary);color:var(--on-primary);margin:-31px -18px 0;padding:44px 18px 22px;display:flex;align-items:flex-end;gap:18px}
+.aj-hero h2{font-size:14px;letter-spacing:0;font-family:inherit;font-weight:500;color:var(--lm);margin:0}
+.aj-hero .ac-logo,.aj-hero .ac-ini{width:92px;height:92px;border-radius:6px;font-size:52px}
+.aj-hero label{cursor:pointer}.aj-hero .aj-sub label:focus-within{outline:2px solid var(--on-primary);outline-offset:3px}
+.aj-id{flex:1;min-width:0}
+.aj-id input[type=text]{width:100%;border:0;border-bottom:1px solid rgba(245,243,238,.28);border-radius:0;background:none;color:inherit;font-family:var(--display);font-weight:800;font-size:23px;letter-spacing:-.02em;padding:4px 0 7px;outline:0}
+.aj-id input[type=text]:focus{border-bottom-color:var(--accent)}
+.aj-id b{display:block;font-family:var(--display);font-weight:800;font-size:23px;letter-spacing:-.02em;padding:4px 0}
+.aj-sub{display:flex;gap:18px;margin-top:4px;font-size:14px;font-weight:600}
+.aj-sub label,.aj-sub button{border:0;background:none;color:inherit;font:inherit;padding:8px 0 0;min-height:32px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;cursor:pointer}
+.aj-sub button{color:var(--lm)}
+.aj-h{font-family:var(--display);font-weight:800;font-size:17px;margin:28px 0 2px}
+.aj-r{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:15.5px;color:var(--ink);text-decoration:none}
+.aj-r>span:first-child{flex:1;min-width:0;font-weight:500}
+.aj-r small{display:block;font-size:13px;color:var(--muted);font-weight:400;margin-top:1px;overflow-wrap:anywhere}
+.aj-r svg{color:var(--muted)}
+.aj-r .inp,.aj-r select{width:auto;flex:0 1 56%;min-width:0;border:0;box-shadow:none;background:none;text-align:right;font-weight:600;padding:8px 0;min-height:38px;border-radius:0!important}
+.aj-r select{appearance:none;text-align-last:right;cursor:pointer}
+.aj-r .inp:focus,.aj-r select:focus{outline:0;box-shadow:inset 0 -2px 0 var(--primary)}
+.aj-r.mal>span:first-child{color:var(--bad-ink)}
+.aj-r .inp#ajPct{flex-basis:70px}
+.aj-r .inp#ajUsu{flex-basis:44%}
+.sheet:has(.aj-hero) .x{background:var(--s2);color:var(--on-primary);box-shadow:none}
+.sheet:has(.aj-hero) .grab{position:relative;z-index:2;background:rgba(245,243,238,.35)}
+.aj-c{padding:14px 0;border-bottom:1px solid var(--line)}
+.aj-c>label,.aj-c>span{display:block;font-size:15.5px;font-weight:500}
+.aj-c textarea{border:0;box-shadow:none;background:none;border-radius:0!important;padding:8px 0 0;min-height:92px;resize:none;font-weight:600;line-height:1.5}
+.aj-c textarea:focus{outline:0;box-shadow:inset 0 -2px 0 var(--primary)}
+.aj-ops{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:4px}
+.aj-ops button{border:0;background:none;padding:8px 0 6px;min-height:42px;font-size:15px;font-weight:600;color:var(--muted);border-bottom:2.5px solid transparent}
+.aj-ops button.on{color:var(--ink);border-bottom-color:var(--primary)}
+.aj-g{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));z-index:1;background:var(--bg);margin:0 -18px;padding:6px 18px 16px}
 .r-hero .ac-logo{width:72px;height:72px;border-radius:6px;margin:0 auto 12px}
 
 /* ===== Computador (desde 1024 px): barra a la izquierda, listas anchas y la ficha fija a la derecha ===== */
@@ -627,8 +654,8 @@ main.conpay{padding-bottom:130px}
 nav.tabs{right:auto;top:0;width:var(--lado);background:var(--primary);box-shadow:none;padding:26px 0 18px;display:block;border-right:1px solid rgba(245,243,238,.10)}
 nav.tabs .in{flex-direction:column;height:100%;max-width:none;gap:0}
 .lado-t{padding:0 24px 22px;color:var(--on-primary)}
-.lado-ac{display:flex;align-items:center;gap:12px;margin-top:18px}.lado-ac .ac-logo{width:44px;height:44px;border-radius:6px}
-nav.tabs .lado-ac button{min-height:0;padding:0;margin-top:3px;font-size:13px;font-weight:600;color:var(--on-primary);text-decoration:underline;text-underline-offset:3px}
+.lado-ac{display:flex;align-items:center;gap:12px;margin-top:18px}nav.tabs .lado-ac{padding:0;gap:12px;width:100%}.lado-ac .ac-logo,.lado-ac .ac-ini{width:44px;height:44px;border-radius:6px;font-size:24px}
+.aj-hero{margin:-24px -24px 0;padding:58px 24px 24px}.aj-g{margin:0 -24px;padding:6px 24px 20px;bottom:-32px}
 .lado-t p{margin:0;font-size:13px;line-height:1.35;color:var(--lm);overflow-wrap:anywhere}
 nav.tabs button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 24px;font-size:15px;font-weight:600;color:var(--lm);text-align:left;box-shadow:inset 3px 0 0 transparent}
 nav.tabs button:hover{color:var(--on-primary)}
@@ -837,7 +864,7 @@ body:has(.sheet.on .f-hero) .tot12{display:none}
 <div class="paybar hidden" id="paybar"><div class="in"><div class="t"><small>Total</small><b class="num" id="regTot">$0</b><small id="regTotBs"></small></div><button class="btn" data-act="confirmar">Guardar pago</button></div></div>
 
 <nav class="tabs" aria-label="Secciones"><div class="in">
-<div class="lado-t pc"><div id="logoLado"></div><div class="lado-ac"><span id="ladoLogo"></span><div><p id="ladoAcad"></p><button id="ladoPon" class="hidden" data-act="ajustes">Pon tu logo</button></div></div></div>
+<div class="lado-t pc"><div id="logoLado"></div><button class="lado-ac" data-act="ajustes" aria-label="Ajustes de la academia"><span id="ladoLogo"></span><p id="ladoAcad"></p></button></div>
 <button data-tab="ini" aria-current="page"></button>
 <button data-tab="cob"></button>
 <button data-tab="reg" class="plus"></button>
@@ -1034,9 +1061,12 @@ function guardar(){try{localStorage.setItem(KEY,JSON.stringify(S));return true;}
 const AJ=()=>S.ajustes;
 const ACAD=()=>AJ().academia||'Tu academia';
 const EMO=()=>AJ().emoji||'';
+const EMO_DE={'🏅':'Deporte','🎾':'Tenis','⚽':'Fútbol','🏀':'Baloncesto','🏐':'Voleibol','🏊':'Natación','🥋':'Artes marciales','🤸':'Gimnasia','🩰':'Danza','🎵':'Música','🎨':'Arte','🗣️':'Idiomas','📚':'Clases','♟️':'Ajedrez'};
 // Logo de la academia: una imagen pequeña y cuadrada que viaja con los ajustes
 const logoOk=x=>typeof x==='string'&&x.length<90000&&/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+\/=]+$/.test(x);
 const logoAcad=()=>logoOk(AJ().logo)?`<img class="ac-logo" src="${AJ().logo}" alt="Logo de ${esc(ACAD())}">`:'';
+// Sin logo, la inicial de la academia (sin contar «Academia», «Club» o «Escuela»)
+const logoOIni=()=>logoAcad()||`<span class="ac-ini" aria-hidden="true">${esc((ACAD().replace(/^(academia|club|escuela)\s+(de\s+)?/i,'').trim()[0]||'A').toUpperCase())}</span>`;
 function TE(){const f=AJ().tasaFuente;return f==='euro'?'BCV euro':(f==='propia'?'propia':'BCV');}
 function tasaActual(){const a=AJ();
   if(a.tasaFuente==='propia')return a.tasaPropia>0?{valor:a.tasaPropia,propia:true}:null;
@@ -1706,30 +1736,38 @@ function abrirAjustes(){ajE=JSON.parse(JSON.stringify(AJ()));pintarAjustes();}
 function leerAjustes(){
   if($('ajUsu'))ajE.usuario=$('ajUsu').value;
   if(!$('ajPago'))return;
+  if($('ajEmo'))ajE.emoji=$('ajEmo').value;
   ajE.academia=$('ajAcad').value;ajE.datosPago=$('ajPago').value;ajE.descuentoPct=num($('ajPct').value);
   if($('ajTasa'))ajE.tasaPropiaTxt=$('ajTasa').value;
 }
 function pintarAjustes(keep){
-  const f=ajE.tasaFuente,metsDesc=ajE.descuentoMetodos||[];
-  abrir(`<h2 id="sheetTitle">Ajustes</h2>
-${!esDueno()?'':`<label class="f" for="ajAcad">Nombre de la academia</label><input class="inp" id="ajAcad" value="${esc(ajE.academia)}">
-<div class="aj-logo">${logoAcad()||`<span class="sin">${ic('camera')}</span>`}<div class="tx"><b>Logo de la academia</b><div class="muted">Sale en Pilas y en el link que abren las familias.</div>
-<div class="fila"><label class="btn sec sm"><input type="file" id="ajLogo" accept="image/*" class="sr">${logoAcad()?'Cambiar':'Subir logo'}</label>${logoAcad()?'<button class="btn sec sm" data-act="logo-quitar">Quitar</button>':''}</div></div></div>`}
-<label class="f" for="ajUsu">Tu nombre <small class="muted">(sale en cada pago que anotes)</small></label><input class="inp" id="ajUsu" value="${esc(ajE.usuario)}">
-${!esDueno()?'<div class="muted" style="margin-top:8px">Los datos para pagar, la tasa y el descuento los cambia el dueño de la academia.</div>':`<label class="f">¿De qué es tu academia?</label><div class="chips">${EMOJIS.map(x=>`<button class="chip${x===ajE.emoji?' on':''}" data-act="ajemoji" data-v="${x}" aria-pressed="${x===ajE.emoji}" style="font-size:20px;padding:6px 12px">${x}</button>`).join('')}</div>
-<label class="f" for="ajPago">Datos para pagar</label><textarea id="ajPago" style="min-height:110px" placeholder="Pago móvil: Banco · teléfono · cédula&#10;Zelle: correo&#10;Binance: correo">${esc(ajE.datosPago||'')}</textarea>
-<div class="muted" style="margin-top:6px">Se agregan al final de cada cobro, aviso y estado de cuenta.</div>
-<label class="f">Tasa para pagos en bolívares</label><div class="seg" style="margin-bottom:8px">${[['dolar','BCV dólar'],['euro','BCV euro'],['propia','Propia']].map(x=>`<button class="${f===x[0]?'on':''}" data-act="ajtasa" data-v="${x[0]}" aria-pressed="${f===x[0]}">${x[1]}</button>`).join('')}</div>
-${f==='propia'?`<label class="sr" for="ajTasa">Tasa propia</label><input class="inp" id="ajTasa" type="text" inputmode="decimal" placeholder="Bs por cada $ (ej. ${BCV.dolar?fmt(BCV.dolar.valor,2):'950,25'})" value="${esc(ajE.tasaPropiaTxt!==undefined?ajE.tasaPropiaTxt:(ajE.tasaPropia?coma(ajE.tasaPropia):''))}"><div class="muted" style="margin-top:6px">La tasa propia no vence: queda hasta que la cambies.</div>`:'<div class="muted">Se lee sola del BCV y se renueva cada 3 horas.</div>'}
-<label class="f" for="ajPct">Descuento por pagar en divisas</label><div style="display:flex;gap:10px;align-items:center"><input class="inp" id="ajPct" type="text" inputmode="decimal" style="width:110px" value="${ajE.descuentoPct||0}"><span class="muted">% de descuento (0 = sin descuento)</span></div>
-<div class="muted" style="margin:10px 0 8px">Aplica a estos métodos:</div><div class="chips">${METODOS.map(x=>`<button class="chip${metsDesc.indexOf(x)>=0?' on':''}" data-act="ajmet" data-v="${esc(x)}" aria-pressed="${metsDesc.indexOf(x)>=0}">${esc(x)}</button>`).join('')}</div>`}
-<button class="btn" data-act="guardar-ajustes">Guardar ajustes</button>
-<label class="f" style="margin-top:26px">Quién debe</label><div class="card flat"><div class="muted" style="margin-bottom:10px">La lista de lo que falta por cobrar del mes anterior y de este, para verla o mandársela a tu socio.</div><button class="btn sec sm" data-act="reporte">${ic('doc','s')}Ver la lista</button></div>
-<label class="f" style="margin-top:20px">Respaldo</label><div class="card flat"><div class="muted" style="margin-bottom:10px">Tus datos están en el servidor de Pilas. Si quieres, descarga una copia para guardarla aparte. ${textoResp()}</div><button class="btn sec sm" data-act="respaldo">${ic('out','s')}Descargar respaldo</button></div>
-${OPINION_WA||WEB?`<label class="f" style="margin-top:20px">Ayúdanos a mejorar Pilas</label><div class="card flat">${OPINION_WA?`<a class="btn wa" style="margin-top:0" href="${esc(opinionHref())}" target="_blank" rel="noopener">${ic('wa','s')}Danos tu opinión</a>`:''}${WEB?`${instalada()?'':`<button class="btn sec" data-act="instalar">${ic('out','s')}Cómo instalarla</button>`}`:''}</div>`:''}
-<label class="f" style="margin-top:20px">Tu cuenta</label><div class="card flat"><div class="muted" style="margin-bottom:10px">Entraste como <b>${esc(nbAcad?nbAcad.email:'')}</b> en <b>${esc(nbAcad?nbAcad.nombre:'')}</b> (${esDueno()?'dueño':'ayudante'}). Lo que anotes lo ve todo tu equipo. <span id="shEstado">${esc(textoEstadoSh())}</span></div><button class="btn sec sm" data-act="sh-sync">Actualizar ahora</button> <button class="btn sec sm" data-act="equipo" style="margin-top:8px">Equipo</button>${shEst.error==='MUCHOS'?' <button class="btn sec sm" data-act="nb-masivo" style="margin-top:8px">Subir los borrados igual</button>':''}${shEst.pend&&shEst.error&&shEst.error!=='SIN_RED'?' <button class="btn warn sm" data-act="nb-descartar" style="margin-top:8px">Descartar cambios sin subir</button>':''} <button class="btn warn sm" data-act="nb-salir" style="margin-top:8px">Cerrar sesión</button></div>
-${!esDueno()?'':`<label class="f" style="margin-top:20px">Traer datos desde un Excel</label><div class="card flat"><div class="muted" style="margin-bottom:10px">${S.importado?`Traídos del Excel el ${esc(fechaImp())}: ${esc(S.importado.alumnos)} alumnos y ${esc(S.importado.movs)} movimientos. `:''}Sirve para el Excel del Sheet de Slice, con las pestañas Control de Pagos e Ingresos. <b>Reemplaza todo lo que hay en la academia, para todo el equipo.</b></div>
-<button class="btn sec sm" data-act="importar">${ic('doc','s')}${S.importado?'Actualizar desde el Excel':'Elegir el Excel'}</button><button class="btn sec sm" data-act="como-excel" style="margin-top:8px">Cómo sacar el Excel del Sheet</button>${D.alumnos.length?'<button class="btn warn sm" data-act="vaciar" style="margin-top:8px">Borrar todos los datos de la academia</button>':''}</div>`}`,keep);
+  const f=ajE.tasaFuente,metsDesc=ajE.descuentoMetodos||[],due=esDueno(),hay=!!logoAcad();
+  const ren=(act,t,sub,cls)=>`<button class="aj-r${cls?' '+cls:''}" data-act="${act}"><span>${t}${sub?`<small>${sub}</small>`:''}</span>${ic('chev','s')}</button>`;
+  const cabeza=due?`<label for="ajLogo" tabindex="-1">${logoOIni()}</label><div class="aj-id"><h2 id="sheetTitle">Ajustes</h2><label class="sr" for="ajAcad">Nombre de la academia</label><input type="text" id="ajAcad" value="${esc(ajE.academia)}" autocomplete="off"><div class="aj-sub"><label><input type="file" id="ajLogo" accept="image/*" class="sr">${hay?'Cambiar logo':'Pon tu logo'}</label>${hay?'<button data-act="logo-quitar">Quitar</button>':''}</div></div>`
+    :`${logoOIni()}<div class="aj-id"><h2 id="sheetTitle">Ajustes</h2><b>${esc(ACAD())}</b></div>`;
+  const cobros=!due?'':`<h3 class="aj-h">Cómo cobras</h3>
+<div class="aj-c"><label for="ajPago">Datos para pagar</label><textarea id="ajPago" placeholder="Pago móvil: banco, teléfono y cédula&#10;Zelle: correo&#10;Binance: correo">${esc(ajE.datosPago||'')}</textarea></div>
+<div class="aj-c"><span>Tasa para bolívares</span><div class="aj-ops" role="group" aria-label="Tasa para bolívares">${[['dolar','BCV dólar'],['euro','BCV euro'],['propia','Propia']].map(x=>`<button class="${f===x[0]?'on':''}" data-act="ajtasa" data-v="${x[0]}" aria-pressed="${f===x[0]}">${x[1]}</button>`).join('')}</div></div>
+${f==='propia'?`<label class="aj-r"><span>Bolívares por dólar<small>Queda hasta que la cambies</small></span><input class="inp" id="ajTasa" type="text" inputmode="decimal" placeholder="${BCV.dolar?fmt(BCV.dolar.valor,2):'950,25'}" value="${esc(ajE.tasaPropiaTxt!==undefined?ajE.tasaPropiaTxt:(ajE.tasaPropia?coma(ajE.tasaPropia):''))}"></label>`:''}
+<label class="aj-r"><span>Descuento en divisas (%)</span><input class="inp" id="ajPct" type="text" inputmode="decimal" value="${ajE.descuentoPct||0}"></label>
+<div class="aj-c"><span>Con qué pagos aplica</span><div class="aj-ops" role="group" aria-label="Pagos con descuento">${METODOS.map(x=>`<button class="${metsDesc.indexOf(x)>=0?'on':''}" data-act="ajmet" data-v="${esc(x)}" aria-pressed="${metsDesc.indexOf(x)>=0}">${esc(x)}</button>`).join('')}</div></div>`;
+  abrir(`<div class="aj-hero">${cabeza}</div>
+<label class="aj-r"><span>Tu nombre<small>Sale en cada pago que anotas</small></span><input class="inp" id="ajUsu" value="${esc(ajE.usuario)}" placeholder="Escríbelo" autocomplete="off"></label>
+${!due?'':`<label class="aj-r"><span>Qué enseñas</span><select id="ajEmo">${EMOJIS.map(x=>`<option value="${x}"${x===ajE.emoji?' selected':''}>${x} ${EMO_DE[x]}</option>`).join('')}</select></label>`}
+${cobros}
+<div class="aj-g"><button class="btn" data-act="guardar-ajustes">Guardar</button></div>
+<h3 class="aj-h">Tu academia</h3>
+${ren('equipo','Equipo','Quién entra y qué puede hacer')}
+${ren('reporte','Quién debe','La lista del mes, para verla o mandarla')}
+${ren('respaldo','Descargar respaldo',textoResp())}
+${!due?'':ren('importar',S.importado?'Actualizar desde el Excel':'Traer datos de un Excel',(S.importado?'Último: '+esc(fechaImp())+'. ':'')+'Reemplaza todo lo que hay en la academia')+ren('como-excel','Cómo sacar el Excel del Sheet')}
+<h3 class="aj-h">Tu cuenta</h3>
+<button class="aj-r" data-act="sh-sync"><span>${esc(nbAcad?nbAcad.email:'')}<small>${due?'Dueño':'Ayudante'} · <span id="shEstado">${esc(textoEstadoSh())}</span></small></span><b style="font-size:14px;font-weight:600">Actualizar</b></button>
+${shEst.error==='MUCHOS'?ren('nb-masivo','Subir los borrados igual','','mal'):''}${shEst.pend&&shEst.error&&shEst.error!=='SIN_RED'?ren('nb-descartar','Descartar cambios sin subir','','mal'):''}
+${WEB&&!instalada()?ren('instalar','Instalar Pilas en el teléfono'):''}
+${OPINION_WA?`<a class="aj-r" href="${esc(opinionHref())}" target="_blank" rel="noopener"><span>Dinos qué te parece Pilas</span>${ic('chev','s')}</a>`:''}
+${ren('nb-salir','Cerrar sesión')}
+${due&&D.alumnos.length?ren('vaciar','Borrar todos los datos de la academia','','mal'):''}`,keep);
 }
 // El logo se guarda apenas se elige; lo demás que esté escrito en Ajustes sigue ahí hasta tocar Guardar
 function ponerLogo(url){leerAjustes();const antes=AJ().logo||'';[S.ajustes,ajE].forEach(o=>{if(!o)return;if(url)o.logo=url;else delete o.logo;});
@@ -2035,8 +2073,7 @@ const hora12=d=>{const h=d.getHours();return ((h%12)||12)+':'+pad(d.getMinutes()
 const fechaCorta=iso=>{const d=new Date(iso);return d.getDate()+' '+MESC[d.getMonth()];};
 function fechaImp(){const i=S.importado;if(!i)return '';const d=new Date(i.fecha);return fechaCorta(i.fecha)+' a las '+hora12(d);}
 function lista(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];}
-function pintarLado(){const l=logoAcad();$('ladoLogo').innerHTML=l;$('ladoLogo').classList.toggle('hidden',!l);$('ladoPon').classList.toggle('hidden',!!l||!esDueno());
-  $('ladoAcad').textContent=ACAD()+(PRUEBAS?' · pruebas':'');$('ladoTasaN').textContent='Tasa '+TE();$('ladoTasa').textContent=D&&D.tasa?fmt(D.tasa.valor,2):'Sin tasa';
+function pintarLado(){$('ladoLogo').innerHTML=logoOIni();$('ladoAcad').textContent=ACAD()+(PRUEBAS?' · pruebas':'');$('ladoTasaN').textContent='Tasa '+TE();$('ladoTasa').textContent=D&&D.tasa?fmt(D.tasa.valor,2):'Sin tasa';
   const e=$('ladoEst');e.textContent=nbAcad?textoEstadoSh():'';e.classList.toggle('warn',!!(shEst.error||shEst.pend));}
 function pintarSello(){pintarLado();const el=$('sello');if(!el)return;
   if(nbAcad){const t=shEst.error==='SIN_RED'?'Sin internet':(shEst.pend||shEst.error?'Pendiente':'');el.className='gear'+(t?' warn':'');el.innerHTML=(t?`<span class="gt">${t}</span>`:'')+ic('gear','s');el.setAttribute('aria-label','Ajustes'+(t?' · '+t:' · guardado en vivo'));return;}
@@ -2707,7 +2744,6 @@ document.addEventListener('click',e=>{
     case 'gmet':leerGasto();gasto.metodo=v;pintarGasto(true);break;
     case 'guardar-gasto':guardarGasto();break;
     case 'deshacer-gasto':deshacerGasto();break;
-    case 'ajemoji':leerAjustes();ajE.emoji=v;pintarAjustes(true);break;
     case 'ajtasa':leerAjustes();ajE.tasaFuente=v;pintarAjustes(true);break;
     case 'ajmet':{leerAjustes();const l=ajE.descuentoMetodos||[],i=l.indexOf(v);if(i>=0)l.splice(i,1);else l.push(v);ajE.descuentoMetodos=l;pintarAjustes(true);break;}
     case 'logo-quitar':ponerLogo('');break;
