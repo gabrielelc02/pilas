@@ -189,6 +189,17 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--btn-bg);flex:none
 .fam{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .fam label{display:flex;gap:10px;align-items:center;padding:9px 0;font-size:14px;cursor:pointer}
 .pick{display:flex;align-items:center;gap:12px}
+.fe-b{width:100%;min-height:50px;padding:11px 14px;border:0;border-radius:6px;box-shadow:inset 0 0 0 2px var(--line);background:var(--surface);color:var(--ink);font-size:16px;text-align:left;display:flex;align-items:center;gap:10px;cursor:pointer}
+.fe-b span{flex:1;min-width:0}.fe-b.vacio span{color:var(--muted)}.fe-b .i{flex:none;transition:transform .2s}.fe-b[aria-expanded=true] .i{transform:rotate(180deg)}
+.fe-p{margin-top:8px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--line);background:var(--surface);overflow:hidden}
+.fe-p>input{width:100%;border:0;border-bottom:1px solid var(--line-strong);border-radius:0;background:none;color:var(--ink);font-size:16px;padding:0 14px;min-height:48px;outline-offset:-2px}
+.fe-l{max-height:272px;overflow-y:auto;overscroll-behavior:contain}
+.sheet.tec .fe-l{max-height:max(144px,calc(var(--th) - env(safe-area-inset-top) - 210px))}
+.fe-l label{display:flex;gap:12px;align-items:center;min-height:48px;padding:6px 14px;cursor:pointer}
+.fe-l label+label{border-top:1px solid var(--line)}
+.fe-l label.hidden{display:none}
+.fe-l small{display:block;color:var(--muted);font-size:13px}
+.fe-l .no{padding:14px;color:var(--muted);font-size:14px}
 .sw{width:52px;height:32px;border-radius:999px;border:0;background:var(--line-strong);position:relative;flex:none;transition:background .2s;padding:0}
 .sw::after{content:'';position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .sw.on{background:var(--btn-bg)}.sw.on::after{transform:translateX(20px)}
@@ -261,6 +272,9 @@ nav.tabs button.plus{color:var(--nav-ink)}nav.tabs button.plus[aria-current="pag
 .sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:480px;max-height:92vh;overflow-y:auto;background:var(--bg);border-radius:26px 26px 0 0;z-index:31;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);padding:10px 18px calc(24px + env(safe-area-inset-bottom));visibility:hidden;overscroll-behavior:contain}
 .sheet.on{transform:none;visibility:visible}
 .grab{width:44px;height:5px;border-radius:999px;background:var(--line-strong);margin:4px auto 12px}
+/* Con el teclado abierto, la hoja ocupa justo lo que queda a la vista (ajustarTeclado) */
+.sheet.tec{bottom:var(--tb);max-height:calc(var(--th) - env(safe-area-inset-top) - 8px);transition:none}
+@media(max-width:1023px){body:has(.sheet.on){overflow:hidden}.sheet.tec{box-shadow:0 20vh 0 0 var(--bg),0 40vh 0 0 var(--bg)}}
 .x{position:absolute;top:16px;right:14px;border:0;background:var(--surface);width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 1px var(--line);display:flex;align-items:center;justify-content:center;z-index:2}
 .sheet h2{margin-right:50px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 12px 10px 16px;border-radius:14px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:55;width:max-content;max-width:90vw;display:flex;align-items:center;gap:12px}
@@ -450,7 +464,10 @@ nav.tabs button.plus{display:none}
 .f-deu svg{width:18px;height:18px}
 .f-big{font-family:var(--display);font-weight:var(--display-w);font-size:40px;letter-spacing:-.02em;line-height:1.05}
 .f-big.bad{color:#FF9A9A}
-.f-hero .linkbtn{color:var(--on-primary);font-size:13px}
+.f-ed{position:absolute;top:16px;right:66px;z-index:3;width:44px;height:44px;padding:0;border:0;border-radius:6px;background:var(--s2);color:var(--on-primary);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sheet:has(.f-hero) .x{background:var(--s2);color:var(--on-primary);box-shadow:none}
+.sheet:focus{outline:none}
+.f-ed:active{opacity:.7}
 .blk{background:var(--surface);border-radius:20px;padding:4px 16px 10px;margin-top:12px}
 .blk-h{display:flex;justify-content:space-between;align-items:center;padding:12px 0 6px}
 .blk-h h3{margin:0;font-family:var(--display);font-weight:800;font-size:17px}
@@ -767,6 +784,7 @@ html[data-p] nav.tabs button.plus .c{width:auto;height:auto;margin:0;background:
 .sheet{left:auto;top:0;margin:0;width:var(--ficha);max-width:none;max-height:none;border-radius:0!important;transform:translateX(102%);padding:24px 24px 32px;box-shadow:-1px 0 0 var(--line)}
 .sheet .grab{display:none}
 .x{top:18px;right:18px}
+.f-ed{top:18px;right:70px}
 .f-hero{margin:-24px -24px 0;padding:30px 24px 24px;border-radius:0!important}
 .f-hero .qa-r{justify-content:space-around}
 .toast{bottom:28px}
@@ -874,7 +892,7 @@ body:has(.sheet.on .f-hero) .tot12{display:none}
 </div></nav>
 
 <div class="backdrop" id="backdrop"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="grab"></div><button class="x" data-act="cerrar" aria-label="Cerrar" id="sclose"></button><div id="sheetBody"></div></div>
+<div class="sheet" id="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="grab"></div><button class="x" data-act="cerrar" aria-label="Cerrar" id="sclose"></button><div id="sheetBody"></div></div>
 <div class="rep" id="rep" role="dialog" aria-modal="true" aria-label="Link de la familia"><div class="rep-bar"><span>Así lo ve la familia en su teléfono</span><button data-act="rep-cerrar">Cerrar</button></div><div class="rep-in" id="repIn"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastTxt"></span><button id="toastBtn" data-act="toast-btn" class="hidden"></button></div>
 
@@ -940,6 +958,7 @@ let M0=0,M0_FIJO=null; // primer mes que cuenta para las deudas (0 = enero de es
 
 // ---------- Íconos ----------
 const IC={
+  lapiz:'<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
 home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
 wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/><path d="M6 6V5a2 2 0 0 1 2-2h9"/>',
 plus:'<path d="M12 5v14M5 12h14"/>',
@@ -1208,8 +1227,25 @@ const fichaFija=()=>PC.matches&&!!fichaN&&sheet.classList.contains('on')&&!!$('s
 function marcarFila(){const n=fichaFija()?fichaN:null;document.querySelectorAll('#listaAlu .row').forEach(b=>b.classList.toggle('sel',b.dataset.n===n));sheet.setAttribute('aria-modal',n?'false':'true');}
 PC.addEventListener('change',()=>{if(D){pintarTodo();marcarFila();}});
 function abrir(html,keep){if(!sheet.classList.contains('on'))ultimoFoco=document.activeElement;const st=sheet.scrollTop;$('sheetBody').innerHTML=html;sheet.scrollTop=keep?st:0;sheet.classList.add('on');backdrop.classList.add('on');
-  marcarFila();if(!keep&&!fichaFija())setTimeout(()=>{const f=$('sheetBody').querySelector('button,input,a,select,textarea');if(f)f.focus({preventScroll:true});},320);}
+  marcarFila();if(!keep&&!fichaFija())setTimeout(()=>{const f=$('sheetBody').querySelector('.f-hero')?sheet:$('sheetBody').querySelector('button,input,a,select,textarea');if(f)f.focus({preventScroll:true});},320);}
 function cerrar(){sheet.classList.remove('on');backdrop.classList.remove('on');marcarFila();if(ultimoFoco&&document.body.contains(ultimoFoco))ultimoFoco.focus({preventScroll:true});}
+// El teclado del teléfono tapa la página sin avisarle: la hoja se acomoda al pedazo que queda a la vista
+// y el campo que se está llenando se sube con su título. En la lista de familia, sube la lista entera.
+const VV=window.visualViewport;
+function ajustarTeclado(){
+  const el=document.activeElement,alto=document.documentElement.clientHeight;
+  const tec=!!VV&&VV.scale<1.05&&sheet.classList.contains('on')&&sheet.contains(el)&&/^(INPUT|TEXTAREA)$/.test(el.tagName)&&alto-VV.height>120;
+  const antes=sheet.classList.contains('tec');sheet.classList.toggle('tec',tec);if(!tec)return;
+  sheet.style.setProperty('--th',Math.round(VV.height)+'px');sheet.style.setProperty('--tb',Math.max(0,Math.round(alto-VV.offsetTop-VV.height))+'px');
+  if(!antes||ajustarTeclado.el!==el){ajustarTeclado.el=el;verCampo(el);}
+}
+function verCampo(el){
+  const bus=el.id==='feBus',c=sheet.getBoundingClientRect(),lab=bus?$('feBtn').previousElementSibling:sheet.querySelector('label[for="'+el.id+'"]')||el;
+  const a=lab.getBoundingClientRect().top-c.top-16,b=el.getBoundingClientRect().bottom-c.bottom+20;
+  if(bus||a<0)sheet.scrollTop+=a;else if(b>0)sheet.scrollTop+=Math.min(a,b);
+}
+if(VV){VV.addEventListener('resize',ajustarTeclado);VV.addEventListener('scroll',ajustarTeclado);
+  document.addEventListener('focusin',()=>setTimeout(ajustarTeclado,60));document.addEventListener('focusout',()=>setTimeout(ajustarTeclado,120));}
 let toastFn=null;
 function toast(t,btn,fn,ms){let k='';t=String(t);if(t.indexOf('⚠️ ')===0){k='err';t=t.slice(3);}else if(t.indexOf('✓ ')===0){k='ok';t=t.slice(2);}const T=$('toast');T.classList.toggle('err',k==='err');T.classList.toggle('ok',k==='ok');$('toastTxt').textContent=t;const b=$('toastBtn');b.textContent=btn||'';b.classList.toggle('hidden',!btn);toastFn=fn||null;
   $('toast').classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>$('toast').classList.remove('on'),ms||2800);}
@@ -1558,7 +1594,58 @@ function pintarAlumnos(){
   }).join('')+(PC.matches&&!q&&filtroAlu==='act'?`<div class="tot12"><span>Mensualidades cobradas</span><span class="anio12">${mesesTabla().map(m=>`<span>${fmt(cobranza(m).cob,0)}</span>`).join('')}</span><span></span></div>`:''):(q?`<div class="empty">Sin resultados para “${esc(q)}”</div>`:`<div class="empty"><div class="e">${EMP[vac[filtroAlu][0]]?icon(EMP[vac[filtroAlu][0]],44):vac[filtroAlu][0]}</div><b>${vac[filtroAlu][1]}</b>${vac[filtroAlu][2]}</div>`);
   marcarFila();
 }
-function familiasDatalist(){const f={};D.alumnos.forEach(a=>{if(a.familia)f[a.familia]=1;});return '<datalist id="dlFam">'+Object.keys(f).sort().map(x=>`<option value="${esc(x)}">`).join('')+'</datalist>';}
+// Familia: se elige tocando alumnos en una lista; quien queda marcado comparte el nombre de familia
+let fe=null;
+const sinAc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const mismaFam=(x,f)=>!!(x&&f)&&x.toLowerCase()===f.toLowerCase();
+const listaY=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' y '+l[l.length-1];
+function campoFamilia(id,idNom,a){
+  const f=a&&a.familia||'';
+  fe={id,idNom,de:a?a.nombre:null,orig:f,auto:!f,quit:new Set(),sel:new Set(f?S.alumnos.filter(x=>x!==a&&mismaFam(x.familia,f)).map(x=>x.nombre):[])};
+  return `<label class="f" for="feBtn">Familia</label><button type="button" class="fe-b${fe.sel.size?'':' vacio'}" id="feBtn" data-act="fe-abrir" aria-expanded="false" aria-controls="fePanel"><span id="feTxt">${esc(feTexto())}</span>${ic('down','s')}</button>
+<div class="fe-p hidden" id="fePanel"><input id="feBus" type="search" placeholder="Buscar alumno…" aria-label="Buscar alumno" autocomplete="off"><div class="fe-l" id="feLista"></div></div>
+<div id="feNomC" class="${f?'':'hidden'}"><label class="f" for="${id}">Nombre de la familia</label><input class="inp" id="${id}" value="${esc(f)}" autocapitalize="words" autocomplete="off"></div>`;
+}
+const feTexto=()=>fe.sel.size?'Con '+listaY([...fe.sel]):'Elegir entre tus alumnos';
+const feYo=()=>($(fe.idNom)?$(fe.idNom).value:fe.de||'').trim().replace(/\s+/g,' ');
+function feAbrir(){
+  const p=$('fePanel'),ab=p.classList.toggle('hidden');$('feBtn').setAttribute('aria-expanded',!ab);if(ab)return;
+  const pal=sinAc(feYo()).split(/\s+/).slice(1).filter(w=>w.length>3);
+  const l=S.alumnos.filter(x=>x.nombre!==fe.de).map(x=>{const ap=pal.some(w=>sinAc(x.nombre).split(/\s+/).slice(1).indexOf(w)>=0);
+    return {x,ap,o:fe.sel.has(x.nombre)?0:!x.activo?3:ap?1:2};}).sort((p,q)=>p.o-q.o||p.x.nombre.localeCompare(q.x.nombre));
+  $('feBus').value='';
+  $('feLista').innerHTML=l.map(({x,ap})=>{const sub=[x.familia?'Familia '+x.familia:(ap?'Tiene el mismo apellido':''),x.activo?'':'Inactivo'].filter(Boolean).join(' · ');
+    return `<label><input type="checkbox" data-fe="${esc(x.nombre)}"${fe.sel.has(x.nombre)?' checked':''}><span>${esc(x.nombre)}${sub?`<small>${esc(sub)}</small>`:''}</span></label>`;}).join('')+`<div class="no${l.length?' hidden':''}" id="feNo">${l.length?'No hay alumnos con ese nombre.':'Todavía no hay otros alumnos.'}</div>`;
+  $('feLista').scrollTop=0;
+}
+function feBuscar(q){q=sinAc(q);let n=0;$('feLista').querySelectorAll('label').forEach(l=>{const ve=!q||sinAc(l.textContent).indexOf(q)>=0;l.classList.toggle('hidden',!ve);if(ve)n++;});$('feNo').classList.toggle('hidden',n>0);}
+// Si otra familia ya usa ese nombre, no se puede repetir: se mezclarían
+const feChoca=f=>S.alumnos.filter(x=>x.nombre!==fe.de&&mismaFam(x.familia,f)&&!fe.sel.has(x.nombre)&&!fe.quit.has(x.nombre));
+function feSugerir(){
+  const sel=[...fe.sel],con=sel.map(n=>S.alumnos.find(x=>x.nombre===n)).find(x=>x&&x.familia);if(con)return con.familia;
+  const yo=feYo(),ap=[yo,...sel].filter(Boolean).map(n=>n.split(' ').slice(1));
+  let com=[];for(let k=1;ap.length&&ap.every(w=>w.length>=k&&sinAc(w[w.length-k])===sinAc(ap[0][ap[0].length-k]));k++)com=ap[0].slice(-k);
+  const f=(com.length?com:ap.find(w=>w.length)||[]).join(' ')||yo||sel[0];
+  return feChoca(f).length?f+' '+(yo||sel[0]).split(' ')[0]:f;
+}
+function feMarcar(n,si){
+  const x=S.alumnos.find(y=>y.nombre===n);
+  // Al sumar a alguien que ya tiene familia, vienen también sus hermanos
+  const l=si&&x&&x.familia?S.alumnos.filter(y=>y.nombre!==fe.de&&mismaFam(y.familia,x.familia)).map(y=>y.nombre):[n];
+  l.forEach(k=>{if(si){fe.sel.add(k);fe.quit.delete(k);}else{fe.sel.delete(k);fe.quit.add(k);}});
+  $('feLista').querySelectorAll('[data-fe]').forEach(c=>c.checked=fe.sel.has(c.dataset.fe));
+  $('feTxt').textContent=feTexto();$('feBtn').classList.toggle('vacio',!fe.sel.size);
+  if(!fe.sel.size){fe.auto=true;$(fe.id).value='';}else if(fe.auto)$(fe.id).value=feSugerir();
+  $('feNomC').classList.toggle('hidden',!fe.sel.size);
+}
+// Devuelve el nombre de la familia, o null si hay algo que corregir (y lo avisa)
+function feLeer(){
+  const f=$(fe.id).value.trim().replace(/\s+/g,' ');
+  if(fe.sel.size&&!f){err('Ponle un nombre a la familia');return null;}
+  const ch=feChoca(f);if(ch.length){err('La familia '+f+' ya existe, con '+listaY(ch.map(x=>x.nombre))+'. Márcalos en la lista o usa otro nombre.');return null;}
+  return f;
+}
+function feAplicar(f){S.alumnos.forEach(x=>{if(fe.sel.has(x.nombre))x.familia=f;else if(fe.quit.has(x.nombre)&&(mismaFam(x.familia,fe.orig)||mismaFam(x.familia,f)))x.familia='';});}
 function verAlumno(n,keep){
   const a=buscar(n);if(!a)return;fichaN=n;
   const debeAnio=deudaAnio(a);let g='';
@@ -1575,7 +1662,7 @@ function verAlumno(n,keep){
   const mDeben=[];for(let m=M0;m<=MES_HOY;m++)if(estado(a,m).debe>0)mDeben.push(MESL[m].toLowerCase());
   const deuTxt=mDeben.length?'Debe '+(mDeben.length>2?mDeben.length+' meses':mDeben.join(' y ')):'Debe';
   const botones=(debeAnio?`<button class="y"${dn} data-act="wa-anio"><span class="qc">${ic('wa')}</span>Cobrar</button>`:'')+`<button${debeAnio?'':' class="y"'}${dn} data-act="cobrar-ficha"><span class="qc">${ic('cash')}</span>Registrar</button><button${dn} data-act="rep-ver"><span class="qc">${ic('link')}</span>Link</button><button${dn} data-act="estado"><span class="qc">${ic('doc')}</span>Estado</button>`;
-  abrir(`<div class="f-hero">${avatar(a.nombre,null,64)}<h2 id="sheetTitle">${esc(a.nombre)}</h2><div class="muted">${a.familia?'Familia '+esc(a.familia)+' · ':''}${money(a.tarifa)} al mes${a.activo?'':' · inactivo'} · <button class="linkbtn"${dn} data-act="editar-alu">Editar</button></div>
+  abrir(`<div class="f-hero"><button class="f-ed"${dn} data-act="editar-alu" aria-label="Editar a ${esc(a.nombre)}">${ic('lapiz')}</button>${avatar(a.nombre,null,64)}<h2 id="sheetTitle">${esc(a.nombre)}</h2><div class="muted">${a.familia?'Familia '+esc(a.familia)+' · ':''}${money(a.tarifa)} al mes${a.activo?'':' · inactivo'}</div>
 ${debeAnio?`<div class="f-deu">${icon('debe',24)}${deuTxt}</div><div class="f-big bad num">${cents(money(debeAnio))}</div>`:`<div class="f-deu">${icon(est==='gris'?'gris':'ok',24)}${a.activo?'Al día':'Inactivo'}</div><div class="muted" style="font-size:13px;margin-top:2px">${desdeTxt}</div>`}
 <div class="qa-r">${botones}</div></div>
 <div class="blk"><div class="blk-h"><h3>${ANIO}</h3><span>${desdeTxt}</span></div><div class="bars12">${g}</div></div>
@@ -1619,15 +1706,16 @@ function abrirNuevo(){
 <label class="f" for="nvTar">Mensualidad</label><div class="money"><span>$</span><input id="nvTar" type="text" inputmode="decimal" placeholder="60"></div>
 <label class="f" for="nvMes">Empieza en</label><select id="nvMes">${opts}</select>
 <label class="f" for="nvWa">WhatsApp del representante (opcional)</label><input class="inp" id="nvWa" type="tel" placeholder="0414 123 4567">
-<label class="f" for="nvFam">Familia (opcional)</label><input class="inp" id="nvFam" list="dlFam" placeholder="Si tiene hermanos en la academia">${familiasDatalist()}
+${campoFamilia('nvFam','nvNom',null)}
 <button class="btn" data-act="crear-alumno">${ic('userplus','s')}Agregar alumno</button><button class="btn sec" data-act="cerrar">Cancelar</button>`);
 }
 function crearAlumno(){
-  const n=$('nvNom').value.trim().replace(/\s+/g,' '),t=num($('nvTar').value),m=$('nvMes').value,wa=$('nvWa').value.trim(),fam=$('nvFam').value.trim().replace(/\s+/g,' ');
+  const n=$('nvNom').value.trim().replace(/\s+/g,' '),t=num($('nvTar').value),m=$('nvMes').value,wa=$('nvWa').value.trim();
   if(!n){err('Escribe el nombre');return;}
   if(!(t>0)){err('Escribe la mensualidad');return;}
   if(wa&&waNum(wa).length<10){err('Revisa el número de WhatsApp');return;}
   if(S.alumnos.some(a=>a.nombre.toLowerCase()===n.toLowerCase())){err('Ya existe un alumno con ese nombre.');return;}
+  const fam=feLeer();if(fam===null)return;feAplicar(fam);
   S.alumnos.push({nombre:n,tarifa:t,activo:true,tipo:'Mensual',alta:m,whatsapp:wa,familia:fam});
   guardar();cerrar();filtroAlu='act';refrescar();ir('alu');toast('✓ '+n+' agregado');
 }
@@ -2659,7 +2747,7 @@ function abrirEditar(n){
 <label class="f" for="eaTar">Mensualidad</label><div class="money"><span>$</span><input id="eaTar" type="text" inputmode="decimal" value="${coma(a.tarifa)}" data-antes="${a.tarifa}"></div>
 <div id="eaDesdeC" class="hidden"><label class="f" for="eaDesde">La mensualidad nueva vale desde</label><select id="eaDesde">${opcDesde(n)}</select><div class="muted" style="margin-top:6px">Los meses de antes quedan con la mensualidad que tenían.</div></div>
 <label class="f" for="eaWa">WhatsApp del alumno o representante</label><input class="inp" id="eaWa" type="tel" placeholder="0414 123 4567" value="${esc(a.whatsapp||'')}">
-<label class="f" for="eaFam">Familia (el mismo nombre agrupa a los hermanos)</label><input class="inp" id="eaFam" list="dlFam" placeholder="Ej: Rojas" value="${esc(a.familia||'')}">${familiasDatalist()}
+${campoFamilia('eaFam','eaNom',a)}
 <label class="f" for="eaAlta">Empezó en</label><select id="eaAlta">${a.alta?'':'<option value="" selected>Sin fecha</option>'}${opts}</select>
 <div class="toggle" style="margin-top:16px"><div><b>Activo</b><div class="muted">Si no está activo, no se le cobra y queda en Inactivos</div></div><button class="sw${a.activo?' on':''}" id="eaAct" data-act="ea-act" role="switch" aria-checked="${a.activo}" aria-label="Activo"></button></div>
 <button class="btn" data-n="${esc(a.nombre)}" data-act="guardar-alu">Guardar cambios</button><button class="btn sec" data-n="${esc(a.nombre)}" data-act="ver">Volver</button>`);
@@ -2677,11 +2765,12 @@ function renombrarEn(X,de,a){
 }
 function guardarAlumno(n){
   const a=S.alumnos.find(x=>x.nombre===n);if(!a)return;
-  const nuevo=$('eaNom').value.trim().replace(/\s+/g,' '),t=num($('eaTar').value),wa=$('eaWa').value.trim(),fam=$('eaFam').value.trim().replace(/\s+/g,' '),alta=$('eaAlta').value,act=$('eaAct').classList.contains('on');
+  const nuevo=$('eaNom').value.trim().replace(/\s+/g,' '),t=num($('eaTar').value),wa=$('eaWa').value.trim(),alta=$('eaAlta').value,act=$('eaAct').classList.contains('on');
   if(!nuevo){err('Escribe el nombre');return;}
   if(!(t>0)){err('Escribe la mensualidad');return;}
   if(wa&&waNum(wa).length<10){err('Revisa el número (ej. 0414 123 4567 o +58 414 1234567)');return;}
   if(nuevo!==n&&S.alumnos.some(x=>x!==a&&x.nombre.toLowerCase()===nuevo.toLowerCase())){err('Ya hay un alumno que se llama así');return;}
+  const fam=feLeer();if(fam===null)return;feAplicar(fam);
   if(t!==a.tarifa&&$('eaDesde').value!=='todos')congelarTarifa(a,+$('eaDesde').value);
   if(nuevo!==n){renombrarEn(S,n,nuevo);ultimo=null;}
   a.tarifa=t;a.whatsapp=wa;a.familia=fam;if(alta)a.alta=alta;a.activo=act;
@@ -2735,6 +2824,7 @@ document.addEventListener('click',e=>{
     case 'quitar-precio':quitarPrecio(n,m);break;
     case 'guardar-contacto':guardarContacto(n);break;
     case 'editar-alu':abrirEditar(n);break;
+    case 'fe-abrir':feAbrir();break;
     case 'guardar-alu':guardarAlumno(n);break;
     case 'ea-act':{const sw=$('eaAct');sw.classList.toggle('on');sw.setAttribute('aria-checked',sw.classList.contains('on'));break;}
     case 'guardar-tarifa':guardarTarifa(n);break;
@@ -2823,6 +2913,8 @@ document.addEventListener('input',e=>{
   if(t.id==='busCob')pintarPend();
   else if(t.id==='busLista')pintarAlumnos();
   else if(t.id==='busAl')sugerir();
+  else if(t.id==='feBus')feBuscar(t.value);
+  else if(fe&&t.id===fe.id)fe.auto=false;
   else if(t.dataset&&t.dataset.mto!==undefined){reg.montos[t.dataset.mto]=num(t.value);pintarTotal();}
   else if(t.id==='conv')convertirPago(t.value);
   else if(t.id==='gConv'){const bs=num(t.value),usd=D.tasa?r2(bs/D.tasa.valor):0;$('gConvOut').textContent=bs?'= '+money(usd):'';if(bs)$('gMonto').value=coma(usd);}
@@ -2837,6 +2929,7 @@ document.addEventListener('change',e=>{
   if(t.id==='ajLogo'&&t.files&&t.files[0]){leerLogo(t.files[0],url=>{if(!url){err('No pude leer esa imagen. Prueba con un PNG o un JPG.');return;}ponerLogo(url);});return;}
   if(t.id==='repFile'&&t.files&&t.files[0]){leerRep();leerImagen(t.files[0],url=>{if(!url){err('No pude leer esa imagen. Prueba con otra captura.');return;}rep.img=url;pintarRep(true);});return;}
   if(t.dataset&&t.dataset.esp!==undefined){reg.especial[t.dataset.esp]=t.checked;pintarTotal();}
+  else if(t.dataset&&t.dataset.fe!==undefined)feMarcar(t.dataset.fe,t.checked);
   else if(t.dataset&&t.dataset.her!==undefined){reg.hermanos[t.dataset.her]=t.checked;pintarTotal();}
   else if(t.id==='regFecha')reg.fecha=t.value;
   else if(t.id==='avFecha'){aviso.fecha=t.value||aviso.fecha;pintarAviso(true,true);}
