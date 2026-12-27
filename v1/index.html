@@ -602,6 +602,19 @@ nav.tabs button{border-radius:0!important}
 #sello.gear{display:flex;align-items:center;gap:8px;background:var(--s2);color:var(--on-primary);border:0;border-radius:6px;height:40px;min-width:40px;padding:0 10px;justify-content:center;font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none}
 #sello.gear.warn .gt{color:#FFD9A8}
 #sello.gear svg{width:20px;height:20px}
+/* Logo de la academia */
+.ac-logo{display:block;flex:none;width:24px;height:24px;border-radius:4px;object-fit:cover;background:#fff}
+.academy.con-logo{display:flex;align-items:center;gap:8px;opacity:1}
+.academy.con-logo span{overflow:hidden;text-overflow:ellipsis;opacity:.75}
+.aj-logo{display:flex;align-items:center;gap:16px;background:var(--surface);border-radius:6px;padding:14px;margin-top:14px}
+.aj-logo .ac-logo,.aj-logo .sin{width:76px;height:76px;border-radius:6px}
+.aj-logo .ac-logo{box-shadow:0 0 0 1px var(--line)}
+.aj-logo .sin{flex:none;display:flex;align-items:center;justify-content:center;border:1.5px dashed var(--line-strong);color:var(--muted)}
+.aj-logo .tx b{display:block;font-size:15px}.aj-logo .tx .muted{font-size:13px;margin-top:2px}
+.aj-logo .fila{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.aj-logo label.btn{cursor:pointer}.aj-logo label.btn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.r-hero .ac-logo{width:72px;height:72px;border-radius:6px;margin:0 auto 12px}
+
 /* ===== Computador (desde 1024 px): barra a la izquierda, listas anchas y la ficha fija a la derecha ===== */
 @media(max-width:1023px){.pc{display:none!important}}
 @media(min-width:1024px){
@@ -614,7 +627,9 @@ main.conpay{padding-bottom:130px}
 nav.tabs{right:auto;top:0;width:var(--lado);background:var(--primary);box-shadow:none;padding:26px 0 18px;display:block;border-right:1px solid rgba(245,243,238,.10)}
 nav.tabs .in{flex-direction:column;height:100%;max-width:none;gap:0}
 .lado-t{padding:0 24px 22px;color:var(--on-primary)}
-.lado-t p{margin:12px 0 0;font-size:13px;line-height:1.35;color:var(--lm);overflow-wrap:anywhere}
+.lado-ac{display:flex;align-items:center;gap:12px;margin-top:18px}.lado-ac .ac-logo{width:44px;height:44px;border-radius:6px}
+nav.tabs .lado-ac button{min-height:0;padding:0;margin-top:3px;font-size:13px;font-weight:600;color:var(--on-primary);text-decoration:underline;text-underline-offset:3px}
+.lado-t p{margin:0;font-size:13px;line-height:1.35;color:var(--lm);overflow-wrap:anywhere}
 nav.tabs button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 24px;font-size:15px;font-weight:600;color:var(--lm);text-align:left;box-shadow:inset 3px 0 0 transparent}
 nav.tabs button:hover{color:var(--on-primary)}
 nav.tabs button[aria-current="page"]{color:var(--on-primary);box-shadow:inset 3px 0 0 var(--accent)}
@@ -822,7 +837,7 @@ body:has(.sheet.on .f-hero) .tot12{display:none}
 <div class="paybar hidden" id="paybar"><div class="in"><div class="t"><small>Total</small><b class="num" id="regTot">$0</b><small id="regTotBs"></small></div><button class="btn" data-act="confirmar">Guardar pago</button></div></div>
 
 <nav class="tabs" aria-label="Secciones"><div class="in">
-<div class="lado-t pc"><div id="logoLado"></div><p id="ladoAcad"></p></div>
+<div class="lado-t pc"><div id="logoLado"></div><div class="lado-ac"><span id="ladoLogo"></span><div><p id="ladoAcad"></p><button id="ladoPon" class="hidden" data-act="ajustes">Pon tu logo</button></div></div></div>
 <button data-tab="ini" aria-current="page"></button>
 <button data-tab="cob"></button>
 <button data-tab="reg" class="plus"></button>
@@ -1019,6 +1034,9 @@ function guardar(){try{localStorage.setItem(KEY,JSON.stringify(S));return true;}
 const AJ=()=>S.ajustes;
 const ACAD=()=>AJ().academia||'Tu academia';
 const EMO=()=>AJ().emoji||'';
+// Logo de la academia: una imagen pequeña y cuadrada que viaja con los ajustes
+const logoOk=x=>typeof x==='string'&&x.length<90000&&/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+\/=]+$/.test(x);
+const logoAcad=()=>logoOk(AJ().logo)?`<img class="ac-logo" src="${AJ().logo}" alt="Logo de ${esc(ACAD())}">`:'';
 function TE(){const f=AJ().tasaFuente;return f==='euro'?'BCV euro':(f==='propia'?'propia':'BCV');}
 function tasaActual(){const a=AJ();
   if(a.tasaFuente==='propia')return a.tasaPropia>0?{valor:a.tasaPropia,propia:true}:null;
@@ -1194,7 +1212,7 @@ function avatar(n,e,px){let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0)
 const cents=t=>String(t).replace(/^(.*?)(,\d+)?$/,(x,a,b)=>`<span class="mc">${a}<small>${b||',00'}</small></span>`);
 function refrescar(){derivar();pintarTodo();}
 function pintarTodo(){
-  $('academyLine').textContent=ACAD()+' · '+MESL[MES_HOY]+' '+ANIO+(PRUEBAS?' · PRUEBAS':'');
+  {const l=logoAcad(),t=esc(ACAD()+' · '+MESL[MES_HOY]+' '+ANIO+(PRUEBAS?' · PRUEBAS':''));$('academyLine').classList.toggle('con-logo',!!l);$('academyLine').innerHTML=l?l+'<span>'+t+'</span>':t;}
   pintarSello();
   pintarInicio();pintarBandeja();pintarSeg();pintarPend();pintarAlumnos();pintarResumen();
   if(reg.al){const a=buscar(reg.al.nombre);reg.al=a;}
@@ -1694,7 +1712,9 @@ function leerAjustes(){
 function pintarAjustes(keep){
   const f=ajE.tasaFuente,metsDesc=ajE.descuentoMetodos||[];
   abrir(`<h2 id="sheetTitle">Ajustes</h2>
-${!esDueno()?'':`<label class="f" for="ajAcad">Nombre de la academia</label><input class="inp" id="ajAcad" value="${esc(ajE.academia)}">`}
+${!esDueno()?'':`<label class="f" for="ajAcad">Nombre de la academia</label><input class="inp" id="ajAcad" value="${esc(ajE.academia)}">
+<div class="aj-logo">${logoAcad()||`<span class="sin">${ic('camera')}</span>`}<div class="tx"><b>Logo de la academia</b><div class="muted">Sale en Pilas y en el link que abren las familias.</div>
+<div class="fila"><label class="btn sec sm"><input type="file" id="ajLogo" accept="image/*" class="sr">${logoAcad()?'Cambiar':'Subir logo'}</label>${logoAcad()?'<button class="btn sec sm" data-act="logo-quitar">Quitar</button>':''}</div></div></div>`}
 <label class="f" for="ajUsu">Tu nombre <small class="muted">(sale en cada pago que anotes)</small></label><input class="inp" id="ajUsu" value="${esc(ajE.usuario)}">
 ${!esDueno()?'<div class="muted" style="margin-top:8px">Los datos para pagar, la tasa y el descuento los cambia el dueño de la academia.</div>':`<label class="f">¿De qué es tu academia?</label><div class="chips">${EMOJIS.map(x=>`<button class="chip${x===ajE.emoji?' on':''}" data-act="ajemoji" data-v="${x}" aria-pressed="${x===ajE.emoji}" style="font-size:20px;padding:6px 12px">${x}</button>`).join('')}</div>
 <label class="f" for="ajPago">Datos para pagar</label><textarea id="ajPago" style="min-height:110px" placeholder="Pago móvil: Banco · teléfono · cédula&#10;Zelle: correo&#10;Binance: correo">${esc(ajE.datosPago||'')}</textarea>
@@ -1711,6 +1731,26 @@ ${OPINION_WA||WEB?`<label class="f" style="margin-top:20px">Ayúdanos a mejorar 
 ${!esDueno()?'':`<label class="f" style="margin-top:20px">Traer datos desde un Excel</label><div class="card flat"><div class="muted" style="margin-bottom:10px">${S.importado?`Traídos del Excel el ${esc(fechaImp())}: ${esc(S.importado.alumnos)} alumnos y ${esc(S.importado.movs)} movimientos. `:''}Sirve para el Excel del Sheet de Slice, con las pestañas Control de Pagos e Ingresos. <b>Reemplaza todo lo que hay en la academia, para todo el equipo.</b></div>
 <button class="btn sec sm" data-act="importar">${ic('doc','s')}${S.importado?'Actualizar desde el Excel':'Elegir el Excel'}</button><button class="btn sec sm" data-act="como-excel" style="margin-top:8px">Cómo sacar el Excel del Sheet</button>${D.alumnos.length?'<button class="btn warn sm" data-act="vaciar" style="margin-top:8px">Borrar todos los datos de la academia</button>':''}</div>`}`,keep);
 }
+// El logo se guarda apenas se elige; lo demás que esté escrito en Ajustes sigue ahí hasta tocar Guardar
+function ponerLogo(url){leerAjustes();const antes=AJ().logo||'';[S.ajustes,ajE].forEach(o=>{if(!o)return;if(url)o.logo=url;else delete o.logo;});
+  guardar();refrescar();if(ajE)pintarAjustes(true);
+  if(url)toast('✓ Logo guardado');else toast('Logo quitado','Deshacer',()=>{ocultarToast();ponerLogo(antes);},6000);}
+// Lo deja cuadrado sin recortarlo. Un logo sin fondo va sobre blanco, o sobre azul noche si es claro
+function leerLogo(file,cb){
+  const u=URL.createObjectURL(file),img=new Image(),fin=x=>{URL.revokeObjectURL(u);cb(x);};
+  img.onerror=()=>fin(null);
+  img.onload=()=>{try{
+    const N=240,w=img.naturalWidth||N,h=img.naturalHeight||N,c=document.createElement('canvas');c.width=c.height=N;
+    const g=c.getContext('2d',{willReadFrequently:true}),k=N/Math.max(w,h),W=w*k,H=h*k;
+    g.imageSmoothingQuality='high';g.drawImage(img,(N-W)/2,(N-H)/2,W,H);
+    const x0=Math.ceil((N-W)/2),y0=Math.ceil((N-H)/2),d=g.getImageData(x0,y0,Math.max(1,Math.floor(W)-1),Math.max(1,Math.floor(H)-1)).data;
+    let vacios=0,luz=0,llenos=0;for(let i=0;i<d.length;i+=4){if(d[i+3]<128)vacios++;else{llenos++;luz+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];}}
+    if(!llenos){fin(null);return;}
+    const sinFondo=vacios/(vacios+llenos)>.03,fondo=sinFondo?(luz/llenos>200?'#0F1B3D':'#FFFFFF'):`rgb(${d[0]},${d[1]},${d[2]})`,m=sinFondo?.84:1;
+    g.fillStyle=fondo;g.fillRect(0,0,N,N);g.drawImage(img,(N-W*m)/2,(N-H*m)/2,W*m,H*m);
+    let out=c.toDataURL('image/webp',.88);if(out.indexOf('data:image/webp')!==0)out=c.toDataURL('image/jpeg',.88);
+    fin(logoOk(out)?out:null);}catch(e){fin(null);}};
+  img.src=u;}
 function guardarAjustesUI(){
   leerAjustes();
   if(!esDueno()){S.ajustes.usuario=(ajE.usuario||'').trim();ajE=null;guardar();cerrar();refrescar();toast('✓ Tu nombre quedó guardado');return;}
@@ -1787,7 +1827,7 @@ function pintarRep(keep){
   if(ult&&ult.estado==='pendiente')chip=`<div class="r-chip">${icon('par',24)}Tu pago de ${montoRep(ult)} está por confirmar</div><div class="r-fa" style="margin-top:6px">Lo enviaste ${horaRep(ult.fecha)}. Te llegará el recibo cuando la academia lo apruebe.</div>`;
   else if(ult&&ult.estado==='rechazado')chip=`<div class="r-chip no">${icon('debe',24)}No pudimos confirmar tu último pago</div><div class="r-fa" style="margin-top:6px">${esc(ult.motivo||'')}. Revisa y envía el comprobante de nuevo.</div>`;
   const alDia=!it.length;
-  let h=`<div class="rep-head r-hero"><div class="r-ac">${esc(ACAD())}</div><div class="r-fa">${esc(famNombre(a))}</div>
+  let h=`<div class="rep-head r-hero">${logoAcad()}<div class="r-ac">${esc(ACAD())}</div><div class="r-fa">${esc(famNombre(a))}</div>
 ${alDia?`<div class="r-k">¡Están al día!</div><div class="r-big">${icon('ok',60)}</div><div class="r-bs">No hay mensualidades pendientes. Gracias.</div>`:`<div class="r-k">${enviado?'Te falta pagar':'Total por pagar'}</div><div class="r-big num">${ojoLogo}${cents(money(falta))}</div>${tasa&&falta?`<div class="r-bs">${moneyBs(falta*tasa)} a tasa ${esc(TE())} ${fmt(tasa,2)}</div>`:''}`}
 ${chip}${rep.tab==='debo'&&!alDia&&falta?`<button class="btn" data-act="rep-tab" data-rt="enviar">${ic('camera','s')}Ya pagué: mandar comprobante</button>`:''}</div>`;
   if(rep.tab!=='debo'&&!rep.enviado)h+=`<button class="r-back" data-act="rep-tab" data-rt="debo">${ic('chev','s').replace('<svg','<svg style="transform:rotate(180deg)"')}Lo que debo</button>`;
@@ -1995,7 +2035,8 @@ const hora12=d=>{const h=d.getHours();return ((h%12)||12)+':'+pad(d.getMinutes()
 const fechaCorta=iso=>{const d=new Date(iso);return d.getDate()+' '+MESC[d.getMonth()];};
 function fechaImp(){const i=S.importado;if(!i)return '';const d=new Date(i.fecha);return fechaCorta(i.fecha)+' a las '+hora12(d);}
 function lista(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];}
-function pintarLado(){$('ladoAcad').textContent=ACAD()+(PRUEBAS?' · pruebas':'');$('ladoTasaN').textContent='Tasa '+TE();$('ladoTasa').textContent=D&&D.tasa?fmt(D.tasa.valor,2):'Sin tasa';
+function pintarLado(){const l=logoAcad();$('ladoLogo').innerHTML=l;$('ladoLogo').classList.toggle('hidden',!l);$('ladoPon').classList.toggle('hidden',!!l||!esDueno());
+  $('ladoAcad').textContent=ACAD()+(PRUEBAS?' · pruebas':'');$('ladoTasaN').textContent='Tasa '+TE();$('ladoTasa').textContent=D&&D.tasa?fmt(D.tasa.valor,2):'Sin tasa';
   const e=$('ladoEst');e.textContent=nbAcad?textoEstadoSh():'';e.classList.toggle('warn',!!(shEst.error||shEst.pend));}
 function pintarSello(){pintarLado();const el=$('sello');if(!el)return;
   if(nbAcad){const t=shEst.error==='SIN_RED'?'Sin internet':(shEst.pend||shEst.error?'Pendiente':'');el.className='gear'+(t?' warn':'');el.innerHTML=(t?`<span class="gt">${t}</span>`:'')+ic('gear','s');el.setAttribute('aria-label','Ajustes'+(t?' · '+t:' · guardado en vivo'));return;}
@@ -2123,6 +2164,7 @@ function limpiarResp(d){
   o.ajustes=Object.assign({},b.ajustes);const aj=d.ajustes||{};
   Object.keys(b.ajustes).forEach(k=>{const v=aj[k],t=b.ajustes[k];if(v==null)return;
     o.ajustes[k]=Array.isArray(t)?(Array.isArray(v)?v.map(txt_):t):typeof t==='number'?num_(v):txt_(v);});
+  if(logoOk(aj.logo))o.ajustes.logo=aj.logo;
   if(aj.tasaPropiaTxt!=null)o.ajustes.tasaPropiaTxt=txt_(aj.tasaPropiaTxt);
   o.alumnos=d.alumnos.filter(a=>esObj(a)&&a.nombre).map(a=>({nombre:txt_(a.nombre),tarifa:num_(a.tarifa),activo:!!a.activo,tipo:txt_(a.tipo)||'Mensual',alta:txt_(a.alta),whatsapp:txt_(a.whatsapp),familia:txt_(a.familia)}));
   o.ingresos=d.ingresos.filter(r=>esObj(r)&&fechaOk(r.fecha)).map(r=>{const x={};Object.keys(r).forEach(k=>{x[k]=(k==='id'||k==='monto')?num_(r[k]):(typeof r[k]==='number'?r[k]:txt_(r[k]));});return x;});
@@ -2668,6 +2710,7 @@ document.addEventListener('click',e=>{
     case 'ajemoji':leerAjustes();ajE.emoji=v;pintarAjustes(true);break;
     case 'ajtasa':leerAjustes();ajE.tasaFuente=v;pintarAjustes(true);break;
     case 'ajmet':{leerAjustes();const l=ajE.descuentoMetodos||[],i=l.indexOf(v);if(i>=0)l.splice(i,1);else l.push(v);ajE.descuentoMetodos=l;pintarAjustes(true);break;}
+    case 'logo-quitar':ponerLogo('');break;
     case 'guardar-ajustes':guardarAjustesUI();break;
     case 'reporte':verReporte();break;
     case 'reporte-wa':enviarReporteWa();break;
@@ -2753,6 +2796,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='ajLogo'&&t.files&&t.files[0]){leerLogo(t.files[0],url=>{if(!url){err('No pude leer esa imagen. Prueba con un PNG o un JPG.');return;}ponerLogo(url);});return;}
   if(t.id==='repFile'&&t.files&&t.files[0]){leerRep();leerImagen(t.files[0],url=>{if(!url){err('No pude leer esa imagen. Prueba con otra captura.');return;}rep.img=url;pintarRep(true);});return;}
   if(t.dataset&&t.dataset.esp!==undefined){reg.especial[t.dataset.esp]=t.checked;pintarTotal();}
   else if(t.dataset&&t.dataset.her!==undefined){reg.hermanos[t.dataset.her]=t.checked;pintarTotal();}
