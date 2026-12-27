@@ -1565,12 +1565,15 @@ ${tel?'':'<div class="muted" style="margin-top:6px;text-align:center">Sin WhatsA
 }
 // Número del recibo: la fecha y un pedazo del código propio del pago, para que dos teléfonos no saquen el mismo
 function numRecibo(fecha,id){const x=S.ingresos.find(r=>r.id===id),c=String((x&&x.sid)||uuid()).replace(/-/g,'').slice(0,5).toUpperCase();return String(fecha).replace(/-/g,'').slice(2)+'-'+c;}
+// El recibo como imagen espera el diseño definitivo: por ahora solo sale en el servidor de pruebas
+const RECIBO_IMG=PRUEBAS;
 function enviarRecibo(){
   const u=ultimo;if(!u)return;const tot=u.items.reduce((s,x)=>s+x.monto,0);
   const msg='✅ *Recibo de pago · '+ACAD()+'*\n\nRecibo N° '+u.recibo+'\nFecha: '+isoDMY(u.fecha)+'\n\n'+
     u.items.map(x=>'• '+x.alumno+' – '+u.concepto+' '+mesA(x.m)+': '+money(x.monto)+(x.motivo?' (desc. divisas)':'')).join('\n')+
     '\n\n*Total: '+money(tot)+'* · '+u.metodo+(u.tasa?'\nPagado en bolívares: '+moneyBs(tot*u.tasa)+' ('+TE()+' '+fmt(u.tasa,2)+')':'')+'\n\n¡Gracias! '+EMO();
   const tel=telDe(u.alumnos.map(buscar).filter(Boolean));
+  if(!RECIBO_IMG){abrirMensaje('Recibo de pago','Para '+u.alumnos.map(esc).join(', '),msg,tel);return;}
   reciboImg=null;
   abrir(`<h2 id="sheetTitle">Recibo de pago</h2><p class="muted" style="margin:6px 0 12px">Para ${u.alumnos.map(esc).join(', ')}</p>
 <div class="recibo" id="recCaja"><span class="muted">Armando el recibo…</span></div>
