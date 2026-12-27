@@ -272,13 +272,39 @@ PRUEBAS.entrar = async () => {
 
 PRUEBAS.interfaz = async () => {
   // El dueño agrega dos alumnos con el formulario
-  for (const [n, t, wa, fam] of [['Ana Pérez', '60', '0414 111 2233', 'Pérez'], ['Beto Pérez', '55', '', 'Pérez']]) {
+  for (const [n, t, wa, fam] of [['Ana Pérez', '60', '0414 111 2233', ''], ['Beto Pérez', '55', '', 'Ana Pérez']]) {
     await D.page.evaluate(() => { cerrar(); ir('alu'); });
     await toca(D, '[data-act="nuevo"]');
-    await D.page.fill('#nvNom', n); await D.page.fill('#nvTar', t); await D.page.fill('#nvWa', wa); await D.page.fill('#nvFam', fam);
+    await D.page.fill('#nvNom', n); await D.page.fill('#nvTar', t); await D.page.fill('#nvWa', wa);
+    // La familia se elige tocando a los hermanos en la lista; el nombre se pone solo
+    if (fam) { await toca(D, '[data-act="fe-abrir"]'); await D.page.fill('#feBus', 'ana per'); await D.page.locator('[data-fe="' + fam + '"]').check(); }
     await toca(D, '[data-act="crear-alumno"]');
   }
   revisar(await sincronizar(D), 'los alumnos nuevos se suben');
+  const fams = () => D.page.evaluate(() => S.alumnos.map(a => a.nombre + ':' + (a.familia || '')).sort().join(','));
+  revisar(await fams() === 'Ana Pérez:Pérez,Beto Pérez:Pérez', 'elegir a un hermano en la lista los junta en la misma familia', await fams());
+  // Desde Editar se saca a un hermano, y se vuelve a meter
+  const familiaDesdeEditar = async si => {
+    await D.page.evaluate(() => { cerrar(); abrirEditar('Ana Pérez'); });
+    await toca(D, '[data-act="fe-abrir"]'); await D.page.locator('[data-fe="Beto Pérez"]').setChecked(si);
+    await toca(D, '[data-act="guardar-alu"]');
+  };
+  await familiaDesdeEditar(false);
+  revisar(await fams() === 'Ana Pérez:,Beto Pérez:', 'desmarcar al hermano los separa', await fams());
+  await familiaDesdeEditar(true);
+  revisar(await fams() === 'Ana Pérez:Pérez,Beto Pérez:Pérez', 'marcarlo otra vez los junta', await fams());
+  // Otra familia con el mismo nombre no se mezcla
+  const otra = await D.page.evaluate(() => {
+    cerrar(); const antes = JSON.stringify(S.alumnos);
+    S.alumnos.push({ nombre: 'Caro Pérez', tarifa: 50, activo: true, tipo: 'Mensual', alta: '', whatsapp: '', familia: '' }, { nombre: 'Dani Pérez', tarifa: 50, activo: true, tipo: 'Mensual', alta: '', whatsapp: '', familia: '' });
+    abrirEditar('Caro Pérez'); feAbrir(); feMarcar('Dani Pérez', true); const auto = $('eaFam').value;
+    $('eaFam').value = 'Pérez'; const choca = feLeer();
+    feMarcar('Dani Pérez', false); feMarcar('Beto Pérez', true); const trae = [...fe.sel].sort().join(',');
+    cerrar(); S.alumnos = JSON.parse(antes); return { auto, choca, trae };
+  });
+  revisar(otra.auto === 'Pérez Caro' && otra.choca === null, 'dos familias con el mismo apellido no se mezclan', otra);
+  revisar(otra.trae === 'Ana Pérez,Beto Pérez', 'elegir a uno con familia trae a sus hermanos', otra);
+  await sincronizar(D);
   await sincronizar(A);
   const na = await A.page.evaluate(() => S.alumnos.map(a => a.nombre).sort().join(','));
   revisar(na === 'Ana Pérez,Beto Pérez', 'el ayudante ve los alumnos del dueño', na);
