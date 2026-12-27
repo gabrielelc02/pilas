@@ -194,6 +194,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--btn-bg);flex:none
 .fe-p{margin-top:8px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--line);background:var(--surface);overflow:hidden}
 .fe-p>input{width:100%;border:0;border-bottom:1px solid var(--line-strong);border-radius:0;background:none;color:var(--ink);font-size:16px;padding:0 14px;min-height:48px;outline-offset:-2px}
 .fe-l{max-height:272px;overflow-y:auto;overscroll-behavior:contain}
+.sheet.tec .fe-l{max-height:max(144px,calc(var(--th) - env(safe-area-inset-top) - 210px))}
 .fe-l label{display:flex;gap:12px;align-items:center;min-height:48px;padding:6px 14px;cursor:pointer}
 .fe-l label+label{border-top:1px solid var(--line)}
 .fe-l label.hidden{display:none}
@@ -271,6 +272,9 @@ nav.tabs button.plus{color:var(--nav-ink)}nav.tabs button.plus[aria-current="pag
 .sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:480px;max-height:92vh;overflow-y:auto;background:var(--bg);border-radius:26px 26px 0 0;z-index:31;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);padding:10px 18px calc(24px + env(safe-area-inset-bottom));visibility:hidden;overscroll-behavior:contain}
 .sheet.on{transform:none;visibility:visible}
 .grab{width:44px;height:5px;border-radius:999px;background:var(--line-strong);margin:4px auto 12px}
+/* Con el teclado abierto, la hoja ocupa justo lo que queda a la vista (ajustarTeclado) */
+.sheet.tec{bottom:var(--tb);max-height:calc(var(--th) - env(safe-area-inset-top) - 8px);transition:none}
+@media(max-width:1023px){body:has(.sheet.on){overflow:hidden}.sheet.tec{box-shadow:0 20vh 0 0 var(--bg),0 40vh 0 0 var(--bg)}}
 .x{position:absolute;top:16px;right:14px;border:0;background:var(--surface);width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 1px var(--line);display:flex;align-items:center;justify-content:center;z-index:2}
 .sheet h2{margin-right:50px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 12px 10px 16px;border-radius:14px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:55;width:max-content;max-width:90vw;display:flex;align-items:center;gap:12px}
@@ -1222,6 +1226,23 @@ PC.addEventListener('change',()=>{if(D){pintarTodo();marcarFila();}});
 function abrir(html,keep){if(!sheet.classList.contains('on'))ultimoFoco=document.activeElement;const st=sheet.scrollTop;$('sheetBody').innerHTML=html;sheet.scrollTop=keep?st:0;sheet.classList.add('on');backdrop.classList.add('on');
   marcarFila();if(!keep&&!fichaFija())setTimeout(()=>{const f=$('sheetBody').querySelector('button,input,a,select,textarea');if(f)f.focus({preventScroll:true});},320);}
 function cerrar(){sheet.classList.remove('on');backdrop.classList.remove('on');marcarFila();if(ultimoFoco&&document.body.contains(ultimoFoco))ultimoFoco.focus({preventScroll:true});}
+// El teclado del teléfono tapa la página sin avisarle: la hoja se acomoda al pedazo que queda a la vista
+// y el campo que se está llenando se sube con su título. En la lista de familia, sube la lista entera.
+const VV=window.visualViewport;
+function ajustarTeclado(){
+  const el=document.activeElement,alto=document.documentElement.clientHeight;
+  const tec=!!VV&&VV.scale<1.05&&sheet.classList.contains('on')&&sheet.contains(el)&&/^(INPUT|TEXTAREA)$/.test(el.tagName)&&alto-VV.height>120;
+  const antes=sheet.classList.contains('tec');sheet.classList.toggle('tec',tec);if(!tec)return;
+  sheet.style.setProperty('--th',Math.round(VV.height)+'px');sheet.style.setProperty('--tb',Math.max(0,Math.round(alto-VV.offsetTop-VV.height))+'px');
+  if(!antes||ajustarTeclado.el!==el){ajustarTeclado.el=el;verCampo(el);}
+}
+function verCampo(el){
+  const bus=el.id==='feBus',c=sheet.getBoundingClientRect(),lab=bus?$('feBtn').previousElementSibling:sheet.querySelector('label[for="'+el.id+'"]')||el;
+  const a=lab.getBoundingClientRect().top-c.top-16,b=el.getBoundingClientRect().bottom-c.bottom+20;
+  if(bus||a<0)sheet.scrollTop+=a;else if(b>0)sheet.scrollTop+=Math.min(a,b);
+}
+if(VV){VV.addEventListener('resize',ajustarTeclado);VV.addEventListener('scroll',ajustarTeclado);
+  document.addEventListener('focusin',()=>setTimeout(ajustarTeclado,60));document.addEventListener('focusout',()=>setTimeout(ajustarTeclado,120));}
 let toastFn=null;
 function toast(t,btn,fn,ms){let k='';t=String(t);if(t.indexOf('⚠️ ')===0){k='err';t=t.slice(3);}else if(t.indexOf('✓ ')===0){k='ok';t=t.slice(2);}const T=$('toast');T.classList.toggle('err',k==='err');T.classList.toggle('ok',k==='ok');$('toastTxt').textContent=t;const b=$('toastBtn');b.textContent=btn||'';b.classList.toggle('hidden',!btn);toastFn=fn||null;
   $('toast').classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>$('toast').classList.remove('on'),ms||2800);}
