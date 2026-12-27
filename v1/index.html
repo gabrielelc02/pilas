@@ -460,7 +460,8 @@ nav.tabs button.plus{display:none}
 .f-deu svg{width:18px;height:18px}
 .f-big{font-family:var(--display);font-weight:var(--display-w);font-size:40px;letter-spacing:-.02em;line-height:1.05}
 .f-big.bad{color:#FF9A9A}
-.f-hero .linkbtn{color:var(--on-primary);font-size:13px}
+.f-ed{position:absolute;top:16px;right:66px;z-index:3;min-height:44px;padding:0 6px;border:0;background:none;color:var(--on-primary);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.f-ed:active{opacity:.7}
 .blk{background:var(--surface);border-radius:20px;padding:4px 16px 10px;margin-top:12px}
 .blk-h{display:flex;justify-content:space-between;align-items:center;padding:12px 0 6px}
 .blk-h h3{margin:0;font-family:var(--display);font-weight:800;font-size:17px}
@@ -777,6 +778,7 @@ html[data-p] nav.tabs button.plus .c{width:auto;height:auto;margin:0;background:
 .sheet{left:auto;top:0;margin:0;width:var(--ficha);max-width:none;max-height:none;border-radius:0!important;transform:translateX(102%);padding:24px 24px 32px;box-shadow:-1px 0 0 var(--line)}
 .sheet .grab{display:none}
 .x{top:18px;right:18px}
+.f-ed{top:18px;right:70px}
 .f-hero{margin:-24px -24px 0;padding:30px 24px 24px;border-radius:0!important}
 .f-hero .qa-r{justify-content:space-around}
 .toast{bottom:28px}
@@ -1636,7 +1638,7 @@ function verAlumno(n,keep){
   const mDeben=[];for(let m=M0;m<=MES_HOY;m++)if(estado(a,m).debe>0)mDeben.push(MESL[m].toLowerCase());
   const deuTxt=mDeben.length?'Debe '+(mDeben.length>2?mDeben.length+' meses':mDeben.join(' y ')):'Debe';
   const botones=(debeAnio?`<button class="y"${dn} data-act="wa-anio"><span class="qc">${ic('wa')}</span>Cobrar</button>`:'')+`<button${debeAnio?'':' class="y"'}${dn} data-act="cobrar-ficha"><span class="qc">${ic('cash')}</span>Registrar</button><button${dn} data-act="rep-ver"><span class="qc">${ic('link')}</span>Link</button><button${dn} data-act="estado"><span class="qc">${ic('doc')}</span>Estado</button>`;
-  abrir(`<div class="f-hero">${avatar(a.nombre,null,64)}<h2 id="sheetTitle">${esc(a.nombre)}</h2><div class="muted">${a.familia?'Familia '+esc(a.familia)+' · ':''}${money(a.tarifa)} al mes${a.activo?'':' · inactivo'} · <button class="linkbtn"${dn} data-act="editar-alu">Editar</button></div>
+  abrir(`<div class="f-hero"><button class="f-ed"${dn} data-act="editar-alu" aria-label="Editar a ${esc(a.nombre)}">Editar</button>${avatar(a.nombre,null,64)}<h2 id="sheetTitle">${esc(a.nombre)}</h2><div class="muted">${a.familia?'Familia '+esc(a.familia)+' · ':''}${money(a.tarifa)} al mes${a.activo?'':' · inactivo'}</div>
 ${debeAnio?`<div class="f-deu">${icon('debe',24)}${deuTxt}</div><div class="f-big bad num">${cents(money(debeAnio))}</div>`:`<div class="f-deu">${icon(est==='gris'?'gris':'ok',24)}${a.activo?'Al día':'Inactivo'}</div><div class="muted" style="font-size:13px;margin-top:2px">${desdeTxt}</div>`}
 <div class="qa-r">${botones}</div></div>
 <div class="blk"><div class="blk-h"><h3>${ANIO}</h3><span>${desdeTxt}</span></div><div class="bars12">${g}</div></div>
