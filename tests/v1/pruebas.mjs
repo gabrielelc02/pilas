@@ -907,9 +907,9 @@ async function mono(t, n, semilla) {
   const vistos = {};
   for (let i = 0; i < n; i++) {
     try {
-      // A veces escribe algo en un campo visible
+      // A veces escribe algo en un campo visible (menos el nombre de la academia: las pruebas la buscan por su nombre)
       if (azar(4) === 0) {
-        const ins = t.page.locator('.sheet.on input:visible, .sheet.on select:visible, main input:visible');
+        const ins = t.page.locator('.sheet.on input:visible:not(#ajAcad), .sheet.on select:visible, main input:visible:not(#ajAcad)');
         const c = await ins.count();
         if (c) {
           const el = ins.nth(azar(c)), tipo = await el.evaluate(e => e.tagName === 'SELECT' ? 'select' : e.type);
@@ -952,6 +952,23 @@ PRUEBAS.monos = async () => {
   revisarErrores(D); revisarErrores(A);
 };
 
+PRUEBAS.logo = async () => {
+  await vaciarTodo(D); await sembrar(D, 2, 0); await sincronizar(D); await sincronizar(A);
+  const png = await D.page.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 500; const g = c.getContext('2d'); g.fillStyle = '#146e50'; g.fillRect(300, 100, 300, 300); return c.toDataURL('image/png').split(',')[1]; });
+  await D.page.evaluate(() => abrirAjustes());
+  await D.page.setInputFiles('#ajLogo', { name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  revisar(await hasta(() => D.page.evaluate(() => logoOk(AJ().logo))), 'el dueño sube el logo de la academia');
+  await D.page.evaluate(() => cerrar()); await sincronizar(D); await sincronizar(A);
+  revisar(await A.page.evaluate(() => !!document.querySelector('#academyLine .ac-logo')), 'el ayudante ve el logo');
+  await A.page.evaluate(() => abrirAjustes());
+  revisar(await A.page.locator('#ajLogo').count() === 0, 'el ayudante no puede cambiar el logo');
+  await A.page.evaluate(() => cerrar());
+  const enLink = await D.page.evaluate(async () => { const { data, error } = await sb.rpc('familia_ver', { p_token: Object.values(S.tokens)[0] }); return !error && logoOk(data.academia.ajustes.logo); });
+  revisar(enLink, 'el link de la familia trae el logo');
+  await D.page.evaluate(() => ponerLogo('')); await sincronizar(D); await sincronizar(A);
+  revisar(await A.page.evaluate(() => !AJ().logo && !document.querySelector('#academyLine .ac-logo')), 'al quitarlo desaparece en todos');
+};
+
 PRUEBAS.limpiar = async () => {
   await vaciarTodo(D); await sincronizar(A);
   const s = await servidor(D);
@@ -959,7 +976,7 @@ PRUEBAS.limpiar = async () => {
 };
 
 // ---------- Correr ----------
-const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'limpiar'];
+const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;
