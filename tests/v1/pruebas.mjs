@@ -907,9 +907,9 @@ async function mono(t, n, semilla) {
   const vistos = {};
   for (let i = 0; i < n; i++) {
     try {
-      // A veces escribe algo en un campo visible
+      // A veces escribe algo en un campo visible (menos el nombre de la academia: las pruebas la buscan por su nombre)
       if (azar(4) === 0) {
-        const ins = t.page.locator('.sheet.on input:visible, .sheet.on select:visible, main input:visible');
+        const ins = t.page.locator('.sheet.on input:visible:not(#ajAcad), .sheet.on select:visible, main input:visible:not(#ajAcad)');
         const c = await ins.count();
         if (c) {
           const el = ins.nth(azar(c)), tipo = await el.evaluate(e => e.tagName === 'SELECT' ? 'select' : e.type);
