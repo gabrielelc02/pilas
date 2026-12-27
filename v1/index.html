@@ -1034,7 +1034,7 @@ const DEMO=[
 ['Sofía Herrera',60,6,'','divisas'],['Gabriel Torres',65,7,'','especial'],['Mariana Silva',50,3,'','puntual'],
 ['Daniel Vargas',75,99,'','nuevo'],['Ana Lucía Ramírez',60,2,'','inactivo']];
 function base(){return {v:2,anio:ANIO,seq:0,demo:false,tasaManual:null,importado:null,
-  ajustes:{academia:'',usuario:'',emoji:'🏅',datosPago:'',
+  ajustes:{academia:'',lugar:'',usuario:'',emoji:'🏅',datosPago:'',
     tasaFuente:'dolar',tasaPropia:0,descuentoPct:0,descuentoMetodos:[]},
   alumnos:[],ingresos:[],marcas:{},precios:{},gastos:[],reportes:[]};}
 function semilla(){
@@ -1565,15 +1565,12 @@ ${tel?'':'<div class="muted" style="margin-top:6px;text-align:center">Sin WhatsA
 }
 // Número del recibo: la fecha y un pedazo del código propio del pago, para que dos teléfonos no saquen el mismo
 function numRecibo(fecha,id){const x=S.ingresos.find(r=>r.id===id),c=String((x&&x.sid)||uuid()).replace(/-/g,'').slice(0,5).toUpperCase();return String(fecha).replace(/-/g,'').slice(2)+'-'+c;}
-// El recibo como imagen espera el diseño definitivo: por ahora solo sale en el servidor de pruebas
-const RECIBO_IMG=PRUEBAS;
 function enviarRecibo(){
   const u=ultimo;if(!u)return;const tot=u.items.reduce((s,x)=>s+x.monto,0);
   const msg='✅ *Recibo de pago · '+ACAD()+'*\n\nRecibo N° '+u.recibo+'\nFecha: '+isoDMY(u.fecha)+'\n\n'+
     u.items.map(x=>'• '+x.alumno+' – '+u.concepto+' '+mesA(x.m)+': '+money(x.monto)+(x.motivo?' (desc. divisas)':'')).join('\n')+
     '\n\n*Total: '+money(tot)+'* · '+u.metodo+(u.tasa?'\nPagado en bolívares: '+moneyBs(tot*u.tasa)+' ('+TE()+' '+fmt(u.tasa,2)+')':'')+'\n\n¡Gracias! '+EMO();
   const tel=telDe(u.alumnos.map(buscar).filter(Boolean));
-  if(!RECIBO_IMG){abrirMensaje('Recibo de pago','Para '+u.alumnos.map(esc).join(', '),msg,tel);return;}
   reciboImg=null;
   abrir(`<h2 id="sheetTitle">Recibo de pago</h2><p class="muted" style="margin:6px 0 12px">Para ${u.alumnos.map(esc).join(', ')}</p>
 <div class="recibo" id="recCaja"><span class="muted">Armando el recibo…</span></div>
@@ -1594,41 +1591,49 @@ async function compartirRecibo(){if(!reciboImg)return;try{await navigator.share(
 function copiarRecibo(){if(!reciboImg)return;const no=()=>err('Este navegador no deja copiar imágenes. Descárgala.');
   try{navigator.clipboard.write([new ClipboardItem({'image/png':reciboImg})]).then(()=>toast('✓ Imagen copiada: pégala en el chat'),no);}catch(e){no();}}
 function bajarRecibo(){if(!reciboImg)return;const url=URL.createObjectURL(reciboImg),a=document.createElement('a');a.href=url;a.download=reciboImg.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
-// El recibo como imagen: la academia arriba, la cifra grande y el detalle en filas
+// Letras del recibo: viven con la app para que salga igual en todos los teléfonos y sin internet
+let letrasRec=null;
+const cargarLetras=()=>letrasRec||(letrasRec=Promise.all([['Recibo','recibo-texto',400],['Recibo','recibo-fuerte',600],['Recibo Cifra','recibo-cifra',600]].map(([n,a,w])=>new FontFace(n,`url(${a}.woff2)`,{weight:String(w)}).load().then(f=>document.fonts.add(f)))).catch(()=>{letrasRec=null;}));
+// El recibo como imagen (diseño elegido por Gabriele el 27 dic 2026): papel claro, la cifra grande y el detalle en filas
 async function dibujarRecibo(u,tot){
-  const N='#0F1B3D',M='#F5F3EE',G='#515A73',W=1080,P=84,TIT="800 %px Manrope, system-ui, sans-serif",TX="%w %px 'DM Sans', system-ui, sans-serif";
-  const ft=px=>TIT.replace('%',px),fx=(px,w)=>TX.replace('%w',w||400).replace('%',px);
-  try{await Promise.all([document.fonts.load(ft(60)),document.fonts.load(fx(34)),document.fonts.load(fx(34,700)),document.fonts.load(fx(34,600))]);}catch(e){}
-  let logo=null;if(logoOk(AJ().logo))logo=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=AJ().logo;});
-  const filas=u.items.map(x=>[x.alumno,(u.concepto==='Mensualidad'?'':u.concepto+' · ')+mesA(x.m)+(x.motivo?' · con descuento':''),money(x.monto)]);
-  const datos=[['Fecha',cap(fechaLarga(u.fecha))+' de '+u.fecha.slice(0,4)],['Cómo pagó',u.metodo]];
-  if(u.tasa)datos.push(['En bolívares',moneyBs(tot*u.tasa)],['Tasa '+TE(),fmt(u.tasa,2)]);
-  datos.push(['Recibo','N° '+u.recibo]);
-  const HT=600,FA=124,FD=78,H=HT+36+filas.length*FA+28+datos.length*FD+150;
-  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const T='#0F1C16',PAPEL='#F8F4ED',W=1024,X=72,R=W-X,K=1080/W;
+  const fx=(px,w)=>`${w||400} ${px}px Recibo, 'DM Sans', system-ui, sans-serif`,fc=px=>`600 ${px}px 'Recibo Cifra', Georgia, serif`,fp=px=>`800 ${px}px Manrope, system-ui, sans-serif`;
+  await cargarLetras();try{await document.fonts.load(fp(50));}catch(e){}
+  const src=logoOk(AJ().logoRec)?AJ().logoRec:logoOk(AJ().logo)?AJ().logo:'';
+  const logo=src?await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src;}):null;
+  const dos=v=>{const t=money(v);return t.indexOf(',')<0?t+',00':t;};
+  const filas=u.items.map(x=>{const mes=MESL[x.m].toLowerCase()+(x.ym&&String(x.ym).slice(0,4)!==u.fecha.slice(0,4)?' de '+String(x.ym).slice(0,4):'');
+    return [x.alumno,(u.concepto==='Mensualidad'?'Mensualidad de '+mes:u.concepto+', '+mes)+(x.motivo?', con descuento':''),dos(x.monto)];});
+  const lugar=(AJ().lugar||'').trim(),FILA=109,Y=839+filas.length*FILA,H=Math.max(1536,Y+478);
+  const c=document.createElement('canvas');c.width=1080;c.height=Math.round(H*K);const g=c.getContext('2d');g.scale(K,K);g.imageSmoothingQuality='high';
   // Un texto largo se achica un poco y, si no alcanza, se corta con puntos
-  const poner=(t,x,y,max,f,px,min)=>{t=String(t);g.font=f(px);while(g.measureText(t).width>max&&px>min){px-=2;g.font=f(px);}if(g.measureText(t).width>max){while(t.length>1&&g.measureText(t+'…').width>max)t=t.slice(0,-1);t+='…';}g.fillText(t,x,y);};
-  g.fillStyle=M;g.fillRect(0,0,W,H);g.fillStyle=N;g.fillRect(0,0,W,HT);
-  const L=112;g.save();g.beginPath();if(g.roundRect)g.roundRect(P,P-14,L,L,8);else g.rect(P,P-14,L,L);g.clip();
-  if(logo){g.imageSmoothingQuality='high';g.drawImage(logo,P,P-14,L,L);}
-  else{g.fillStyle=M;g.fillRect(P,P-14,L,L);g.fillStyle=N;g.textAlign='center';g.font=ft(64);g.fillText((ACAD().replace(/^(academia|club|escuela)\s+(de\s+)?/i,'').trim()[0]||'P').toUpperCase(),P+L/2,P+64);}
-  g.restore();g.textAlign='left';
-  g.fillStyle=M;poner(ACAD(),P+L+30,P+36,W-2*P-L-30,ft,44,30);
-  g.fillStyle='rgba(245,243,238,.72)';g.font=fx(32);g.fillText('Recibo de pago',P+L+30,P+84);
-  g.strokeStyle='#7FD1A0';g.lineWidth=9;g.lineCap='round';g.beginPath();g.moveTo(P+5,339);g.quadraticCurveTo(P+28,315,P+51,339);g.stroke();
-  g.fillStyle='rgba(245,243,238,.72)';g.font=fx(34);g.fillText('Pago recibido',P+72,342);
-  const t=money(tot).split(','),ent=t[0],cen=','+(t[1]||'00');let px=168;g.font=ft(px);while(g.measureText(ent).width>W-2*P-200&&px>90){px-=6;g.font=ft(px);}
-  g.fillStyle=M;g.fillText(ent,P-6,498);const w=g.measureText(ent).width;g.font=ft(Math.round(px*.5));g.fillText(cen,P-4+w,498);
-  let y=HT+36;
-  filas.forEach(([n,m,v])=>{g.textAlign='right';g.fillStyle=N;g.font=fx(40,700);const vw=g.measureText(v).width;g.fillText(v,W-P,y+70);g.textAlign='left';
-    poner(n,P,y+54,W-2*P-vw-40,p=>fx(p,600),40,30);g.fillStyle=G;poner(m,P,y+96,W-2*P-vw-40,p=>fx(p),31,26);
-    g.fillStyle='rgba(15,27,61,.14)';g.fillRect(P,y+FA-2,W-2*P,2);y+=FA;});
-  y+=28;
-  datos.forEach(([k,v])=>{g.fillStyle=G;g.font=fx(32);g.fillText(k,P,y+48);const kw=g.measureText(k).width;g.fillStyle=N;g.textAlign='right';poner(v,W-P,y+48,W-2*P-kw-40,p=>fx(p,600),32,24);g.textAlign='left';y+=FD;});
+  const poner=(t,x,y,max,f,px,min)=>{t=String(t);g.font=f(px);while(g.measureText(t).width>max&&px>min){px-=1;g.font=f(px);}if(g.measureText(t).width>max){while(t.length>1&&g.measureText(t+'…').width>max)t=t.slice(0,-1);t+='…';}g.fillText(t,x,y);};
+  const der=(t,y,f)=>{g.font=f;g.textAlign='right';g.fillText(t,R,y);g.textAlign='left';},raya=(y,h,a)=>{g.globalAlpha=a||1;g.fillRect(X,y,R-X,h);g.globalAlpha=1;};
+  const f6=px=>fx(px,600),f4=px=>fx(px);
+  g.fillStyle=PAPEL;g.fillRect(0,0,W,H);g.fillStyle=T;
+  // «multiply» hace que el fondo blanco de un logo se confunda con el papel
+  if(logo){const k=Math.min(380/logo.width,172/logo.height),w=logo.width*k,h=logo.height*k;g.globalCompositeOperation='multiply';g.drawImage(logo,X,256-h,w,h);g.globalCompositeOperation='source-over';}
+  if(logo){poner(ACAD(),X,328,540,f6,31,22);if(lugar)poner(lugar,X,361,540,f4,24,18);}
+  else{poner(ACAD(),X,278,560,f6,44,24);if(lugar)poner(lugar,X,333,560,f4,26,18);}
+  der('Recibo de pago',237,fx(27));der('N° '+u.recibo,278,fx(28,600));
+  const d=u.fecha.split('-');der(+d[2]+' de '+MESL[d[1]-1].toLowerCase()+' de '+d[0],333,fx(24));
+  raya(425,3);g.font=fx(33);g.fillText('Pago recibido',X,508);
+  const t=dos(tot).split(',');let px=158;g.font=fc(px);while(g.measureText(t[0]).width>R-X-190&&px>90){px-=4;g.font=fc(px);}
+  g.fillText(t[0],X-4,660);const cx=X-4+g.measureText(t[0]).width;g.font=fc(Math.round(px*.66));g.fillText(','+t[1],cx,660);
+  raya(734,3);g.font=fx(26,600);g.fillText('Descripción',X,819);der('Monto',819,fx(26,600));raya(838,1.5);
+  let y=839;filas.forEach(([n,m,v],i)=>{der(v,y+66,fx(32));const max=R-X-g.measureText(v).width-40;
+    poner(n,X,y+51,max,f6,32,25);poner(m,X,y+86,max,f4,26,21);y+=FILA;if(i<filas.length-1)raya(y,1,.4);else raya(y,1.5);});
+  der(dos(tot),y+64,fx(35,600));const tw=g.measureText(dos(tot)).width;g.textAlign='right';g.fillText('Total',R-tw-110,y+64);g.textAlign='left';
+  // El pie queda pegado abajo
+  const b=H-310;raya(b-1,3);
+  const dato=(x,k,v,max)=>{poner(k,x,b+62,max,f4,24,18);poner(v,x,b+99,max,f4,30,22);};
+  dato(X,'Cómo pagó',u.metodo,460);if(u.tasa)dato(572,'En bolívares, a '+fmt(u.tasa,2),moneyBs(tot*u.tasa),R-572);
+  raya(b+160,1.5);
   // Firma: «Cobros con pilas», con el ojo en la i
-  g.font=fx(27);g.fillStyle=G;const a='Cobros con ',aw=g.measureText(a).width;g.font=ft(38);const p1=g.measureText('p').width,p2=g.measureText('las').width,ow=15,x0=(W-aw-p1-ow-p2)/2,yb=H-56;
-  g.font=fx(27);g.fillText(a,x0,yb);g.font=ft(38);g.fillStyle=N;g.fillText('p',x0+aw,yb);const ix=x0+aw+p1+ow/2;g.fillRect(ix-3,yb-19,6,19);
-  g.beginPath();g.arc(ix,yb-28,6.4,0,7);g.fill();g.fillStyle='#FFD23F';g.beginPath();g.arc(ix,yb-28,4.2,0,7);g.fill();g.fillStyle=N;g.beginPath();g.arc(ix+1.2,yb-29,2,0,7);g.fill();g.fillText('las',x0+aw+p1+ow,yb);
+  const yb=b+243;g.font=fx(29);g.fillText('Cobros con',X,yb);const x0=X+g.measureText('Cobros con').width+24,S0=62,e=S0/100;
+  g.font=fp(S0);g.fillStyle='#0F1B3D';g.fillText('p',x0,yb);const ix=x0+g.measureText('p').width-.045*S0+.035*S0,ox=ix+15*e,oy=yb-65*e;
+  g.fillRect(ix+8.5*e,yb-48*e,13*e,48*e);g.beginPath();g.arc(ox,oy,13.25*e,0,7);g.fill();g.fillStyle='#FFD23F';g.beginPath();g.arc(ox,oy,8.75*e,0,7);g.fill();g.fillStyle='#0F1B3D';g.beginPath();g.arc(ox+3.2*e,oy-2.2*e,4.6*e,0,7);g.fill();
+  let lx=ix+.31*S0;for(const l of 'las'){g.fillText(l,lx,yb);lx+=g.measureText(l).width-.045*S0;}
   return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('sin imagen')),'image/png'));
 }
 function deshacerUltimo(){
@@ -1907,7 +1912,7 @@ function leerAjustes(){
   if($('ajUsu'))ajE.usuario=$('ajUsu').value;
   if(!$('ajPago'))return;
   if($('ajEmo'))ajE.emoji=$('ajEmo').value;
-  ajE.academia=$('ajAcad').value;ajE.datosPago=$('ajPago').value;ajE.descuentoPct=num($('ajPct').value);
+  ajE.academia=$('ajAcad').value;if($('ajLugar'))ajE.lugar=$('ajLugar').value;ajE.datosPago=$('ajPago').value;ajE.descuentoPct=num($('ajPct').value);
   if($('ajTasa'))ajE.tasaPropiaTxt=$('ajTasa').value;
 }
 function pintarAjustes(keep){
@@ -1923,7 +1928,8 @@ ${f==='propia'?`<label class="aj-r"><span>Bolívares por dólar<small>Queda hast
 <div class="aj-c"><span>Con qué pagos aplica</span><div class="aj-ops" role="group" aria-label="Pagos con descuento">${METODOS.map(x=>`<button class="${metsDesc.indexOf(x)>=0?'on':''}" data-act="ajmet" data-v="${esc(x)}" aria-pressed="${metsDesc.indexOf(x)>=0}">${esc(x)}</button>`).join('')}</div></div>`;
   abrir(`<div class="aj-hero">${cabeza}</div>
 <label class="aj-r"><span>Tu nombre<small>Sale en cada pago que anotas</small></span><input class="inp" id="ajUsu" value="${esc(ajE.usuario)}" placeholder="Escríbelo" autocomplete="off"></label>
-${!due?'':`<label class="aj-r"><span>Qué enseñas</span><select id="ajEmo">${EMOJIS.map(x=>`<option value="${x}"${x===ajE.emoji?' selected':''}>${x} ${EMO_DE[x]}</option>`).join('')}</select></label>`}
+${!due?'':`<label class="aj-r"><span>Qué enseñas</span><select id="ajEmo">${EMOJIS.map(x=>`<option value="${x}"${x===ajE.emoji?' selected':''}>${x} ${EMO_DE[x]}</option>`).join('')}</select></label>
+<label class="aj-r"><span>Dónde queda<small>Sale en el recibo</small></span><input class="inp" id="ajLugar" value="${esc(ajE.lugar||'')}" placeholder="Club o ciudad" autocomplete="off"></label>`}
 ${cobros}
 <div class="aj-g"><button class="btn" data-act="guardar-ajustes">Guardar</button></div>
 <h3 class="aj-h">Tu academia</h3>
@@ -1940,12 +1946,12 @@ ${ren('nb-salir','Cerrar sesión')}
 ${due&&D.alumnos.length?ren('vaciar','Borrar todos los datos de la academia','','mal'):''}`,keep);
 }
 // El logo se guarda apenas se elige; lo demás que esté escrito en Ajustes sigue ahí hasta tocar Guardar
-function ponerLogo(url){leerAjustes();const antes=AJ().logo||'';[S.ajustes,ajE].forEach(o=>{if(!o)return;if(url)o.logo=url;else delete o.logo;});
+function ponerLogo(url,rec){leerAjustes();const antes=AJ().logo||'',rec0=AJ().logoRec||'';[S.ajustes,ajE].forEach(o=>{if(!o)return;if(url)o.logo=url;else delete o.logo;if(url&&rec)o.logoRec=rec;else delete o.logoRec;});
   guardar();refrescar();if(ajE)pintarAjustes(true);
-  if(url)toast('✓ Logo guardado');else toast('Logo quitado','Deshacer',()=>{ocultarToast();ponerLogo(antes);},6000);}
+  if(url)toast('✓ Logo guardado');else toast('Logo quitado','Deshacer',()=>{ocultarToast();ponerLogo(antes,rec0);},6000);}
 // Lo deja cuadrado sin recortarlo. Un logo sin fondo va sobre blanco, o sobre azul noche si es claro
 function leerLogo(file,cb){
-  const u=URL.createObjectURL(file),img=new Image(),fin=x=>{URL.revokeObjectURL(u);cb(x);};
+  const u=URL.createObjectURL(file),img=new Image(),fin=(x,rec)=>{URL.revokeObjectURL(u);cb(x,rec);};
   img.onerror=()=>fin(null);
   img.onload=()=>{try{
     const N=240,w=img.naturalWidth||N,h=img.naturalHeight||N,c=document.createElement('canvas');c.width=c.height=N;
@@ -1957,15 +1963,26 @@ function leerLogo(file,cb){
     const sinFondo=vacios/(vacios+llenos)>.03,fondo=sinFondo?(luz/llenos>200?'#0F1B3D':'#FFFFFF'):`rgb(${d[0]},${d[1]},${d[2]})`,m=sinFondo?.84:1;
     g.fillStyle=fondo;g.fillRect(0,0,N,N);g.drawImage(img,(N-W*m)/2,(N-H*m)/2,W*m,H*m);
     let out=c.toDataURL('image/webp',.88);if(out.indexOf('data:image/webp')!==0)out=c.toDataURL('image/jpeg',.88);
-    fin(logoOk(out)?out:null);}catch(e){fin(null);}};
+    fin(logoOk(out)?out:null,sinFondo?logoRecibo(img,luz/llenos>200):'');}catch(e){fin(null);}};
   img.src=u;}
+// El mismo logo para el recibo: sin fondo, sin el aire de los bordes y más grande. Si es blanco, va en tinta oscura para que se lea en el papel
+function logoRecibo(img,claro){
+  try{const c=document.createElement('canvas'),k=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight)),w=c.width=Math.round(img.naturalWidth*k),h=c.height=Math.round(img.naturalHeight*k),g=c.getContext('2d',{willReadFrequently:true});
+    g.drawImage(img,0,0,w,h);const d=g.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>16){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+    if(x1<0)return '';
+    if(claro){g.globalCompositeOperation='source-in';g.fillStyle='#0F1C16';g.fillRect(0,0,w,h);}
+    const bw=x1-x0+1,bh=y1-y0+1;
+    for(const max of [800,560,400]){const q=Math.min(1,max/bw,max*.6/bh),s=document.createElement('canvas');s.width=Math.max(1,Math.round(bw*q));s.height=Math.max(1,Math.round(bh*q));const e=s.getContext('2d');e.imageSmoothingQuality='high';e.drawImage(c,x0,y0,bw,bh,0,0,s.width,s.height);
+      let o=s.toDataURL('image/webp',.9);if(o.indexOf('data:image/webp')!==0)o=s.toDataURL('image/png');if(logoOk(o))return o;}
+  }catch(e){}return '';}
 function guardarAjustesUI(){
   leerAjustes();
   if(!esDueno()){S.ajustes.usuario=(ajE.usuario||'').trim();ajE=null;guardar();cerrar();refrescar();toast('✓ Tu nombre quedó guardado');return;}
   if(!ajE.academia.trim()){err('Escribe el nombre de la academia');return;}
   if(ajE.tasaFuente==='propia'){const v=ajE.tasaPropiaTxt!==undefined?numTasa(ajE.tasaPropiaTxt):ajE.tasaPropia;if(!(v>0)){err('Escribe la tasa de la academia');return;}ajE.tasaPropia=v;}
   if(!(ajE.descuentoPct>=0&&ajE.descuentoPct<100)){err('El descuento debe estar entre 0 y 99%');return;}
-  delete ajE.tasaPropiaTxt;ajE.academia=ajE.academia.trim();ajE.usuario=ajE.usuario.trim();
+  delete ajE.tasaPropiaTxt;ajE.academia=ajE.academia.trim();ajE.lugar=(ajE.lugar||'').trim();ajE.usuario=ajE.usuario.trim();
   S.ajustes=ajE;ajE=null;guardar();cerrar();refrescar();toast('✓ Ajustes guardados');
 }
 function pendientesDelMes(m){
@@ -2372,7 +2389,7 @@ function limpiarResp(d){
   o.ajustes=Object.assign({},b.ajustes);const aj=d.ajustes||{};
   Object.keys(b.ajustes).forEach(k=>{const v=aj[k],t=b.ajustes[k];if(v==null)return;
     o.ajustes[k]=Array.isArray(t)?(Array.isArray(v)?v.map(txt_):t):typeof t==='number'?num_(v):txt_(v);});
-  if(logoOk(aj.logo))o.ajustes.logo=aj.logo;
+  if(logoOk(aj.logo))o.ajustes.logo=aj.logo;if(logoOk(aj.logoRec))o.ajustes.logoRec=aj.logoRec;
   if(aj.tasaPropiaTxt!=null)o.ajustes.tasaPropiaTxt=txt_(aj.tasaPropiaTxt);
   o.alumnos=d.alumnos.filter(a=>esObj(a)&&a.nombre).map(a=>({nombre:txt_(a.nombre),tarifa:num_(a.tarifa),activo:!!a.activo,tipo:txt_(a.tipo)||'Mensual',alta:txt_(a.alta),whatsapp:txt_(a.whatsapp),familia:txt_(a.familia)}));
   o.ingresos=d.ingresos.filter(r=>esObj(r)&&fechaOk(r.fecha)).map(r=>{const x={};Object.keys(r).forEach(k=>{x[k]=(k==='id'||k==='monto')?num_(r[k]):(typeof r[k]==='number'?r[k]:txt_(r[k]));});return x;});
@@ -3010,7 +3027,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
-  if(t.id==='ajLogo'&&t.files&&t.files[0]){leerLogo(t.files[0],url=>{if(!url){err('No pude leer esa imagen. Prueba con un PNG o un JPG.');return;}ponerLogo(url);});return;}
+  if(t.id==='ajLogo'&&t.files&&t.files[0]){leerLogo(t.files[0],(url,rec)=>{if(!url){err('No pude leer esa imagen. Prueba con un PNG o un JPG.');return;}ponerLogo(url,rec);});return;}
   if(t.id==='repFile'&&t.files&&t.files[0]){leerRep();leerImagen(t.files[0],url=>{if(!url){err('No pude leer esa imagen. Prueba con otra captura.');return;}rep.img=url;pintarRep(true);});return;}
   if(t.dataset&&t.dataset.esp!==undefined){reg.especial[t.dataset.esp]=t.checked;pintarTotal();}
   else if(t.dataset&&t.dataset.fe!==undefined)feMarcar(t.dataset.fe,t.checked);

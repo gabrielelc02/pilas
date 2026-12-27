@@ -990,15 +990,18 @@ PRUEBAS.logo = async () => {
   await D.page.evaluate(() => abrirAjustes());
   await D.page.setInputFiles('#ajLogo', { name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
   revisar(await hasta(() => D.page.evaluate(() => logoOk(AJ().logo))), 'el dueño sube el logo de la academia');
-  await D.page.evaluate(() => cerrar()); await sincronizar(D); await sincronizar(A);
+  await D.page.fill('#ajLugar', 'San Antonio');
+  await D.page.locator('[data-act="guardar-ajustes"]').click(); await sincronizar(D); await sincronizar(A);
   revisar(await A.page.evaluate(() => !!document.querySelector('#academyLine .ac-logo')), 'el ayudante ve el logo');
+  revisar(await A.page.evaluate(() => logoOk(AJ().logoRec) && AJ().lugar === 'San Antonio'), 'el ayudante recibe el logo del recibo y dónde queda la academia');
+  revisar(await A.page.evaluate(async () => { await cargarLetras(); return document.fonts.check("600 20px 'Recibo Cifra'") && document.fonts.check('600 20px Recibo'); }), 'las letras del recibo cargan');
   await A.page.evaluate(() => abrirAjustes());
   revisar(await A.page.locator('#ajLogo').count() === 0, 'el ayudante no puede cambiar el logo');
   await A.page.evaluate(() => cerrar());
   const enLink = await D.page.evaluate(async () => { const { data, error } = await sb.rpc('familia_ver', { p_token: Object.values(S.tokens)[0] }); return !error && logoOk(data.academia.ajustes.logo); });
   revisar(enLink, 'el link de la familia trae el logo');
   await D.page.evaluate(() => ponerLogo('')); await sincronizar(D); await sincronizar(A);
-  revisar(await A.page.evaluate(() => !AJ().logo && !document.querySelector('#academyLine .ac-logo')), 'al quitarlo desaparece en todos');
+  revisar(await A.page.evaluate(() => !AJ().logo && !AJ().logoRec && !document.querySelector('#academyLine .ac-logo')), 'al quitarlo desaparece en todos');
 };
 
 PRUEBAS.limpiar = async () => {
