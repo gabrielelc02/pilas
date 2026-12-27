@@ -801,6 +801,9 @@ PRUEBAS.recorrido = async () => {
     if (await t.page.locator('[data-act="guardar-igual"]').isVisible()) await toca(t, '[data-act="guardar-igual"]');
     await toca(t, '[data-act="recibo"]');
     revisar(/Recibo de pago/.test(await t.page.locator('#waTxt').inputValue().catch(() => '')), quien + ': arma el recibo por WhatsApp');
+    await t.page.waitForSelector('.recibo img', { timeout: 8000 }).catch(() => {});
+    revisar(await t.page.locator('.recibo img').count() === 1, quien + ': el recibo sale también como imagen');
+    revisar(/N° \d{6}-[0-9A-F]{5}/.test(await t.page.locator('#waTxt').inputValue().catch(() => '')), quien + ': el recibo lleva su número único');
     // Buscar sin acentos encuentra igual, en las tres pantallas
     revisar(await t.page.evaluate(() => { const a = { nombre: 'Sebastián Muñoz', familia: 'Gutiérrez' };
       return coincide(a, sinAc('SEBASTIAN')) && coincide(a, sinAc('gutierrez')) && !coincide(a, sinAc('pedro')); }), quien + ': buscar sin acentos encuentra al alumno');
