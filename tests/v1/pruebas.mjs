@@ -1072,7 +1072,12 @@ PRUEBAS.borrarTodo = async () => {
   await A.page.evaluate(async t => { const c = sb.storage.from('comprobantes'), { data } = await c.list('f/' + t); await c.remove((data || []).map(x => 'f/' + t + '/' + x.name).concat('f/' + t + '/suelta.png')); }, tok);
   revisar(await fotos(D) === 2, 'el ayudante no puede borrar las fotos', await fotos(D));
   await sincronizar(D);
-  await Promise.all([D.page.waitForNavigation({ timeout: 60000 }), D.page.evaluate(() => vaciarAcademia())]);
+  await D.page.evaluate(() => abrirAjustes()); await toca(D, '[data-act="vaciar"]');
+  const boton = D.page.locator('[data-act="confirm-vaciar"]');
+  revisar(await boton.isDisabled(), 'sin escribir el nombre no se puede borrar');
+  await D.page.fill('#vaNom', 'otra cosa'); revisar(await boton.isDisabled(), 'con otro nombre tampoco');
+  await D.page.fill('#vaNom', ACADEMIA.toUpperCase()); revisar(await boton.isEnabled(), 'con el nombre sí, aunque vaya en mayúsculas');
+  await Promise.all([D.page.waitForNavigation({ timeout: 60000 }), boton.click()]);
   await D.page.waitForFunction(() => typeof conectado === 'function' && conectado(), null, { timeout: 30000 });
   await sincronizar(D);
   const q = await D.page.evaluate(async () => { const o = {}; for (const t of ['alumnos', 'pagos', 'gastos', 'marcas', 'precios_especiales', 'familias', 'comprobantes']) { const { data, error } = await sb.from(t).select('academia_id').eq('academia_id', nbAcad.id); o[t] = error ? 'error' : data.length; } return o; });

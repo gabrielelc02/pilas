@@ -2699,8 +2699,11 @@ async function borrarFotosAcademia(){
     if((data||[]).some(x=>x&&x.signedUrl))throw new Error('FOTOS');
   }
 }
+// Escribir el nombre evita el borrado sin querer. No importan mayúsculas, acentos ni espacios de más.
+const nombreVaciar=()=>((nbAcad&&nbAcad.nombre)||ACAD()).trim().replace(/\s+/g,' ');
+const nombreBien=()=>!!$('vaNom')&&sinAc($('vaNom').value).replace(/\s+/g,' ')===sinAc(nombreVaciar());
 async function vaciarAcademia(){
-  if(!nbAcad||!esDueno())return;
+  if(!nbAcad||!esDueno()||!nombreBien())return;
   if(navigator.onLine===false){err('Para borrar todo hace falta internet. No se borró nada.');return;}
   if(shCorriendo){err('Pilas está guardando algo. Prueba otra vez en unos segundos.');return;}
   const A=nbAcad.id,btn=document.querySelector('[data-act="confirm-vaciar"]');if(btn){btn.disabled=true;btn.textContent='Borrando…';}
@@ -3113,7 +3116,7 @@ document.addEventListener('click',e=>{
     case 'importar':elegirExcel();break;
     case 'confirm-importar':confirmarImport();break;
     case 'como-excel':comoExcel();break;
-    case 'vaciar':abrir(`<h2 id="sheetTitle">¿Borrar todos los datos de la academia?</h2><div class="muted" style="margin:6px 0 4px">Se borran los alumnos, los pagos, los gastos, las familias y los comprobantes con sus fotos, para todo el equipo. Los links de las familias dejan de servir. Los ajustes se mantienen. No se puede deshacer.</div><button class="btn warn" data-act="confirm-vaciar">Sí, borrar</button><button class="btn sec" data-act="ajustes">Volver</button>`);break;
+    case 'vaciar':abrir(`<h2 id="sheetTitle">¿Borrar todos los datos de la academia?</h2><div class="muted" style="margin:6px 0 4px">Se borran los alumnos, los pagos, los gastos, las familias y los comprobantes con sus fotos, para todo el equipo. Los links de las familias dejan de servir. Los ajustes se mantienen. No se puede deshacer.</div><label class="f" for="vaNom">Para confirmar, escribe «${esc(nombreVaciar())}»</label><input class="inp" id="vaNom" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="document.querySelector('[data-act=confirm-vaciar]').disabled=!nombreBien()"><button class="btn warn" data-act="confirm-vaciar" disabled>Borrar todo</button><button class="btn sec" data-act="ajustes">Volver</button>`);break;
     case 'confirm-vaciar':vaciarAcademia();break;
     case 'avmodelo':aviso.t=v;pintarAviso(true,true);break;
     case 'copiar':{const ta=$('waTxt');if(ta)copiar(ta.value);break;}
