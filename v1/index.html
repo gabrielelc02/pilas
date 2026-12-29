@@ -950,6 +950,33 @@ body:has(.sheet.on .f-hero) .anio12{font-size:0;gap:3px}
 body:has(.sheet.on .f-hero) .lst-h2 .anio12{font-size:10px;letter-spacing:-.02em}
 body:has(.sheet.on .f-hero) .tot12{display:none}
 }
+/* ===== El ojo: siempre a la vista en la barra, abre de una vez la lista de los que deben ===== */
+.ojo-n .o{position:relative}
+.ojo-n .o>svg{display:block;width:100%;height:100%}
+.ojo-c{position:absolute;min-width:23px;height:23px;padding:0 6px;border-radius:6px;background:var(--bad-ink);color:#fff;font:700 13px/23px 'DM Sans',sans-serif;font-variant-numeric:tabular-nums;text-align:center}
+.ojo-g{transform-box:view-box;transform-origin:50% 50%;animation:pestanea .5s 1.4s 2 ease-in-out}
+@keyframes pestanea{0%,60%,100%{transform:none}30%{transform:scaleY(.08)}}
+body.sin-alu .ojo-n{display:none!important}
+.qd-hero{background:var(--primary);color:var(--on-primary);margin:-31px -18px 0;padding:42px 18px 20px}
+.qd-hero h2{margin:0 50px 12px 0;font-size:22px;color:inherit}
+.qd-hero .hv-big{margin:0}.qd-hero p{margin:6px 0 0;font-size:14.5px;color:var(--lm)}
+.sheet:has(.qd-hero) .x{background:var(--s2);color:var(--on-primary);box-shadow:none}
+.sheet:has(.qd-hero) .grab{position:relative;z-index:2;background:rgba(245,243,238,.35)}
+.sheet .qd{margin-top:0;margin-bottom:0;padding-top:4px;padding-bottom:4px}
+.qd small.ya{color:var(--warn-ink);font-weight:600}
+@media(max-width:1023px){
+.ojo-n .o{width:34px;height:34px;margin:-9px 0 -2px}
+.ojo-n .o .ojo-c{top:-1px;right:-17px;min-width:18px;height:18px;line-height:18px;padding:0 4px;border-radius:5px;font-size:11.5px}
+}
+@media(min-width:1024px){
+.ojo-n .o{width:24px;height:24px;flex:none;margin-left:-2px;display:flex;align-items:center}
+.ojo-n .o>svg{flex:none}
+.ojo-n .o .ojo-c{position:static;margin-left:118px;flex:none}
+.qd-hero{margin:-24px -24px 0;padding:30px 24px 24px}
+.sheet .qd{margin-left:-24px;margin-right:-24px;padding-left:24px;padding-right:24px}
+.sheet .qd .cobrar{width:38px;padding:0}.sheet .qd .cobrar .pc{display:none}
+}
+@media(prefers-reduced-motion:reduce){.ojo-g{animation:none}}
 </style>
 </head>
 <body>
@@ -1023,6 +1050,7 @@ body:has(.sheet.on .f-hero) .tot12{display:none}
 <button data-tab="ini" aria-current="page"></button>
 <button data-tab="cob"></button>
 <button data-tab="reg" class="plus"></button>
+<button class="ojo-n" id="ojo" data-act="quien-debe"></button>
 <button data-tab="alu"></button>
 <button data-tab="fin"></button>
 <div class="lado-b pc"><button data-act="tasa"><span id="ladoTasaN"></span><b class="num" id="ladoTasa"></b></button><button data-act="ajustes" data-ic="gear">Ajustes</button><p id="ladoEst" role="status"></p></div>
@@ -1357,13 +1385,13 @@ function abrirMensaje(titulo,para,msg,tel,extra){
 }
 // El mensaje se ve completo antes de mandarlo
 function altoMsg(){const t=$('waTxt');if(!t)return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,Math.max(170,innerHeight*.48))+'px';}
-function recordar(n,todoElAnio){
+function recordar(n,todoElAnio,delOjo){
   const a=buscar(n);if(!a)return;
   const meses=[];if(todoElAnio||mesSel===TODO){for(let m=M0;m<=MES_HOY;m++)meses.push(m);}else meses.push(mesSel);
   const r=mensajeCobro(a,meses);
   if(!r){toast(n+' no tiene pagos pendientes');return;}
   const nombres=r.grupo.length>1?'la familia '+esc(a.familia)+' ('+r.grupo.length+' alumnos)':esc(a.nombre);
-  abrirMensaje('Cobrar por WhatsApp','Recordatorio para '+nombres+' · total '+money(r.total),r.msg+pieLink(a),telDe(r.grupo),`<button class="btn sec" data-act="rep-ver" data-n="${esc(n)}">${ic('link','s')}Link de la familia</button>`);
+  abrirMensaje('Cobrar por WhatsApp','Recordatorio para '+nombres+' · total '+money(r.total),r.msg+pieLink(a),telDe(r.grupo),`<button class="btn sec" data-act="rep-ver" data-n="${esc(n)}">${ic('link','s')}Link de la familia</button>${delOjo?'<button class="btn lk" data-act="quien-debe">Volver a quién debe</button>':''}`);
 }
 function enviarEstado(n){const a=buscar(n);if(!a)return;const g=grupoDe(a);
   abrirMensaje('Estado de cuenta','Todo '+ANIO+(g.length>1?' de la familia '+esc(a.familia):' de '+esc(a.nombre))+', en un solo mensaje',textoEstado(a)+pieLink(a),telDe(g));}
@@ -1377,7 +1405,7 @@ const fichaFija=()=>PC.matches&&!!fichaN&&sheet.classList.contains('on')&&!!$('s
 function marcarFila(){const n=fichaFija()?fichaN:null;document.querySelectorAll('#listaAlu .row').forEach(b=>b.classList.toggle('sel',b.dataset.n===n));sheet.setAttribute('aria-modal',n?'false':'true');}
 PC.addEventListener('change',()=>{if(D){pintarTodo();marcarFila();}});
 function abrir(html,keep){if(!sheet.classList.contains('on'))ultimoFoco=document.activeElement;const st=sheet.scrollTop;$('sheetBody').innerHTML=html;sheet.scrollTop=keep?st:0;sheet.classList.add('on');backdrop.classList.add('on');
-  marcarFila();if(!keep&&!fichaFija())setTimeout(()=>{const f=$('sheetBody').querySelector('.f-hero')?sheet:$('sheetBody').querySelector($('waLink')&&$('waTxt')?'#waLink':'button,input,a,select,textarea');if(f)f.focus({preventScroll:true});},320);}
+  marcarFila();if(!keep&&!fichaFija())setTimeout(()=>{const f=$('sheetBody').querySelector('.f-hero,.qd-hero')?sheet:$('sheetBody').querySelector($('waLink')&&$('waTxt')?'#waLink':'button,input,a,select,textarea');if(f)f.focus({preventScroll:true});},320);}
 function cerrar(){sheet.classList.remove('on');backdrop.classList.remove('on');marcarFila();moverAro();if(ultimoFoco&&document.body.contains(ultimoFoco))ultimoFoco.focus({preventScroll:true});}
 // En el teléfono la hoja se cierra arrastrándola hacia abajo, como en cualquier app
 {let y0=null,x0=0,dy=0,t0=0,va=false;const suelta=()=>{sheet.style.transition='';sheet.style.transform='';backdrop.style.transition='';backdrop.style.opacity='';y0=null;va=false;};
@@ -1449,7 +1477,7 @@ function refrescar(){derivar();pintarTodo();}
 function pintarTodo(){
   {const l=logoAcad(),t=esc(ACAD()+' · '+MESL[MES_HOY]+' '+ANIO+(PRUEBAS?' · PRUEBAS':''));$('academyLine').classList.toggle('con-logo',!!l);$('academyLine').innerHTML=l?l+'<span>'+t+'</span>':t;}
   pintarSello();document.body.classList.toggle('sin-alu',!D.alumnos.length);
-  pintarInicio();pintarBandeja();pintarSeg();pintarPend();pintarAlumnos();pintarResumen();
+  pintarOjo();pintarInicio();pintarBandeja();pintarSeg();pintarPend();pintarAlumnos();pintarResumen();
   if(reg.al){const a=buscar(reg.al.nombre);reg.al=a;}
   pintarReg();
   if(fichaFija()){const k=$('mkMes'),v=k&&k.value;verAlumno(fichaN,true);if(v&&$('mkMes'))$('mkMes').value=v;}
@@ -1527,6 +1555,23 @@ function moverAro(){
   requestAnimationFrame(paso);
 }
 const tipInstalar=()=>`<button class="linea-ini" data-act="instalar">Instala Pilas en tu teléfono${ic('chev','s')}</button>`;
+
+// ---------- El ojo: quién debe, a un toque desde cualquier pantalla ----------
+// Todos los que deben algo hasta hoy, del que más debe al que menos
+function deudores(){return D.alumnos.filter(a=>a.activo&&a.tipo==='Mensual').map(a=>{const meses=[];for(let m=M0;m<=MES_HOY;m++)if(estado(a,m).debe>0)meses.push(m);
+  return {a,meses,debe:deudaAnio(a),tono:meses.every(m=>estado(a,m).e==='par')?'par':'debe'};}).filter(x=>x.debe>0).sort((x,y)=>y.debe-x.debe||x.a.nombre.localeCompare(y.a.nombre));}
+const ojoBoton=n=>`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#0F1B3D"/>${n?'<g class="ojo-g"><circle cx="32" cy="32" r="21.5" fill="#FFD23F" stroke="#F5F3EE" stroke-width="6"/><circle cx="26.5" cy="27.5" r="8" fill="#0F1B3D"/></g>':'<path d="M16 37 Q32 20 48 37" fill="none" stroke="#FFD23F" stroke-width="6" stroke-linecap="round"/>'}</svg>${n?`<span class="ojo-c">${n}</span>`:''}`;
+function pintarOjo(){const n=deudores().length;if(pintarOjo.n===n)return;pintarOjo.n=n;
+  const t='Quién debe: '+(n?n+(n===1?' alumno':' alumnos'):'nadie');
+  $('ojo').innerHTML='<span class="o">'+ojoBoton(n)+'</span>Quién debe';
+  $('ojo').setAttribute('aria-label',t);}
+function quienDebe(){
+  const l=deudores(),tot=r2(l.reduce((t,x)=>t+x.debe,0)),mando=new Set(pendientes().flatMap(r=>r.alumnos||[]));
+  abrir(`<div class="qd-hero"><h2 id="sheetTitle">Quién debe</h2>${l.length?`<div class="hv-big num">${cents(money(tot))}</div><p>${l.length===1?'Lo debe 1 alumno':'Entre '+l.length+' alumnos'}, contando los meses atrasados</p>`:'<p>Hoy, nadie.</p>'}</div>`+
+    (l.length?`<div class="card qd">${l.map(({a,meses,debe})=>{const dn=` data-n="${esc(a.nombre)}"`,ms=meses.length>3?meses.length+' meses, desde '+MESL[meses[0]].toLowerCase():meses.map(m=>MESL[m]).join(', ').replace(/, ([^,]*)$/,(x,u)=>' y '+u.toLowerCase());
+      return `<div class="falta-f" data-act="cobrar"${dn} data-ms="${meses.join(',')}">${avatar(a.nombre)}<span class="tx" role="button" tabindex="0" aria-label="Registrar pago de ${esc(a.nombre)}, debe ${money(debe)}"><b>${esc(a.nombre)}</b>${mando.has(a.nombre)?'<small class="ya">Mandó un pago, por confirmar</small>':`<small>${ms}</small>`}</span><span class="mt num">${money(debe)}</span><button class="cobrar"${dn} data-act="wa-ojo" aria-label="Cobrarle a ${esc(a.nombre)} por WhatsApp">${ic('wa','s')}<span class="pc">Cobrar</span></button></div>`;}).join('')}</div>`
+    :vacio('🎉','¡Nadie debe nada!','Todos los alumnos están al día.')));
+}
 
 // ---------- Cobros ----------
 const txtTodo=()=>M0<0?'Todo lo pendiente':'Todo '+ANIO;
@@ -3069,6 +3114,8 @@ document.addEventListener('click',e=>{
     case 'cobrar':cobrar(n,(el.dataset.ms||'').split(',').filter(x=>x!=='').map(Number));break;
     case 'wa':recordar(n,false);break;
     case 'wa-anio':recordar(n,true);break;
+    case 'quien-debe':quienDebe();break;
+    case 'wa-ojo':recordar(n,true,true);break;
     case 'novino':reg=nuevoReg();noVino(n,m);ir('cob');break;
     case 'elegir':elegirAlumno(n);break;
     case 'cambiar':reg=nuevoReg();pintarReg();sugerir();setTimeout(()=>$('busAl').focus(),30);break;

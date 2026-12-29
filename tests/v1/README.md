@@ -16,6 +16,7 @@ servidor de **pruebas** (`pilas-pruebas` en Supabase) y revisan:
 - **borrarTodo**: "Borrar todos los datos" quita también familias, comprobantes y fotos; el ayudante no puede borrar fotos. Necesita la migración `borrar_fotos_de_la_academia` en el servidor.
 - **carga**: 120 alumnos y 600 pagos.
 - **bienvenida**: las preguntas para quien crea su cuenta, el camino de condominios y quién puede ver las respuestas.
+- **quienDebe**: el ojo de la barra dice cuántos deben y abre la lista completa, en los dos roles.
 - **monos**: cientos de toques al azar en los dos teléfonos a la vez; al final todo tiene que coincidir.
 
 La página abierta en local usa siempre el servidor de pruebas. En internet, `v1/` usa el servidor real y `v1/?pruebas` el de pruebas.
