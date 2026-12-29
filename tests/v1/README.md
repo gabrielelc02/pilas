@@ -14,6 +14,7 @@ servidor de **pruebas** (`pilas-pruebas` en Supabase) y revisan:
 - **conflictos**: dos teléfonos anotando sin internet a la vez, cambios de nombre, borrar mientras el otro cobra.
 - **borrados**: el freno a muchos borrados de golpe.
 - **carga**: 120 alumnos y 600 pagos.
+- **bienvenida**: las preguntas para quien crea su cuenta, el camino de condominios y quién puede ver las respuestas.
 - **monos**: cientos de toques al azar en los dos teléfonos a la vez; al final todo tiene que coincidir.
 
 La página abierta en local usa siempre el servidor de pruebas. En internet, `v1/` usa el servidor real y `v1/?pruebas` el de pruebas.

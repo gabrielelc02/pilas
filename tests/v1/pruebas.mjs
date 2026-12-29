@@ -1004,6 +1004,58 @@ PRUEBAS.logo = async () => {
   revisar(await A.page.evaluate(() => !AJ().logo && !AJ().logoRec && !document.querySelector('#academyLine .ac-logo')), 'al quitarlo desaparece en todos');
 };
 
+// Las preguntas de bienvenida: se recorren completas, sin crear academias de más en el servidor
+PRUEBAS.bienvenida = async () => {
+  const i = await telefono(INTRUSO), p = i.page;
+  const abrir = () => p.evaluate(e => {
+    window.__crear = []; window.__resp = []; window.__ajustes = [];
+    if (!window.__rpc) { window.__rpc = sb.rpc.bind(sb); window.__from = sb.from.bind(sb); }
+    sb.rpc = (f, a) => { if (f === 'crear_academia') { __crear.push(a); return Promise.resolve({ data: '00000000-0000-4000-8000-000000000001', error: null }); } if (f === 'guardar_bienvenida') __resp.push(a); return __rpc(f, f === 'guardar_bienvenida' ? { ...a, p_academia: null } : a); };
+    sb.from = t => t === 'academias' ? { update: d => ({ eq: async () => { __ajustes.push(d); return {}; } }) } : __from(t);
+    usarAcademia = a => { window.__entro = a; }; salirCuenta = () => { window.__salio = true; };
+    lg.email = e; lg.academias = []; mostrarLogin('crear'); abrirBienvenida();
+  }, INTRUSO);
+  const titulo = () => p.locator('#bienvenida h1').innerText();
+  const paso = async re => revisar(await hasta(async () => re.test(await titulo()), 5000, 60), 'bienvenida: sale ' + re.source, await titulo());
+  const sig = async () => { await esperar(250); await p.locator('#bienvenida #sig').click(); };
+  await p.evaluate(e => sessionStorage.removeItem(K_SRV + '-bienvenida-' + e), INTRUSO);
+  await abrir(); await paso(/Epaa/); await sig();
+  await paso(/administras/); await p.locator('#bienvenida [data-k=tenis]').click(); await hasta(async () => /tenis/.test(await p.locator('#bienvenida #sig').innerText())); await sig();
+  await paso(/llama/); revisar(await p.locator('#bienvenida #sig').isDisabled(), 'sin nombre no se puede seguir');
+  revisar(!await p.locator('#bienvenida #salta').isVisible(), 'el nombre no se puede saltar');
+  await p.locator('#bienvenida #nom').fill('Academia <b>Ñandú</b>'); await sig();
+  await paso(/alumnos/); await p.locator('#bienvenida #gente').focus(); await p.keyboard.press('PageUp'); await sig();
+  await paso(/cuentas/);
+  // Si el teléfono recarga la página a mitad de camino, sigue donde iba
+  await p.reload(); await p.waitForFunction(() => typeof sb !== 'undefined' && window.PilasBienvenida); await abrir(); await paso(/cuentas/);
+  await p.locator('#bienvenida [data-k=cuaderno]').click(); await sig();
+  for (const v of [2, 2, 0, 1, 0]) { await esperar(700); await p.locator('#bienvenida #tres [data-v="' + v + '"]').click(); }
+  await paso(/cansa/); await p.locator('#bienvenida [data-k=capture]').click(); await sig();
+  await paso(/horas/); await p.locator('#bienvenida #aro').focus(); await p.keyboard.press('PageUp'); await sig();
+  await paso(/pagan/); await p.locator('#bienvenida [data-k=Zelle]').click(); await p.locator('#bienvenida [data-k="Otra forma"]').click(); await sig();
+  await paso(/15 días|15.días/); revisar(await p.locator('#bienvenida .claro b b').count() === 0 && /<b>Ñandú/.test(await p.locator('#bienvenida .claro').innerText()), 'el nombre se muestra como texto, no como código');
+  await sig(); await hasta(() => p.evaluate(() => /0001$/.test(window.__entro?.academia_id || '')));
+  const r = await p.evaluate(() => ({ c: __crear, a: __ajustes, e: window.__entro, u: __resp.at(-1) }));
+  revisar(r.c.length === 1 && r.c[0].p_nombre === 'Academia <b>Ñandú</b>' && r.c[0].p_emoji === '🎾' && r.e && r.e.rol === 'dueno', 'crea una sola academia, con su nombre y lo que enseña', r.c);
+  revisar(JSON.stringify(r.a[0]?.ajustes.metodos) === '["Zelle"]', 'guarda las formas de pago', r.a);
+  revisar(r.u.p_academia && r.u.p_respuestas.cuantos === 10 && r.u.p_respuestas.horas === 10 && r.u.p_respuestas.cansa === 'capture', 'manda las respuestas con la academia', r.u);
+  // Condominio: camino corto, sin crear academia
+  await abrir(); await paso(/Epaa/); await sig(); await paso(/administras/); await p.locator('#bienvenida #acondo').click();
+  await hasta(async () => /condominio/.test(await p.locator('#bienvenida #sig').innerText())); revisar(await p.locator('#bienvenida #avc').isVisible(), 'al condominio se le avisa desde el principio'); await sig();
+  await paso(/edificio/); await p.locator('#bienvenida #salta').click(); await paso(/apartamentos/); await p.locator('#bienvenida #salta').click(); await paso(/quincena/); await p.locator('#bienvenida #salta').click();
+  await paso(/todavía no es/); await sig(); await paso(/Anotado/);
+  revisar(await p.evaluate(() => !__crear.length && __resp.at(-1).p_respuestas.avisar === true), 'el condominio queda anotado y no crea academia');
+  await p.locator('#bienvenida #salir').click(); revisar(await p.evaluate(() => window.__salio === true), 'se puede salir de la cuenta');
+  // Seguridad
+  const s = await p.evaluate(async ac => { const o = {}; o.leer = (await __from('bienvenidas').select('*')).error ? 'error' : 'leyó'; o.escribir = (await __from('bienvenidas').insert({ respuestas: {} })).error ? 'error' : 'entró';
+    o.ajena = (await __rpc('guardar_bienvenida', { p_respuestas: { que: 'x' }, p_academia: ac })).error?.message; o.enorme = (await __rpc('guardar_bienvenida', { p_respuestas: { que: 'x'.repeat(9000) } })).error?.message; o.real = (await __rpc('guardar_bienvenida', { p_respuestas: { que: 'tenis' } })).error?.message || 'bien'; return o; }, await D.page.evaluate(() => nbAcad.id));
+  revisar(s.leer === 'error' && s.escribir === 'error', 'nadie lee ni escribe las respuestas directo en la tabla', s);
+  revisar(s.ajena === 'NO' && s.enorme === 'RESPUESTAS' && s.real === 'bien', 'solo se guardan respuestas propias y de tamaño normal', s);
+  await cerrarTel(i);
+  const orden = await D.page.evaluate(() => { const a = S.ajustes.metodos; S.ajustes.metodos = ['Binance']; const o = metodosOrd(); S.ajustes.metodos = a; return o; });
+  revisar(orden[0] === 'Binance' && orden.length === 4, 'las formas de pago elegidas salen primero y no se pierde ninguna', orden);
+};
+
 PRUEBAS.limpiar = async () => {
   await vaciarTodo(D); await sincronizar(A);
   const s = await servidor(D);
@@ -1011,7 +1063,7 @@ PRUEBAS.limpiar = async () => {
 };
 
 // ---------- Correr ----------
-const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'limpiar'];
+const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'bienvenida', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;
