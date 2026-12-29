@@ -904,6 +904,7 @@ body:has(.sheet.on .f-hero) .tot12{display:none}
 
 <input type="file" id="archivoExcel" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
 <script src="importar.js"></script>
+<script src="bienvenida.js"></script>
 <script src="supabase.js"></script>
 <script>
 const LABEL={ok:'Al día',par:'Pagó menos',debe:'Debe',pausa:'No vino',gris:'Sin cobro',fut:'Próximo'};
@@ -1035,7 +1036,7 @@ const DEMO=[
 ['Daniel Vargas',75,99,'','nuevo'],['Ana Lucía Ramírez',60,2,'','inactivo']];
 function base(){return {v:2,anio:ANIO,seq:0,demo:false,tasaManual:null,importado:null,
   ajustes:{academia:'',lugar:'',usuario:'',emoji:'🏅',datosPago:'',
-    tasaFuente:'dolar',tasaPropia:0,descuentoPct:0,descuentoMetodos:[]},
+    tasaFuente:'dolar',tasaPropia:0,descuentoPct:0,descuentoMetodos:[],metodos:[]},
   alumnos:[],ingresos:[],marcas:{},precios:{},gastos:[],reportes:[]};}
 function semilla(){
   const S0=base(),tasa=TASA_EJEMPLO.dolar,pagos=[];
@@ -1089,6 +1090,8 @@ function cargarDatos(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.
   S=base();if(nbAcad){S.acad=nbAcad.id;if(nbBase)guardarBase(null);}} // sin la copia del teléfono se trae todo del servidor: nunca se toma por borrado
 function guardar(){try{localStorage.setItem(KEY,JSON.stringify(S));return true;}catch(e){return false;}}
 const AJ=()=>S.ajustes;
+// Las formas de pago que la academia dijo que usa van primero; las demás siguen ahí
+const metodosOrd=()=>{const u=AJ().metodos||[];return METODOS.filter(x=>u.indexOf(x)>=0).concat(METODOS.filter(x=>u.indexOf(x)<0));};
 const ACAD=()=>AJ().academia||'Tu academia';
 const EMO=()=>AJ().emoji||'';
 const EMO_DE={'🏅':'Deporte','🎾':'Tenis','⚽':'Fútbol','🏀':'Baloncesto','🏐':'Voleibol','🏊':'Natación','🥋':'Artes marciales','🤸':'Gimnasia','🩰':'Danza','🎵':'Música','🎨':'Arte','🗣️':'Idiomas','📚':'Clases','♟️':'Ajedrez'};
@@ -1476,7 +1479,7 @@ function pintarReg(){
   const hs=hermanosItems();
   const fam=hs.length?`<div class="fam"><b style="font-size:14px">Cobrar también a la familia ${esc(a.familia)}</b>${hs.map(x=>{const txt=x.items.length?x.items.map(i=>MES[i.m]+' '+money(i.monto)).join(' · '):'ya pagó esos meses';
     return `<label><input type="checkbox" data-her="${esc(x.a.nombre)}"${x.on?' checked':''}${x.items.length?'':' disabled'}><span>${esc(x.a.nombre)} <span class="muted">· ${txt}</span></span></label>`;}).join('')}</div>`:'';
-  const met=METODOS.map(x=>`<button class="chip${x===reg.metodo?' on':''}" data-act="metodo" data-v="${esc(x)}" aria-pressed="${x===reg.metodo}">${esc(x)}</button>`).join('');
+  const met=metodosOrd().map(x=>`<button class="chip${x===reg.metodo?' on':''}" data-act="metodo" data-v="${esc(x)}" aria-pressed="${x===reg.metodo}">${esc(x)}</button>`).join('');
   const desc=descAplica()?`<div class="desc"><span>${ic('tag')}</span><div class="tx"><b>Descuento por pago en divisas (−${AJ().descuentoPct}%)</b><div>${reg.desc?'Aplicado: el mes queda pagado con el monto rebajado.':'Sin aplicar en este pago.'}</div></div><button class="sw${reg.desc?' on':''}" data-act="desc" role="switch" aria-checked="${reg.desc}" aria-label="Aplicar descuento"></button></div>`:'';
   const con=CONCEPTOS.map(x=>`<button class="chip${x===reg.concepto?' on':''}" data-act="concepto" data-v="${esc(x)}" aria-pressed="${x===reg.concepto}">${esc(x)}</button>`).join('');
   $('regResto').innerHTML=`<div class="card"><h3>¿Qué meses paga?</h3><div class="chips">${chips}</div>${montos}${nv}${fam}</div>
@@ -1871,7 +1874,7 @@ function pintarGasto(keep){
   abrir(`<h2 id="sheetTitle">Registrar gasto</h2>
 <label class="f">Categoría</label><div class="chips">${CAT_GASTOS.map(x=>`<button class="chip${x===gasto.categoria?' on':''}" data-act="gcat" data-v="${esc(x)}" aria-pressed="${x===gasto.categoria}">${esc(x)}</button>`).join('')}</div>
 <label class="f" for="gDesc">Descripción</label><input class="inp" id="gDesc" placeholder="Ej: alquiler de canchas de ${MESL[MES_HOY].toLowerCase()}" value="${esc(gasto.desc)}">
-<label class="f">¿Cómo se pagó?</label><div class="chips">${METODOS.map(x=>`<button class="chip${x===gasto.metodo?' on':''}" data-act="gmet" data-v="${esc(x)}" aria-pressed="${x===gasto.metodo}">${esc(x)}</button>`).join('')}</div>
+<label class="f">¿Cómo se pagó?</label><div class="chips">${metodosOrd().map(x=>`<button class="chip${x===gasto.metodo?' on':''}" data-act="gmet" data-v="${esc(x)}" aria-pressed="${x===gasto.metodo}">${esc(x)}</button>`).join('')}</div>
 ${isBs(gasto.metodo)?cajaTasa('gConv'):''}
 <label class="f" for="gMonto">Monto</label><div class="money"><span>$</span><input id="gMonto" type="text" inputmode="decimal" placeholder="0" value="${esc(gasto.monto)}"></div>
 <label class="f" for="gFecha">Fecha</label><input class="inp" id="gFecha" type="date" value="${esc(gasto.fecha)}">
@@ -2075,7 +2078,7 @@ ${rep.img?`<button class="ghost" style="margin-top:8px" data-act="rep-quitar">${
 <label class="f">¿En qué moneda pagaste?</label><div class="seg" style="margin-bottom:0" role="group" aria-label="Moneda">${[['USD','Dólares'],['Bs','Bolívares']].map(x=>`<button class="${rep.moneda===x[0]?'on':''}" data-act="rep-moneda" data-v="${x[0]}" aria-pressed="${rep.moneda===x[0]}">${x[1]}</button>`).join('')}</div>
 <label class="f" for="repMonto">Monto pagado</label><div class="money"><span>${rep.moneda==='Bs'?'Bs':'$'}</span><input id="repMonto" type="text" inputmode="decimal" value="${esc(sug)}"></div>
 ${rep.moneda==='Bs'&&tasa?'<div class="muted" id="repEq" style="margin-top:6px"></div>':''}
-<label class="f">¿Cómo pagaste?</label><div class="chips">${METODOS.map(x=>`<button class="chip${x===rep.metodo?' on':''}" data-act="rep-metodo" data-v="${esc(x)}" aria-pressed="${x===rep.metodo}">${esc(x)}</button>`).join('')}</div>
+<label class="f">¿Cómo pagaste?</label><div class="chips">${metodosOrd().map(x=>`<button class="chip${x===rep.metodo?' on':''}" data-act="rep-metodo" data-v="${esc(x)}" aria-pressed="${x===rep.metodo}">${esc(x)}</button>`).join('')}</div>
 <label class="f" for="repRef">Referencia (opcional)</label><input class="inp" id="repRef" inputmode="numeric" placeholder="Si adjuntaste la captura, no hace falta" value="${esc(rep.ref)}">
 <button class="btn" data-act="rep-enviar">Enviar comprobante</button>`;
   }
@@ -2760,9 +2763,24 @@ async function lgAcademias(){
   const {data,error}=await sb.rpc('entrar');lg.ocupado=false;
   if(error){pintarLogin();errLogin(textoErrAuth(error));return;}
   lg.academias=data||[];
-  if(!lg.academias.length){lg.paso='crear';pintarLogin();return;}
+  if(!lg.academias.length){lg.paso='crear';pintarLogin();abrirBienvenida();return;}
   if(lg.academias.length===1){usarAcademia(lg.academias[0]);return;}
   lg.paso='elegir';pintarLogin();
+}
+// Preguntas de bienvenida (bienvenida.js). Si no cargan, queda debajo el formulario de siempre.
+function abrirBienvenida(){
+  if(!window.PilasBienvenida)return;
+  $('login').inert=true;
+  const guardarResp=async(d,acad)=>{try{const {error}=await sb.rpc('guardar_bienvenida',{p_respuestas:d,p_academia:acad||null});return !error;}catch(e){return false;}};
+  PilasBienvenida.abrir({correo:lg.email,clave:K_SRV+'-bienvenida-'+lg.email,guardar:d=>guardarResp(d),error:errLogin,
+    salir:()=>salirCuenta(true),
+    crear:async x=>{
+      const {data,error}=await sb.rpc('crear_academia',{p_nombre:x.nombre,p_emoji:x.emoji});
+      if(error){errLogin(/MUCHAS/.test(error.message)?'Ya tienes 3 academias.':textoErrAuth(error));return false;}
+      // Lo que sigue ayuda, pero no puede frenar la entrada: la academia ya está creada
+      await Promise.all([guardarResp(x.respuestas,data),x.metodos.length?sb.from('academias').update({ajustes:{academia:x.nombre,emoji:x.emoji,metodos:x.metodos}}).eq('id',data).then(()=>{},()=>{}):null]);
+      usarAcademia({academia_id:data,nombre:x.nombre,emoji:x.emoji,rol:'dueno'},true);return true;
+    }});
 }
 async function lgCrear(){
   const n=($('lgAcad').value||'').trim().replace(/\s+/g,' ');if(!n){errLogin('Escribe el nombre de la academia');return;}
