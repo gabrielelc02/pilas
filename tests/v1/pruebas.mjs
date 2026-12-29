@@ -546,7 +546,7 @@ async function familia(url) {
   page.on('pageerror', e => f.errores.push(String(e && e.message || e)));
   page.on('popup', p => p.close().catch(() => { }));
   await page.goto(url);
-  await page.waitForFunction(() => document.querySelector('#repIn .rep-head') || /no sirve|no pudimos|no tiene/i.test(document.querySelector('#repIn').innerText), null, { timeout: 20000 });
+  await page.waitForFunction(() => document.querySelector('#repIn .rep-head:not(.esq)') || /no sirve|no pudimos|no tiene/i.test(document.querySelector('#repIn').innerText), null, { timeout: 20000 });
   clientes.push(f);
   return f;
 }
@@ -631,7 +631,7 @@ PRUEBAS.familia = async () => {
   const uidA = await A.page.evaluate(() => nbUid);
   revisar(comp.length === 1 && comp[0].estado === 'aprobado' && comp[0].revisado_por === uidA, 'el comprobante queda aprobado por quien lo revisó', comp);
   // La familia ya aparece al día
-  await f.page.reload(); await f.page.waitForSelector('#repIn .rep-head');
+  await f.page.reload(); await f.page.waitForSelector('#repIn .rep-head:not(.esq)');
   revisar(/al día/i.test(await f.page.locator('#repIn').innerText()), 'al recargar, la familia ve que está al día');
   await cerrarTel(f);
   // Otro comprobante sin foto (solo referencia), y el dueño lo rechaza
@@ -645,7 +645,7 @@ PRUEBAS.familia = async () => {
   await toca(D, '[data-act="rep-no"]');
   await D.page.waitForSelector('#waTxt', { state: 'visible' });
   await sincronizar(D);
-  await fs2.page.reload(); await fs2.page.waitForSelector('#repIn .rep-head');
+  await fs2.page.reload(); await fs2.page.waitForSelector('#repIn .rep-head:not(.esq)');
   const tr = await fs2.page.locator('#repIn').innerText();
   revisar(/No pudimos confirmar/.test(tr) && /No llegó al banco/.test(tr), 'la familia ve que se rechazó y por qué', tr.slice(0, 300));
   await sincronizar(A);
@@ -699,7 +699,7 @@ PRUEBAS.anioNuevo = async () => {
   // El link de la familia en enero
   const url = await linkDe(J, 'Ana Año');
   const F = await telefonoEnFecha('familia', enero, url);
-  await F.page.waitForFunction(() => document.querySelector('#repIn .rep-head'), null, { timeout: 20000 });
+  await F.page.waitForFunction(() => document.querySelector('#repIn .rep-head:not(.esq)'), null, { timeout: 20000 });
   const tf = await F.page.locator('#repIn').innerText();
   revisar(/Ana Año · Diciembre/.test(tf) && /Beto Año · Diciembre/.test(tf) && /\$165/.test(tf), 'la familia ve en enero lo de diciembre y enero ($50 + $25 + $50 + $40)', tf.slice(0, 300));
   await cerrarTel(F);
@@ -870,10 +870,10 @@ PRUEBAS.revision = async () => {
   // La familia paga justo lo que dice el descuento: queda saldada
   await sincronizar(J);
   const url = await linkDe(J, 'Desc Uno'), F = await telefonoEnFecha('familia', enero, url);
-  await F.page.waitForSelector('#repIn .rep-head');
+  await F.page.waitForSelector('#repIn .rep-head:not(.esq)');
   revisar(/\$54/.test(await F.page.locator('#repIn').innerText()), 'la familia ve el precio con descuento ($54)');
   revisar(await familiaReporta(F, 54, false, '778899'), 'la familia manda los $54');
-  await F.page.reload(); await F.page.waitForSelector('#repIn .rep-head');
+  await F.page.reload(); await F.page.waitForSelector('#repIn .rep-head:not(.esq)');
   const tx = await F.page.locator('#repIn').innerText();
   revisar(!/Detalle[\s\S]*Te falta\s*\$6/.test(tx), 'no le dice que le faltan $6', tx.slice(0, 300));
   await cerrarTel(F);
@@ -1056,6 +1056,22 @@ PRUEBAS.bienvenida = async () => {
   revisar(orden[0] === 'Binance' && orden.length === 4, 'las formas de pago elegidas salen primero y no se pierde ninguna', orden);
 };
 
+// Lo que da la sensación de app bien hecha: letras propias, gestos, avisos que no tapan, teclado
+PRUEBAS.acabado = async () => {
+  const p = A.page;
+  await p.evaluate(() => { cerrar(); ocultarToast(); });
+  const letras = await p.evaluate(async () => { await document.fonts.ready; return [document.fonts.check('600 16px "DM Sans"'), document.fonts.check('800 16px Manrope'), performance.getEntriesByType('resource').filter(r => /fonts\.g/.test(r.name)).length]; });
+  revisar(letras[0] && letras[1] && !letras[2], 'las letras salen de Pilas y no de Google', letras);
+  await toca(A, 'nav.tabs [data-tab="alu"]');
+  revisar(await p.evaluate(() => document.body.dataset.vista === 'alu' && !document.body.closest('[data-tab]')), 'la sección se marca sin robarse los toques');
+  await toca(A, '[data-act="nuevo"]'); await p.waitForTimeout(450);
+  revisar(await p.evaluate(() => { toast('Prueba', 'OK', ocultarToast, 3000); return new Promise(ok => setTimeout(() => { const r = $('toast').getBoundingClientRect(); ocultarToast(); ok(innerWidth >= 1024 || r.top < 40); }, 400)); }), 'con una hoja abierta, el aviso sale arriba y no tapa los botones');
+  // Arrastrar la hoja hacia abajo la cierra; un tirón corto no
+  const tirar = dy => p.evaluate(dy => { const y = sheet.getBoundingClientRect().top + 20, el = sheet.querySelector('.grab'); const ev = (t, v) => { const o = new Touch({ identifier: 1, target: el, clientX: 150, clientY: v }); el.dispatchEvent(new TouchEvent(t, { bubbles: true, cancelable: true, touches: t === 'touchend' ? [] : [o], changedTouches: [o] })); }; return new Promise(async ok => { ev('touchstart', y); for (let i = 1; i <= 6; i++) { ev('touchmove', y + dy * i / 6); await new Promise(r => setTimeout(r, 40)); } ev('touchend', y + dy); setTimeout(() => ok(sheet.classList.contains('on')), 450); }); }, dy);
+  revisar(await tirar(30), 'un tirón corto no cierra la hoja');
+  revisar(!(await tirar(320)), 'arrastrar la hoja hacia abajo la cierra');
+};
+
 PRUEBAS.limpiar = async () => {
   await vaciarTodo(D); await sincronizar(A);
   const s = await servidor(D);
@@ -1063,7 +1079,7 @@ PRUEBAS.limpiar = async () => {
 };
 
 // ---------- Correr ----------
-const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'bienvenida', 'limpiar'];
+const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'bienvenida', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;
