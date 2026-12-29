@@ -2121,7 +2121,7 @@ ${shEst.error==='MUCHOS'?ren('nb-masivo','Subir los borrados igual','','mal'):''
 ${WEB&&!instalada()?ren('instalar','Instalar Pilas en el teléfono'):''}
 ${OPINION_WA?`<a class="aj-r" href="${esc(opinionHref())}" target="_blank" rel="noopener"><span>Dinos qué te parece Pilas</span>${ic('chev','s')}</a>`:''}
 ${ren('nb-salir','Cerrar sesión')}
-${due&&D.alumnos.length?ren('vaciar','Borrar todos los datos de la academia','','mal'):''}`,keep);
+${due&&(D.alumnos.length||Object.keys(S.tokens||{}).length)?ren('vaciar','Borrar todos los datos de la academia','','mal'):''}`,keep);
 }
 // El logo se guarda apenas se elige; lo demás que esté escrito en Ajustes sigue ahí hasta tocar Guardar
 function ponerLogo(url,rec){leerAjustes();const antes=AJ().logo||'',rec0=AJ().logoRec||'';[S.ajustes,ajE].forEach(o=>{if(!o)return;if(url)o.logo=url;else delete o.logo;if(url&&rec)o.logoRec=rec;else delete o.logoRec;});
@@ -2684,6 +2684,43 @@ async function shSync(leer){
   }catch(e){const m=codigoErr(e);if(m!==shEst.error&&m!=='SIN_RED'&&m!=='RED')toast('⚠️ '+mayus(textoErrSh(m)),'OK',ocultarToast,6000);shEst.error=m;try{console.warn('Pilas nube',e);}catch(x){}}
   finally{shCorriendo=false;shEst.pend=nbOps().n;pintarEstadoSh();if(shOtraVez){shOtraVez=false;programarSync(400,true);}}
 }
+// ---------- Borrar todos los datos de la academia ----------
+// Las fotos se guardan en f/<token de la familia>/: se borran con la familia todavía viva, porque el permiso sale de ella.
+// Si el servidor no deja borrar alguna, falla aquí, antes de tocar lo demás.
+async function borrarFotosAcademia(){
+  const st=()=>sb.storage.from('comprobantes'),rutas=new Set(),fams=await nbTodas('familias','creada');
+  for(const g of trozos(fams,8))await Promise.all(g.map(async f=>{const dir='f/'+f.token;
+    for(let d=0;;d+=100){const {data,error}=await st().list(dir,{limit:100,offset:d});if(error)throw error;data.forEach(x=>rutas.add(dir+'/'+x.name));if(data.length<100)break;}}));
+  (await nbTodas('comprobantes','creado')).forEach(c=>{if(c.foto)rutas.add(c.foto);});
+  for(const t of trozos([...rutas],100)){
+    const {error}=await st().remove(t);if(error)throw error;
+    // remove() no avisa si no tenía permiso: se comprueba que ya no se puedan abrir
+    const {data,error:e2}=await st().createSignedUrls(t,60);if(e2)throw e2;
+    if((data||[]).some(x=>x&&x.signedUrl))throw new Error('FOTOS');
+  }
+}
+async function vaciarAcademia(){
+  if(!nbAcad||!esDueno())return;
+  if(navigator.onLine===false){err('Para borrar todo hace falta internet. No se borró nada.');return;}
+  if(shCorriendo){err('Pilas está guardando algo. Prueba otra vez en unos segundos.');return;}
+  const A=nbAcad.id,btn=document.querySelector('[data-act="confirm-vaciar"]');if(btn){btn.disabled=true;btn.textContent='Borrando…';}
+  shCorriendo=true; // mientras se borra, este teléfono no sube nada
+  try{
+    const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('SESION');
+    await borrarFotosAcademia();
+    // Con los alumnos se van sus marcas y precios especiales
+    for(const t of ['comprobantes','pagos','gastos','alumnos'])await nbOk(sb.from(t).delete().eq('academia_id',A));
+    await borrarFotosAcademia(); // por si una familia mandó una foto mientras tanto
+    await nbOk(sb.from('familias').delete().eq('academia_id',A));
+  }catch(e){
+    try{console.warn('Pilas vaciar',e);}catch(x){}
+    shCorriendo=false;shOtraVez=false;cerrar();programarSync(100,true);
+    const m=codigoErr(e);err(m==='SESION'?'Tu sesión se cerró. Entra de nuevo y repite el borrado.':'No se pudo borrar todo. Revisa el internet y repite el borrado.');return;
+  }
+  const aj=S.ajustes;S=base();S.ajustes=aj;S.acad=A;guardarLocal();guardarBase(null); // al recargar se trae todo del servidor
+  try{localStorage.removeItem(NB_MASIVO);}catch(e){}
+  recargarCon('✓ Listo: la academia quedó sin datos');
+}
 // Primera vez en este teléfono: se trae todo lo de la academia
 async function nbPrimeraVez(){
   const usuario=S.ajustes.usuario||'';S=base();S.ajustes.usuario=usuario;S.acad=nbAcad.id;
@@ -3076,8 +3113,8 @@ document.addEventListener('click',e=>{
     case 'importar':elegirExcel();break;
     case 'confirm-importar':confirmarImport();break;
     case 'como-excel':comoExcel();break;
-    case 'vaciar':abrir(`<h2 id="sheetTitle">¿Borrar todos los datos de la academia?</h2><div class="muted" style="margin:6px 0 4px">Se borran los alumnos, pagos y gastos de la academia, para todo el equipo. Los ajustes se mantienen. No se puede deshacer.</div><button class="btn warn" data-act="confirm-vaciar">Sí, borrar</button><button class="btn sec" data-act="ajustes">Volver</button>`);break;
-    case 'confirm-vaciar':{const aj=S.ajustes,b=base();b.ajustes=aj;b.anio=ANIO;b.acad=nbAcad&&nbAcad.id;S=b;permitirMasivo();guardar();recargarCon('✓ Listo: la academia quedó sin datos');break;}
+    case 'vaciar':abrir(`<h2 id="sheetTitle">¿Borrar todos los datos de la academia?</h2><div class="muted" style="margin:6px 0 4px">Se borran los alumnos, los pagos, los gastos, las familias y los comprobantes con sus fotos, para todo el equipo. Los links de las familias dejan de servir. Los ajustes se mantienen. No se puede deshacer.</div><button class="btn warn" data-act="confirm-vaciar">Sí, borrar</button><button class="btn sec" data-act="ajustes">Volver</button>`);break;
+    case 'confirm-vaciar':vaciarAcademia();break;
     case 'avmodelo':aviso.t=v;pintarAviso(true,true);break;
     case 'copiar':{const ta=$('waTxt');if(ta)copiar(ta.value);break;}
     case 'instalar':instalar();break;

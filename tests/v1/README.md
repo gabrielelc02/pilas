@@ -13,6 +13,7 @@ servidor de **pruebas** (`pilas-pruebas` en Supabase) y revisan:
 - **sinInternet**: lo anotado sin internet sobrevive a cerrar la app y sube al volver.
 - **conflictos**: dos teléfonos anotando sin internet a la vez, cambios de nombre, borrar mientras el otro cobra.
 - **borrados**: el freno a muchos borrados de golpe.
+- **borrarTodo**: "Borrar todos los datos" quita también familias, comprobantes y fotos; el ayudante no puede borrar fotos. Necesita la migración `borrar_fotos_de_la_academia` en el servidor.
 - **carga**: 120 alumnos y 600 pagos.
 - **bienvenida**: las preguntas para quien crea su cuenta, el camino de condominios y quién puede ver las respuestas.
 - **monos**: cientos de toques al azar en los dos teléfonos a la vez; al final todo tiene que coincidir.

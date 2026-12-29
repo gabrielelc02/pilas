@@ -1056,6 +1056,34 @@ PRUEBAS.bienvenida = async () => {
   revisar(orden[0] === 'Binance' && orden.length === 4, 'las formas de pago elegidas salen primero y no se pierde ninguna', orden);
 };
 
+// "Borrar todos los datos de la academia" no deja nada: ni familias, ni comprobantes, ni sus fotos
+PRUEBAS.borrarTodo = async () => {
+  await vaciarTodo(D);
+  await D.page.evaluate(() => { S.alumnos.push({ nombre: 'Borra Todo', tarifa: 60, activo: true, tipo: 'Mensual', alta: ymDe(MES_HOY), whatsapp: '', familia: 'Borra' }); guardar(); refrescar(); });
+  await sincronizar(D);
+  const url = await linkDe(D, 'Borra Todo'), tok = url.split('#f=')[1];
+  const f = await familia(url);
+  revisar(await familiaReporta(f, 60, true, 'BT-1'), 'la familia manda un comprobante con foto');
+  // Una foto suelta: subió, pero el reporte no llegó a guardarse
+  const suelta = await f.page.evaluate(async t => { const { error } = await sb.storage.from('comprobantes').upload('f/' + t + '/suelta.png', new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' })); return error ? error.message : ''; }, tok);
+  revisar(suelta === '', 'queda una foto suelta de prueba', suelta);
+  const fotos = t => t.page.evaluate(async t => { const { data, error } = await sb.storage.from('comprobantes').list('f/' + t); return error ? 'error' : data.length; }, tok);
+  revisar(await fotos(D) === 2, 'el dueño ve las dos fotos', await fotos(D));
+  await A.page.evaluate(async t => { const c = sb.storage.from('comprobantes'), { data } = await c.list('f/' + t); await c.remove((data || []).map(x => 'f/' + t + '/' + x.name).concat('f/' + t + '/suelta.png')); }, tok);
+  revisar(await fotos(D) === 2, 'el ayudante no puede borrar las fotos', await fotos(D));
+  await sincronizar(D);
+  await Promise.all([D.page.waitForNavigation({ timeout: 60000 }), D.page.evaluate(() => vaciarAcademia())]);
+  await D.page.waitForFunction(() => typeof conectado === 'function' && conectado(), null, { timeout: 30000 });
+  await sincronizar(D);
+  const q = await D.page.evaluate(async () => { const o = {}; for (const t of ['alumnos', 'pagos', 'gastos', 'marcas', 'precios_especiales', 'familias', 'comprobantes']) { const { data, error } = await sb.from(t).select('academia_id').eq('academia_id', nbAcad.id); o[t] = error ? 'error' : data.length; } return o; });
+  revisar(Object.values(q).every(n => n === 0), 'no queda nada en el servidor', q);
+  const abre = await D.page.evaluate(async r => { const { data } = await sb.storage.from('comprobantes').createSignedUrls(r, 60); return (data || []).filter(x => x.signedUrl).length; }, ['f/' + tok + '/suelta.png']);
+  revisar(abre === 0, 'las fotos ya no se pueden abrir', abre);
+  revisar(await D.page.evaluate(() => !!S.ajustes.academia), 'los ajustes se mantienen');
+  await cerrarTel(f);
+  await sincronizar(A);
+};
+
 // Lo que da la sensación de app bien hecha: letras propias, gestos, avisos que no tapan, teclado
 PRUEBAS.acabado = async () => {
   const p = A.page;
@@ -1079,7 +1107,7 @@ PRUEBAS.limpiar = async () => {
 };
 
 // ---------- Correr ----------
-const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'bienvenida', 'limpiar'];
+const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'bienvenida', 'borrarTodo', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;
