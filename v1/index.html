@@ -2688,9 +2688,10 @@ async function shSync(leer){
 // Las fotos se guardan en f/<token de la familia>/: se borran con la familia todavía viva, porque el permiso sale de ella.
 // Si el servidor no deja borrar alguna, falla aquí, antes de tocar lo demás.
 async function borrarFotosAcademia(){
-  const st=()=>sb.storage.from('comprobantes'),rutas=new Set(),fams=await nbTodas('familias','creada');
-  for(const g of trozos(fams,8))await Promise.all(g.map(async f=>{const dir='f/'+f.token;
-    for(let d=0;;d+=100){const {data,error}=await st().list(dir,{limit:100,offset:d});if(error)throw error;data.forEach(x=>rutas.add(dir+'/'+x.name));if(data.length<100)break;}}));
+  const st=()=>sb.storage.from('comprobantes'),rutas=new Set();
+  const lista=async dir=>{let out=[];for(let d=0;;d+=100){const {data,error}=await st().list(dir,{limit:100,offset:d});if(error)throw error;out=out.concat(data);if(data.length<100)return out;}};
+  // En f/ solo salen las carpetas de su academia que tienen fotos
+  for(const g of trozos(await lista('f'),8))await Promise.all(g.map(async c=>{const dir='f/'+c.name;(await lista(dir)).forEach(x=>rutas.add(dir+'/'+x.name));}));
   (await nbTodas('comprobantes','creado')).forEach(c=>{if(c.foto)rutas.add(c.foto);});
   for(const t of trozos([...rutas],100)){
     const {error}=await st().remove(t);if(error)throw error;
