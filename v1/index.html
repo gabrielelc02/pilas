@@ -950,16 +950,13 @@ body:has(.sheet.on .f-hero) .anio12{font-size:0;gap:3px}
 body:has(.sheet.on .f-hero) .lst-h2 .anio12{font-size:10px;letter-spacing:-.02em}
 body:has(.sheet.on .f-hero) .tot12{display:none}
 }
-/* ===== El ojo: siempre a la vista, abre de una vez la lista de los que deben ===== */
-.ojo-f{position:fixed;z-index:17;right:max(14px,calc((100vw - 640px)/2));bottom:calc(84px + env(safe-area-inset-bottom));width:62px;height:62px;padding:0;border:0;background:none;border-radius:50%;filter:drop-shadow(0 5px 12px rgba(15,27,61,.28));transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s;cursor:pointer}
-.ojo-f>svg,.ojo-n .o>svg{display:block;width:100%;height:100%}
-.ojo-f:active{transform:scale(.94)}
-.ojo-f.guardado{transform:translateX(calc(100% + 40px));visibility:hidden;transition:transform .28s cubic-bezier(.4,0,1,1),visibility 0s .28s}
-.ojo-c{position:absolute;top:-3px;right:-4px;min-width:23px;height:23px;padding:0 6px;border-radius:6px;background:var(--bad-ink);color:#fff;font:700 13px/23px 'DM Sans',sans-serif;font-variant-numeric:tabular-nums;text-align:center}
+/* ===== El ojo: siempre a la vista en la barra, abre de una vez la lista de los que deben ===== */
+.ojo-n .o{position:relative}
+.ojo-n .o>svg{display:block;width:100%;height:100%}
+.ojo-c{position:absolute;min-width:23px;height:23px;padding:0 6px;border-radius:6px;background:var(--bad-ink);color:#fff;font:700 13px/23px 'DM Sans',sans-serif;font-variant-numeric:tabular-nums;text-align:center}
 .ojo-g{transform-box:view-box;transform-origin:50% 50%;animation:pestanea .5s 1.4s 2 ease-in-out}
 @keyframes pestanea{0%,60%,100%{transform:none}30%{transform:scaleY(.08)}}
-.ojo-n{display:none!important}
-body.ojo-b .ojo-f,body.con-login .ojo-f,body.sin-alu .ojo-f,body.sin-alu .ojo-n,body[data-vista="reg"] .ojo-f{display:none!important}
+body.sin-alu .ojo-n{display:none!important}
 .qd-hero{background:var(--primary);color:var(--on-primary);margin:-31px -18px 0;padding:42px 18px 20px}
 .qd-hero h2{margin:0 50px 12px 0;font-size:22px;color:inherit}
 .qd-hero .hv-big{margin:0}.qd-hero p{margin:6px 0 0;font-size:14.5px;color:var(--lm)}
@@ -968,18 +965,14 @@ body.ojo-b .ojo-f,body.con-login .ojo-f,body.sin-alu .ojo-f,body.sin-alu .ojo-n,
 .sheet .qd{margin-top:0;margin-bottom:0;padding-top:4px;padding-bottom:4px}
 .qd small.ya{color:var(--warn-ink);font-weight:600}
 @media(max-width:1023px){
-body:not(.ojo-b):not([data-vista="reg"]) main{padding-bottom:calc(166px + env(safe-area-inset-bottom))}
-body:not(.ojo-b):not(.sin-alu):not([data-vista="reg"]) .sheet:not(.on)~.toast{bottom:calc(158px + env(safe-area-inset-bottom))}
-body.ojo-b .ojo-n{display:flex!important;position:relative;order:0}
-.ojo-n .o{position:relative;width:54px;height:54px;margin:-30px 0 -1px}
+.ojo-n .o{width:54px;height:54px;margin:-30px 0 -1px}
 .ojo-n .o .ojo-c{top:-2px;right:-8px}
+.toast{bottom:calc(98px + env(safe-area-inset-bottom))}
+/* Con la barra de guardar encima, el ojo se queda dentro de la suya */
+body:has(.paybar:not(.hidden)) .ojo-n .o{width:36px;height:36px;margin:-12px 0 -1px}
+body:has(.paybar:not(.hidden)) .ojo-n .o .ojo-c{top:0;right:-19px;min-width:20px;height:20px;line-height:20px;padding:0 5px;font-size:12px}
 }
 @media(min-width:1024px){
-.ojo-f{right:28px;bottom:28px;width:68px;height:68px}
-body:not(.ojo-b):not([data-vista="reg"]) main{padding-bottom:124px}
-.ojo-f:hover{transform:scale(1.05)}
-body:has(.sheet.on .f-hero) .ojo-f{right:calc(var(--ficha) + 28px)}
-body.ojo-b .ojo-n{display:flex!important}
 .ojo-n .o{width:24px;height:24px;flex:none;margin-left:-2px;display:flex;align-items:center}
 .ojo-n .o>svg{flex:none}
 .ojo-n .o .ojo-c{position:static;margin-left:118px;flex:none}
@@ -987,7 +980,7 @@ body.ojo-b .ojo-n{display:flex!important}
 .sheet .qd{margin-left:-24px;margin-right:-24px;padding-left:24px;padding-right:24px}
 .sheet .qd .cobrar{width:38px;padding:0}.sheet .qd .cobrar .pc{display:none}
 }
-@media(prefers-reduced-motion:reduce){.ojo-g{animation:none}.ojo-f{transition:none}}
+@media(prefers-reduced-motion:reduce){.ojo-g{animation:none}}
 </style>
 </head>
 <body>
@@ -1056,14 +1049,12 @@ body.ojo-b .ojo-n{display:flex!important}
 <button class="fab hidden" id="fab" data-act="nuevo" data-ic="plus" data-ics="s">Alumno</button>
 <div class="paybar hidden" id="paybar"><div class="in"><div class="t"><small>Total</small><b class="num" id="regTot">$0</b><small id="regTotBs"></small></div><button class="btn" data-act="confirmar">Guardar pago</button></div></div>
 
-<button class="ojo-f" id="ojo" data-act="quien-debe"></button>
-
 <nav class="tabs" aria-label="Secciones"><div class="in">
 <div class="lado-t pc"><div id="logoLado"></div><button class="lado-ac" data-act="ajustes" aria-label="Ajustes de la academia"><span id="ladoLogo"></span><p id="ladoAcad"></p></button></div>
 <button data-tab="ini" aria-current="page"></button>
 <button data-tab="cob"></button>
 <button data-tab="reg" class="plus"></button>
-<button class="ojo-n" id="ojoNav" data-act="quien-debe"></button>
+<button class="ojo-n" id="ojo" data-act="quien-debe"></button>
 <button data-tab="alu"></button>
 <button data-tab="fin"></button>
 <div class="lado-b pc"><button data-act="tasa"><span id="ladoTasaN"></span><b class="num" id="ladoTasa"></b></button><button data-act="ajustes" data-ic="gear">Ajustes</button><p id="ladoEst" role="status"></p></div>
@@ -1455,7 +1446,7 @@ function copiar(txt){const no=()=>toast('No se pudo copiar: mantén presionado e
 const TABS=[['ini','home','Inicio'],['cob','wallet','Cobros'],['reg','plus','Registrar'],['alu','users','Alumnos'],['fin','chart','Finanzas']];
 function ir(v){
   if(fichaFija()&&tab!==v)cerrar();
-  tab=v;document.body.dataset.vista=v;$('ojo').classList.remove('guardado');
+  tab=v;document.body.dataset.vista=v;
   TABS.forEach(t=>$('v-'+t[0]).classList.toggle('on',t[0]===v));
   document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.tab===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   $('fab').classList.toggle('hidden',v!=='alu');
@@ -1576,8 +1567,8 @@ function deudores(){return D.alumnos.filter(a=>a.activo&&a.tipo==='Mensual').map
 const ojoBoton=n=>`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#0F1B3D"/>${n?'<g class="ojo-g"><circle cx="32" cy="32" r="21.5" fill="#FFD23F" stroke="#F5F3EE" stroke-width="6"/><circle cx="26.5" cy="27.5" r="8" fill="#0F1B3D"/></g>':'<path d="M16 37 Q32 20 48 37" fill="none" stroke="#FFD23F" stroke-width="6" stroke-linecap="round"/>'}</svg>${n?`<span class="ojo-c">${n}</span>`:''}`;
 function pintarOjo(){const n=deudores().length;if(pintarOjo.n===n)return;pintarOjo.n=n;
   const t='Quién debe: '+(n?n+(n===1?' alumno':' alumnos'):'nadie');
-  $('ojo').innerHTML=ojoBoton(n);$('ojoNav').innerHTML='<span class="o">'+ojoBoton(n)+'</span>Quién debe';
-  $('ojo').setAttribute('aria-label',t);$('ojoNav').setAttribute('aria-label',t);}
+  $('ojo').innerHTML='<span class="o">'+ojoBoton(n)+'</span>Quién debe';
+  $('ojo').setAttribute('aria-label',t);}
 function quienDebe(){
   const l=deudores(),tot=r2(l.reduce((t,x)=>t+x.debe,0)),mando=new Set(pendientes().flatMap(r=>r.alumnos||[]));
   abrir(`<div class="qd-hero"><h2 id="sheetTitle">Quién debe</h2>${l.length?`<div class="hv-big num">${cents(money(tot))}</div><p>${l.length===1?'Lo debe 1 alumno':'Entre '+l.length+' alumnos'}, contando los meses atrasados</p>`:'<p>Hoy, nadie.</p>'}</div>`+
@@ -1585,9 +1576,6 @@ function quienDebe(){
       return `<div class="falta-f" data-act="cobrar"${dn} data-ms="${meses.join(',')}">${avatar(a.nombre)}<span class="tx" role="button" tabindex="0" aria-label="Registrar pago de ${esc(a.nombre)}, debe ${money(debe)}"><b>${esc(a.nombre)}</b>${mando.has(a.nombre)?'<small class="ya">Mandó un pago, por confirmar</small>':`<small>${ms}</small>`}</span><span class="mt num">${money(debe)}</span><button class="cobrar"${dn} data-act="wa-ojo" aria-label="Cobrarle a ${esc(a.nombre)} por WhatsApp">${ic('wa','s')}<span class="pc">Cobrar</span></button></div>`;}).join('')}</div>`
     :vacio('🎉','¡Nadie debe nada!','Todos los alumnos están al día.')));
 }
-// Al bajar por una lista el ojo se aparta para no tapar los botones; vuelve al subir
-{let y0=0;window.addEventListener('scroll',()=>{const y=Math.max(0,window.scrollY),fin=y+innerHeight>=document.documentElement.scrollHeight-8;
-  if(Math.abs(y-y0)<8&&!fin)return;$('ojo').classList.toggle('guardado',y>y0&&y>60&&!fin);y0=y;},{passive:true});}
 
 // ---------- Cobros ----------
 const txtTodo=()=>M0<0?'Todo lo pendiente':'Todo '+ANIO;

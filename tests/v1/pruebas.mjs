@@ -1105,6 +1105,24 @@ PRUEBAS.acabado = async () => {
   revisar(!(await tirar(320)), 'arrastrar la hoja hacia abajo la cierra');
 };
 
+// El ojo de la barra abre de una vez a todos los que deben, con los meses atrasados
+PRUEBAS.quienDebe = async () => {
+  await vaciarTodo(D); await sembrar(D, 4, 0); await sincronizar(D); await sincronizar(A);
+  for (const t of [D, A]) {
+    await t.page.evaluate(() => { cerrar(); ocultarToast(); ir('fin'); });
+    const esp = await t.page.evaluate(() => { const l = D.alumnos.filter(a => a.activo && deudaAnio(a) > 0); return [l.length, money(r2(l.reduce((s, a) => s + deudaAnio(a), 0)))]; });
+    revisar(esp[0] > 0 && +await t.page.locator('#ojo .ojo-c').innerText() === esp[0], 'el ojo dice cuántos deben', esp);
+    await toca(t, '#ojo');
+    const v = await t.page.evaluate(() => [document.querySelectorAll('.qd .falta-f').length, document.querySelector('.qd-hero .hv-big').textContent.replace(/,00$/, '')]);
+    revisar(v[0] === esp[0] && v[1] === esp[1].replace(/,00$/, ''), 'la lista trae a todos y el total cuadra', [v, esp]);
+    await toca(t, '.qd [data-act="wa-ojo"]');
+    revisar(/pendiente/.test(await t.page.locator('#waTxt').inputValue()), 'desde la lista se cobra por WhatsApp');
+    await toca(t, '.sheet [data-act="quien-debe"]');
+    revisar(await t.page.locator('.qd-hero').isVisible(), 'y se vuelve a la lista');
+    await t.page.evaluate(() => cerrar());
+  }
+};
+
 PRUEBAS.limpiar = async () => {
   await vaciarTodo(D); await sincronizar(A);
   const s = await servidor(D);
