@@ -1130,7 +1130,7 @@ PRUEBAS.limpiar = async () => {
 };
 
 // ---------- Correr ----------
-const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'bienvenida', 'borrarTodo', 'limpiar'];
+const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'quienDebe', 'bienvenida', 'borrarTodo', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;
