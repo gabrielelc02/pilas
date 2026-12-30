@@ -175,6 +175,7 @@ async function preparar() {
   await d.page.evaluate(() => { S.ajustes.academia = nbAcad.nombre; S.ajustes.datosPago = 'Zelle: pruebas@pilas.test'; S.ajustes.descuentoPct = 0; S.ajustes.descuentoMetodos = []; S.ajustes.tasaFuente = 'dolar'; S.ajustes.emoji = '🧪'; guardar(); }); // los toques al azar dejan ajustes cambiados
   await sincronizar(d);
   const h = await telefono(AYUDANTE);
+  if (!h.academias.some(x => x.nombre === ACADEMIA)) h.academias = await h.page.evaluate(async id => { await sb.rpc('responder_invitacion', { p_academia: id, p_acepta: true }); return (await sb.rpc('entrar')).data; }, a.academia_id);
   const ah = h.academias.find(x => x.nombre === ACADEMIA);
   if (!ah || ah.rol !== 'ayudante') throw new Error('El ayudante no quedó en la academia: ' + JSON.stringify(h.academias));
   await entrarAcademia(h);
@@ -801,6 +802,7 @@ PRUEBAS.recorrido = async () => {
     await toca(t, '[data-act="guardar-alu"]');
     // Ajustes: su nombre para "cargado por"
     await t.page.evaluate(() => { cerrar(); abrirAjustes(); });
+    await t.page.waitForTimeout(500); // al abrir, Ajustes pone el cursor en su primer campo
     if (quien === 'dueño') await t.page.fill('#ajUsu', 'Gabriele');
     await toca(t, '[data-act="guardar-ajustes"]');
     // Estado de cuenta (abre el mensaje para WhatsApp)
@@ -1138,6 +1140,50 @@ PRUEBAS.quienDebe = async () => {
   }
 };
 
+// Lo que trababa a un dueño nuevo (recorrido del 30 dic 2026): no repetir la contraseña, corregir el correo,
+// cargar varios alumnos seguidos, decir dónde le pagan y encontrar lo que falta en un gasto
+PRUEBAS.duenoNuevo = async () => {
+  const ctx = await nuevoContexto(), q = await ctx.newPage();
+  await ctx.route('**/auth/v1/signup*', r => r.fulfill({ status: 500, contentType: 'application/json', body: '{"code":500,"msg":"x"}' }));
+  await q.goto(base + '/v1/'); await q.waitForSelector('#lgPass', { state: 'visible' });
+  await q.locator('[data-act="lg-paso"][data-v="registro"]').click();
+  await q.fill('#lgEmail', 'nuevo@pilas.test'); await q.fill('#lgPass', 'academia123'); await q.locator('[data-act="lg-registrar"]').click();
+  revisar(await hasta(async () => /fall/i.test(await q.locator('#toastTxt').innerText()) && await q.inputValue('#lgPass') === 'academia123', 15000), 'si crear la cuenta falla, la contraseña escrita se queda');
+  await ctx.unroute('**/auth/v1/signup*');
+  await ctx.route('**/auth/v1/signup*', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: '00000000-0000-4000-8000-000000000009', email: 'nuevo@pilas.test', identities: [{ id: 'x' }] }) }));
+  await q.locator('[data-act="lg-registrar"]').click(); await q.locator('h1', { hasText: 'Confirma tu correo' }).waitFor({ timeout: 15000 });
+  revisar(!await q.locator('#toast.on').count(), 'el aviso de error no sigue en la pantalla que viene');
+  await q.locator('#loginCaja [data-v="registro"]').click();
+  revisar(await q.inputValue('#lgEmail') === 'nuevo@pilas.test', 'se puede volver a corregir el correo');
+  await ctx.close();
+
+  await vaciarTodo(D);
+  const p = D.page, alumnos = () => p.evaluate(() => S.alumnos.map(a => a.nombre + ':' + a.tarifa + ':' + a.alta));
+  await p.evaluate(() => { cerrar(); ir('alu'); abrirNuevo(); });
+  const sig = await p.locator('#nvMes option').last().getAttribute('value');
+  await p.fill('#nvNom', 'Seguido Uno'); await p.fill('#nvTar', '32,5'); await p.selectOption('#nvMes', sig); await toca(D, '[data-act="crear-otro"]');
+  revisar(await p.inputValue('#nvNom') === '' && await p.inputValue('#nvTar') === '32,5' && await p.inputValue('#nvMes') === sig, 'al seguir con otro quedan la mensualidad y el mes');
+  await p.fill('#nvNom', 'Seguido Dos'); await toca(D, '[data-act="crear-alumno"]'); await toca(D, '#toastBtn');
+  await p.fill('#nvNom', 'Seguido Tres'); await toca(D, '[data-act="crear-alumno"]');
+  const l = await alumnos();
+  revisar(l.length === 3 && l.every(x => x.endsWith(':32.5:' + sig)), 'los tres alumnos quedan guardados', l);
+  revisar(await p.evaluate(() => S.alumnos.every(a => estado(buscar(a.nombre), MES_HOY).debe === 0)), 'quien empieza el mes que viene no debe este');
+
+  const pago = await p.evaluate(() => { const v = S.ajustes.datosPago; S.ajustes.datosPago = ''; S.alumnos[0].alta = ymDe(MES_HOY); guardar(); refrescar(); ir('ini'); return v; });
+  revisar(await p.locator('.aviso-ini[data-act="datos-pago"]').isVisible(), 'Inicio recuerda decir dónde te pagan');
+  await p.evaluate(() => recordar('Seguido Uno', true)); await toca(D, '#sheetBody [data-act="datos-pago"]');
+  await p.fill('#dpTxt', 'Pago móvil: prueba 0414'); await toca(D, '[data-act="guardar-datos-pago"]');
+  revisar(/Datos para pagar:\*\nPago móvil: prueba 0414/.test(await p.inputValue('#waTxt')), 'al guardarlos vuelve al cobro, ya con los datos');
+  await p.evaluate(v => { cerrar(); S.ajustes.datosPago = v; guardar(); refrescar(); }, pago);
+
+  await p.evaluate(() => { abrirGasto(); $('gMonto').value = '20'; sheet.scrollTop = 9999; }); await esperar(400);
+  await p.locator('[data-act="guardar-gasto"]').click();
+  revisar(await hasta(() => p.evaluate(() => { const r = $('sheetBody').querySelector('[data-act="gcat"]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 3000), 'si falta la categoría del gasto, la pantalla sube hasta ella');
+  await p.evaluate(() => cerrar());
+  revisar(!await p.locator('#toast.on.err').count(), 'al cerrar la hoja se va el aviso de error');
+  await sincronizar(D);
+};
+
 // Medio mes: lo que pagó era lo que le tocaba y no queda debiendo
 PRUEBAS.noDebeMas = async () => {
   await vaciarTodo(D);
@@ -1310,8 +1356,75 @@ PRUEBAS.limpiar = async () => {
   revisar(!s.alumnos.length && !s.pagos.length && !s.gastos.length, 'la academia de pruebas queda vacía');
 };
 
+// Los ataques que sí pasaban en la revisión de seguridad del 30 dic 2026. Necesita la migración "revision_de_seguridad".
+PRUEBAS.ataques = async () => {
+  await vaciarTodo(D);
+  await D.page.evaluate(() => { S.alumnos.push({ nombre: 'Blanco Uno', tarifa: 50, activo: true, tipo: 'Mensual', alta: ymDe(MES_HOY), whatsapp: '', familia: 'Blanco' }); guardar(); });
+  await sincronizar(D); await sincronizar(A);
+  const url = await linkDe(D, 'Blanco Uno'), tok = url.split('#f=')[1], f = await familia(url), i = await telefono(INTRUSO);
+  let mia = i.academias.find(x => x.nombre === 'Intruso (pruebas)');
+  if (!mia) mia = { academia_id: await i.page.evaluate(async () => (await sb.rpc('crear_academia', { p_nombre: 'Intruso (pruebas)' })).data) };
+  const X = mia.academia_id;
+  // Fotos: tope por link, y una academia no abre las de otra
+  const subidas = await f.page.evaluate(async t => { const rutas = []; for (let k = 0; k < 23; k++) { const p = 'f/' + t + '/' + uuid() + '.png', { error } = await sb.storage.from('comprobantes').upload(p, new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' })); if (!error) rutas.push(p); } return rutas; }, tok);
+  revisar(subidas.length === 20, 'con un link se suben máximo 20 fotos al día', subidas.length);
+  const robo = await i.page.evaluate(async ([X, foto]) => {
+    const al = (await sb.from('alumnos').insert({ academia_id: X, nombre: 'Señuelo', tarifa: 1 }).select()).data[0];
+    const c = await sb.from('comprobantes').insert({ academia_id: X, familia_id: al.familia_id, monto: 1, moneda: 'USD', foto });
+    const s = await sb.storage.from('comprobantes').createSignedUrl(foto, 60);
+    await sb.from('alumnos').delete().eq('id', al.id); await sb.from('familias').delete().eq('id', al.familia_id);
+    return { creo: !c.error, abrio: !s.error };
+  }, [X, subidas[0]]);
+  revisar(!robo.creo && !robo.abrio, 'nadie abre la foto de otra academia con un comprobante inventado', robo);
+  // Invitación: abrir la app no mete a nadie; hay que aceptar
+  const inv = async () => i.page.evaluate(async ([X, em]) => (await sb.from('invitaciones').upsert({ academia_id: X, email: em, rol: 'dueno' }, { onConflict: 'academia_id,email' })).error, [X, AYUDANTE]);
+  await inv();
+  const sin = await A.page.evaluate(async X => ({ dentro: (await sb.rpc('entrar')).data.some(x => x.academia_id === X), avisa: (await sb.rpc('mis_invitaciones')).data }), X);
+  revisar(!sin.dentro && sin.avisa.some(x => x.academia_id === X && x.invita === INTRUSO), 'una invitación no mete a nadie sin permiso y dice quién invita', sin);
+  const p = await telefono(AYUDANTE);
+  await p.page.evaluate(() => { mostrarLogin('correo'); return lgAcademias(); });
+  revisar(/Te invitaron a Intruso/.test(await p.page.locator('#loginCaja').innerText()), 'al entrar pregunta si acepta la invitación');
+  await toca(p, '[data-act="lg-rechazar"]');
+  revisar(await hasta(() => p.page.evaluate(() => lg.paso === 'elegir'), 10000), 'si dice que no, sigue a sus academias');
+  await inv();
+  await p.page.evaluate(() => lgAcademias()); await toca(p, '[data-act="lg-aceptar"]');
+  revisar(await hasta(() => p.page.evaluate(X => lg.paso === 'elegir' && lg.academias.some(a => a.academia_id === X), X), 10000), 'si acepta, queda en la academia');
+  await i.page.evaluate(async ([X, u]) => { await sb.from('miembros').delete().eq('academia_id', X).eq('usuario_id', u); }, [X, await A.page.evaluate(() => nbUid)]);
+  await cerrarTel(p);
+  // Un dueño malo no puede colar código en los ajustes
+  const colado = await D.page.evaluate(() => { const o = ajSeguro({ academia: { a: 1 }, descuentoPct: '"><img src=x onerror=alert(1)>', tasaPropia: 'x', descuentoMetodos: [{}, 'Zelle'], metodos: 'x', tasaFuente: '<b>', otro: 7 }); return JSON.stringify(o); });
+  revisar(colado === JSON.stringify({ academia: '', descuentoPct: 0, tasaPropia: 0, descuentoMetodos: ['Zelle'], metodos: [], tasaFuente: 'dolar', otro: 7 }), 'los ajustes que llegan del servidor quedan limpios', colado);
+  // Pagos con la cuenta en dólares inflada
+  const inf = await f.page.evaluate(async t => { const a = { p_token: t, p_metodo: 'Pago móvil', p_foto: null }; const u = await sb.rpc('familia_reportar', { ...a, p_monto: 1, p_moneda: 'USD', p_monto_usd: 50, p_ref: 'infla-usd' }), b = await sb.rpc('familia_reportar', { ...a, p_monto: 10, p_moneda: 'VES', p_monto_usd: 50, p_ref: 'infla-bs' }); return [u.error, b.error]; }, tok);
+  await D.page.evaluate(() => { S.tasaManual = { valor: 100, fecha: HOY, fuente: AJ().tasaFuente }; derivar(); });
+  await sincronizar(D);
+  const v = await D.page.evaluate(() => { const g = x => pendientes().find(r => r.ref === x), u = g('infla-usd'), b = g('infla-bs'); if (!u || !b) return null; abrirAprobar(b.id); const t = $('sheetBody').innerText; cerrar(); return { usd: usdRep(u), monto: u.montoUsd, bs: usdRep(b), aviso: /La cuenta no coincide/.test(t) }; });
+  revisar(v && v.usd === 1 && v.monto === 1 && v.bs === 0.1 && v.aviso, 'un pago vale lo que se pagó, no lo que la familia escriba, y avisa', [inf, v]);
+  // Ayudante: no firma por otro, no toca montos ni links
+  const h = await A.page.evaluate(async ([A, otro]) => {
+    const pg = (await sb.from('pagos').insert({ academia_id: A, concepto: 'Otro ingreso', monto_usd: 1, anotado_por: otro }).select()).data[0];
+    const o = { firma: pg.anotado_por === nbUid }; await sb.from('pagos').delete().eq('id', pg.id);
+    o.monto = !!(await sb.from('comprobantes').update({ monto: 999 }).eq('academia_id', A)).error;
+    o.token = !!(await sb.from('familias').update({ token: 'x' }).eq('academia_id', A)).error;
+    o.link = !!(await sb.rpc('cambiar_link_familia', { p_familia: S.alumnos[0].fid })).error;
+    const fa = await sb.from('familias').delete().eq('academia_id', A).select(); o.borra = !!fa.error || !fa.data.length; return o;
+  }, [await D.page.evaluate(() => nbAcad.id), await D.page.evaluate(() => nbUid)]);
+  for (const [k, x] of Object.entries(h)) revisar(x, 'ayudante: ' + ({ firma: 'el pago queda a su nombre aunque diga otro', monto: 'no cambia el monto de un comprobante', token: 'no escribe el link de una familia', link: 'no cambia el link', borra: 'no borra familias' })[k]);
+  // El dueño cambia el link: el viejo muere, el nuevo abre y las fotos no se pierden
+  await D.page.evaluate(() => abrirLinkFamilia('Blanco Uno'));
+  await toca(D, '[data-act="lk-cambiar"]'); await toca(D, '[data-act="lk-cambiar-ya"]');
+  const nuevo = await hasta(() => D.page.evaluate(t => { const i = document.getElementById('lkUrl'); return i && !i.value.includes(t) ? i.value : ''; }, tok), 10000);
+  const est = await f.page.evaluate(async ([a, b]) => { const x = async t => (await sb.rpc('familia_ver', { p_token: t })).error ? 'muerto' : 'abre'; return [await x(a), await x(b)]; }, [tok, String(nuevo).split('#f=')[1] || '']);
+  revisar(est[0] === 'muerto' && est[1] === 'abre', 'al cambiar el link, el viejo no abre y el nuevo sí', est);
+  const quedan = await D.page.evaluate(async t => { cerrar(); const c = sb.storage.from('comprobantes'), n = ((await c.list('f/' + t)).data || []).length; await borrarFotosAcademia(); return [n, ((await c.list('f/' + t)).data || []).length]; }, tok);
+  revisar(quedan[0] === 20 && quedan[1] === 0, 'el dueño sigue viendo las fotos del link viejo y las puede borrar', quedan);
+  await cerrarTel(f); await cerrarTel(i);
+  await D.page.evaluate(async () => { S.tasaManual = null; await sb.from('comprobantes').delete().eq('academia_id', nbAcad.id); });
+  await vaciarTodo(D); await sincronizar(A);
+};
+
 // ---------- Correr ----------
-const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'quienDebe', 'noDebeMas', 'cobro', 'bienvenida', 'fallas', 'terminos', 'borrarTodo', 'limpiar'];
+const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'quienDebe', 'noDebeMas', 'cobro', 'duenoNuevo', 'bienvenida', 'ataques', 'fallas', 'terminos', 'borrarTodo', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;

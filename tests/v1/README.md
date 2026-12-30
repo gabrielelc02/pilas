@@ -18,6 +18,8 @@ servidor de **pruebas** (`pilas-pruebas` en Supabase) y revisan:
 - **bienvenida**: las preguntas para quien crea su cuenta, el camino de condominios y quién puede ver las respuestas.
 - **quienDebe**: el ojo de la barra dice cuántos deben y abre la lista completa, en los dos roles.
 - **noDebeMas**: quien pagó medio mes queda al día con un toque, solo ese mes, y se puede deshacer.
+- **ataques**: lo que sí pasaba en la revisión de seguridad del 30 dic 2026 (fotos de otra academia, invitaciones sin permiso, montos inflados, código en los ajustes, firmar por otro, links filtrados). Necesita la migración `revision_de_seguridad`.
+- **duenoNuevo**: lo que trababa a un dueño nuevo: contraseña que no se borra, corregir el correo, varios alumnos seguidos y datos para pagar.
 - **cobro**: avisos del plan, «solo ver» en los dos roles, lo pendiente sube al pagar y la descarga en Excel. Lo del servidor usa la migración `cobro`.
 - **fallas**: el aviso que recibe Pilas cuando algo se rompe no lleva nombres, teléfonos, montos ni links. Necesita la migración `avisos_de_fallas_y_terminos`.
 - **terminos**: la casilla al crear la cuenta y al entrar, encendida solo en el teléfono de prueba (en la app está apagada hasta tener los textos aprobados).
