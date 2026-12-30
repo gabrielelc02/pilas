@@ -1,6 +1,6 @@
 // Pilas v1: funciona sin internet. Primero intenta la red (para ver siempre la última versión) y si no hay, usa lo guardado.
 // Lo que va al servidor de Pilas (supabase.co) nunca se guarda aquí.
-const CACHE='pilas-v1-118';
+const CACHE='pilas-v1-119';
 const BASE=['./','./index.html','./manifest.webmanifest','./icono-ojo-192.png','./icono-ojo-512.png','./icono-ojo-180.png','./icono-ojo-pestana.png','./importar.js','./bienvenida.js','./supabase.js','./letra-texto.woff2','./letra-titulo.woff2','./recibo-texto.woff2','./recibo-fuerte.woff2','./recibo-cifra.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(BASE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('pilas-v1-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
