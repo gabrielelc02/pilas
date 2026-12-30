@@ -704,6 +704,9 @@ button,a,[role=button],label{touch-action:manipulation;-webkit-tap-highlight-col
 #login .inp:-webkit-autofill{-webkit-text-fill-color:#F5F3EE;box-shadow:inset 0 0 0 60px #1C2B57;caret-color:#F5F3EE}
 #login .btn{min-height:54px;margin-top:18px;background:var(--accent);color:var(--on-accent)}
 #login .btn.sec{margin-top:10px;background:none;color:var(--ink);border-color:rgba(245,243,238,.3)!important}
+#login .lg-term{display:flex;gap:12px;align-items:flex-start;margin:18px 0 0;font-size:15px;line-height:1.45;cursor:pointer}
+#login .lg-term input{width:24px;height:24px;accent-color:var(--accent)}#login .lg-term input:not(:checked){appearance:none;-webkit-appearance:none;border:2px solid rgba(245,243,238,.6);border-radius:4px}
+#login .lg-term a{color:inherit;font-weight:600;text-underline-offset:3px}.aj-term a,.fam-priv a{color:inherit}.fam-priv{margin:28px 0 0;font-size:14px;line-height:1.5}
 #login .linkbtn{font-weight:600;text-underline-offset:4px;text-decoration-thickness:1px;color:var(--muted);min-height:44px;margin-top:8px!important}
 #lgLogo circle{transition:transform .25s cubic-bezier(.2,.8,.2,1);transform-origin:64px 12.6px}
 #lgLogo circle:last-child{transform:translate(var(--mx,0),var(--my,0))}
@@ -1068,6 +1071,7 @@ body.sin-alu .ojo-n{display:none!important}
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastTxt"></span><button id="toastBtn" data-act="toast-btn" class="hidden"></button></div>
 
 <input type="file" id="archivoExcel" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
+<script src="fallas.js"></script>
 <script src="importar.js"></script>
 <script src="bienvenida.js"></script>
 <script src="supabase.js"></script>
@@ -1255,7 +1259,9 @@ const nuevoReg=()=>({al:null,meses:[],montos:{},metodo:null,concepto:'Mensualida
 let reg=nuevoReg();
 function cargarDatos(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===2&&(o.anio===ANIO||o.anio===ANIO-1)&&nbAcad&&o.acad===nbAcad.id){S=o;S.anio=ANIO;if(!S.reportes){S.reportes=[];}return;}}}catch(e){}
   S=base();if(nbAcad){S.acad=nbAcad.id;if(nbBase)guardarBase(null);}} // sin la copia del teléfono se trae todo del servidor: nunca se toma por borrado
-function guardar(){try{localStorage.setItem(KEY,JSON.stringify(S));return true;}catch(e){return false;}}
+// Avisa a Pilas de una falla (fallas.js). Nunca lleva datos de alumnos.
+const falla=(tipo,e)=>{if(window.PilasFallas)PilasFallas.avisa(tipo,e);};
+function guardar(){try{localStorage.setItem(KEY,JSON.stringify(S));return true;}catch(e){if(S&&S.alumnos)falla('guardar',e);return false;}}
 const AJ=()=>S.ajustes;
 // Las formas de pago que la academia dijo que usa van primero; las demás siguen ahí
 const metodosOrd=()=>{const u=AJ().metodos||[];return METODOS.filter(x=>u.indexOf(x)>=0).concat(METODOS.filter(x=>u.indexOf(x)<0));};
@@ -1441,7 +1447,7 @@ if(VV){VV.addEventListener('resize',ajustarTeclado);VV.addEventListener('scroll'
 let toastFn=null;
 function toast(t,btn,fn,ms){let k='';t=String(t);if(t.indexOf('⚠️ ')===0){k='err';t=t.slice(3);}else if(t.indexOf('✓ ')===0){k='ok';t=t.slice(2);}const T=$('toast');T.classList.toggle('err',k==='err');T.classList.toggle('ok',k==='ok');$('toastTxt').textContent=t;const b=$('toastBtn');b.textContent=btn||'';b.classList.toggle('hidden',!btn);toastFn=fn||null;
   $('toast').classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>$('toast').classList.remove('on'),ms||2800);}
-const ocultarToast=()=>$('toast').classList.remove('on');
+const ocultarToast=window.pilasOcultarToast=()=>$('toast').classList.remove('on');
 const err=t=>toast('⚠️ '+t,'OK',ocultarToast,6000);
 function copiar(txt){const no=()=>toast('No se pudo copiar: mantén presionado el texto para copiarlo');
   try{navigator.clipboard.writeText(txt).then(()=>toast('✓ Copiado'),no);}catch(e){no();}}
@@ -2184,6 +2190,7 @@ ${!due?'':ren('importar',S.importado?'Actualizar desde el Excel':'Traer datos de
 ${shEst.error==='MUCHOS'?ren('nb-masivo','Subir los borrados igual','','mal'):''}${shEst.pend&&shEst.error&&shEst.error!=='SIN_RED'?ren('nb-descartar','Descartar cambios sin subir','','mal'):''}
 ${WEB&&!instalada()?ren('instalar','Instalar Pilas en el teléfono'):''}
 ${OPINION_WA?`<a class="aj-r" href="${esc(opinionHref())}" target="_blank" rel="noopener"><span>Dinos qué te parece Pilas</span>${ic('chev','s')}</a>`:''}
+${TERM?`<div class="aj-r aj-term"><span>Términos y privacidad<small>${enlacesTerm().replace(' y la ',' · ')}</small></span></div>`:''}
 ${ren('nb-salir','Cerrar sesión')}
 ${due&&(D.alumnos.length||Object.keys(S.tokens||{}).length)?ren('vaciar','Borrar todos los datos de la academia','','mal'):''}`,keep);
 }
@@ -2322,7 +2329,7 @@ ${rep.moneda==='Bs'&&tasa?'<div class="muted" id="repEq" style="margin-top:6px">
   }
   if(rep.tab==='debo'){const gr=grupoDe(a).map(x=>x.nombre),pg=S.ingresos.filter(x=>x.monto>0&&gr.indexOf(x.alumno)>=0&&x.concepto==='Mensualidad').sort((x,y)=>String(y.fecha).localeCompare(String(x.fecha))||y.id-x.id).slice(0,4);
     if(pg.length)h+=`<div class="card"><h3>Últimos pagos</h3>${pg.map((x,k)=>{const pm=mDe(x.ym);return `<div class="kv${k?'':' first'}"><span>${gr.length>1?esc(x.alumno)+' · ':''}${pm!==null?MESL[pm]:'Mensualidad'}<br><span class="muted">${x.metodo?esc(x.metodo)+' · ':''}${fechaMov(x.fecha)}</span></span><b class="num">${money(x.monto)}</b></div>`;}).join('')}</div>`;}
-  h+=`<div class="hecho">Cobros con ${THEME.logo(15)}</div>`;
+  h+=(TERM?`<p class="muted fam-priv">Tu academia usa Pilas para llevar sus cobros. Este link es privado: no lo reenvíes. <a href="${esc(TERM.privacidad)}" target="_blank" rel="noopener">Cómo cuidamos tus datos</a>.</p>`:'')+`<div class="hecho">Cobros con ${THEME.logo(15)}</div>`;
   const st=$('rep').scrollTop;$('repIn').innerHTML=h;if(keep)$('rep').scrollTop=st;actualizarEq();
 }
 function actualizarEq(){const e=$('repEq');if(!e)return;const v=num($('repMonto').value),t=D.tasa?D.tasa.valor:0;e.textContent=v&&t?'= '+money(r2(v/t))+' a tasa '+TE()+' '+fmt(t,2):'';}
@@ -2472,7 +2479,7 @@ async function leerExcel(f){
     if(r.anio>HOYREAL.getFullYear())throw new Error('FUTURO');
     if(!r.alumnos.length)throw new Error('SIN_ALUMNOS');
     impPend={r,archivo:f.name};ocultarToast();vistaPrevia();
-  }catch(x){ocultarToast();errorImport(x&&x.message);}
+  }catch(x){if(!ERR_IMP[x&&x.message])falla('excel',x);ocultarToast();errorImport(x&&x.message);}
 }
 function vistaPrevia(){
   const r=impPend.r,z=r.resumen,av=[];
@@ -2745,7 +2752,7 @@ async function shSync(leer){
       if(leer&&puedoRefrescar())await nbTraer();
     }
     shEst.ultimo=new Date().toISOString();shEst.error='';
-  }catch(e){const m=codigoErr(e);if(m!==shEst.error&&m!=='SIN_RED'&&m!=='RED')toast('⚠️ '+mayus(textoErrSh(m)),'OK',ocultarToast,6000);shEst.error=m;try{console.warn('Pilas nube',e);}catch(x){}}
+  }catch(e){const m=codigoErr(e);if(m!==shEst.error&&m!=='SIN_RED'&&m!=='RED')toast('⚠️ '+mayus(textoErrSh(m)),'OK',ocultarToast,6000);if(m!==shEst.error&&m!=='SESION')falla('guardar',e);shEst.error=m;try{console.warn('Pilas nube',e);}catch(x){}}
   finally{shCorriendo=false;shEst.pend=nbOps().n;pintarEstadoSh();if(shOtraVez){shOtraVez=false;programarSync(400,true);}}
 }
 // ---------- Borrar todos los datos de la academia ----------
@@ -2781,7 +2788,7 @@ async function vaciarAcademia(){
     await borrarFotosAcademia(); // por si una familia mandó una foto mientras tanto
     await nbOk(sb.from('familias').delete().eq('academia_id',A));
   }catch(e){
-    try{console.warn('Pilas vaciar',e);}catch(x){}
+    falla('borrar',e);try{console.warn('Pilas vaciar',e);}catch(x){}
     shCorriendo=false;shOtraVez=false;cerrar();programarSync(100,true);
     const m=codigoErr(e);err(m==='SESION'?'Tu sesión se cerró. Entra de nuevo y repite el borrado.':'No se pudo borrar todo. Revisa el internet y repite el borrado.');return;
   }
@@ -2875,7 +2882,7 @@ async function famArrancar(){
   document.body.classList.add('fam');
   $('rep').classList.add('on');$('repIn').innerHTML='<div class="rep-head r-hero esq" role="status" aria-label="Cargando"><i style="width:140px;height:16px"></i><i style="width:90px"></i><i style="width:210px;height:50px;margin-top:26px"></i><i style="width:160px;margin-top:14px"></i></div>';
   try{await famCargar();}
-  catch(e){famError(/LINK_INVALIDO/.test(e&&e.message||'')?'Este link ya no sirve':(navigator.onLine===false?'Sin internet: conéctate para ver lo que debes':'No pudimos abrir el link ahora. Prueba en un rato.'));return;}
+  catch(e){if(!/LINK_INVALIDO/.test(e&&e.message||''))falla('familia',e);famError(/LINK_INVALIDO/.test(e&&e.message||'')?'Este link ya no sirve':(navigator.onLine===false?'Sin internet: conéctate para ver lo que debes':'No pudimos abrir el link ahora. Prueba en un rato.'));return;}
   const a=D.alumnos.find(x=>x.activo)||D.alumnos[0];
   if(!a){famError('Este link ya no tiene alumnos');return;}
   document.title=ACAD()+' · '+famNombre(a);
@@ -2894,10 +2901,41 @@ async function famEnviar(v,t){
     rep.enviado=true;rep.img=null;rep.ref='';rep.monto='';
     try{await famCargar();}catch(e){}
     pintarRep();
-  }catch(e){const m=e&&e.message||'';
+  }catch(e){const m=e&&e.message||'';if(!/MUCHOS_REPORTES|LINK_INVALIDO/.test(m))falla('familia',e);
     err(/MUCHOS_REPORTES/.test(m)?'Ya enviaste varios comprobantes. Espera a que la academia los revise.':/LINK_INVALIDO/.test(m)?'Este link ya no sirve. Pídele uno nuevo a la academia.':navigator.onLine===false?'Sin internet. Conéctate y envíalo de nuevo.':'No se pudo enviar. Prueba otra vez.');
     if(btn){btn.disabled=false;btn.textContent='Enviar comprobante';}}
   finally{famEnviando=false;}
+}
+// ---------- Términos y privacidad ----------
+// APAGADO mientras los textos sean un borrador: con null no sale nada. Para encenderlo, cuando los apruebe el abogado y sus
+// páginas estén publicadas: const TERMINOS={version:'1',terminos:'terminos.html',privacidad:'privacidad.html'}
+// Al cambiar la versión, cada persona los acepta otra vez al abrir la app. Queda guardado quién, cuándo y qué versión.
+const TERMINOS=null;
+const TERM=(()=>{if(TERMINOS||!PRUEBAS)return TERMINOS;try{return JSON.parse(localStorage.getItem('pilas-prueba-terminos')||'null');}catch(e){return null;}})();
+const K_TERM=K_SRV+'-terminos';
+const enlacesTerm=()=>`<a href="${esc(TERM.terminos)}" target="_blank" rel="noopener">Términos</a> y la <a href="${esc(TERM.privacidad)}" target="_blank" rel="noopener">Política de privacidad</a>`;
+const casillaTerm=()=>TERM?`<label class="lg-term"><input type="checkbox" id="lgTerm"${lg.term?' checked':''}><span>Tengo 18 años o más y acepto los ${enlacesTerm()}.</span></label>`:'';
+function faltaTerm(){const c=$('lgTerm');if(!c)return false;lg.term=c.checked;if(!lg.term)errLogin('Para seguir, marca la casilla de los términos');return !lg.term;}
+async function guardarTerm(){const {error}=await sb.rpc('aceptar_terminos',{p_version:TERM.version});if(error)throw error;}
+// true si ya los aceptó. Sin internet o si el servidor falla, deja pasar y pregunta la próxima vez: nadie se queda sin cobrar por esto.
+async function terminosListos(){
+  if(!TERM)return true;
+  try{
+    const {data:{session}}=await sb.auth.getSession();if(!session)return true;
+    const yo=session.user.id+'|'+TERM.version,k=localStorage.getItem(K_TERM);if(k===yo)return true;
+    const {data,error}=await sb.from('terminos_aceptados').select('version').eq('version',TERM.version).limit(1);if(error)throw error;
+    if(!data.length){
+      if(k!=='registro|'+lg.email+'|'+TERM.version){lg.term=false;mostrarLogin('terminos');return false;}
+      await guardarTerm(); // marcó la casilla al crear la cuenta en este mismo teléfono
+    }
+    localStorage.setItem(K_TERM,yo);return true;
+  }catch(e){falla('terminos',e);return true;}
+}
+async function lgTerminos(){
+  if(faltaTerm())return;
+  try{await lgOcupado(guardarTerm);}catch(e){pintarLogin();errLogin(textoErrAuth(e));return;}
+  await terminosListos();
+  if(nbAcad)ocultarLogin();else await lgAcademias();
 }
 // ---------- Cuenta: entrar con correo y contraseña ----------
 let lg={paso:'correo',email:'',academias:[],ocupado:false};
@@ -2910,8 +2948,8 @@ function pintarLogin(){
   const aviso=LINK_MALO&&(lg.paso==='correo'||lg.paso==='olvide')?`<div class="lg-aviso">${icon('par',28)}<span><b>Ese link ya no sirve.</b> Los links del correo vencen en una hora y se usan una sola vez. Entra con tu contraseña o pide uno nuevo.</span></div>`:'';
   if(lg.paso==='correo')h=`${aviso}<h1>Entra a Pilas</h1>${cE}${cP('lgPass')}
 <button class="btn" data-act="lg-entrar"${lg.ocupado?' disabled':''}>${lg.ocupado?'Entrando…':'Entrar'}</button>
-<button class="btn sec" data-act="lg-paso" data-v="registro">Crear una cuenta</button><button class="linkbtn" data-act="lg-paso" data-v="olvide" style="display:block;margin:14px auto 0">Olvidé mi contraseña</button>`;
-  else if(lg.paso==='registro')h=`<h1>Crea tu cuenta</h1><p class="muted">Con tu correo y una contraseña. Si alguien de tu academia te invitó, usa el mismo correo que él puso.</p>${cE}${cP('lgPass',true)}
+<button class="btn sec" data-act="lg-paso" data-v="registro">Crear una cuenta</button><button class="linkbtn" data-act="lg-paso" data-v="olvide" style="display:block;margin:14px auto 0">Olvidé mi contraseña</button>${TERM?`<a class="linkbtn" href="${esc(TERM.privacidad)}" target="_blank" rel="noopener" style="display:block;width:max-content;margin:0 auto;line-height:44px">Privacidad</a>`:''}`;
+  else if(lg.paso==='registro')h=`<h1>Crea tu cuenta</h1><p class="muted">Con tu correo y una contraseña. Si alguien de tu academia te invitó, usa el mismo correo que él puso.</p>${cE}${cP('lgPass',true)}${casillaTerm()}
 <button class="btn" data-act="lg-registrar"${lg.ocupado?' disabled':''}>${lg.ocupado?'Creando…':'Crear cuenta'}</button><button class="btn sec" data-act="lg-paso" data-v="correo">Ya tengo cuenta</button>`;
   else if(lg.paso==='confirmar')h=`<h1>Confirma tu correo</h1><p class="muted">Te mandamos un correo a <b>${esc(lg.email)}</b>. Ábrelo <b>en este mismo teléfono</b> y toca el link para confirmar: entras de una vez. Si no llega en unos minutos, revisa en spam.</p>
 <button class="btn sec" data-act="lg-reenviar"${lg.ocupado?' disabled':''}>Mandarlo de nuevo</button><button class="btn sec" data-act="lg-paso" data-v="correo">Ya lo confirmé: entrar</button>`;
@@ -2920,6 +2958,8 @@ function pintarLogin(){
   else if(lg.paso==='revisa')h=`<h1>Revisa tu correo</h1><p class="muted">Si <b>${esc(lg.email)}</b> tiene cuenta en Pilas, le llega un link para crear una contraseña nueva. Ábrelo <b>en este mismo teléfono</b>. Revisa también en spam.</p><button class="btn sec" data-act="lg-paso" data-v="correo">Volver</button>`;
   else if(lg.paso==='nueva')h=`<h1>Tu contraseña nueva</h1>${cP('lgPass',true)}
 <button class="btn" data-act="lg-nueva"${lg.ocupado?' disabled':''}>${lg.ocupado?'Guardando…':'Guardar y entrar'}</button>`;
+  else if(lg.paso==='terminos')h=`<h1>Antes de seguir</h1><p class="muted">Son las reglas de Pilas y cómo cuidamos los datos de tu academia. Léelos con calma: quedan siempre a la mano en Ajustes.</p>${casillaTerm()}
+<button class="btn" data-act="lg-terminos"${lg.ocupado?' disabled':''}>${lg.ocupado?'Guardando…':'Aceptar y seguir'}</button><button class="btn sec" data-act="lg-salir">Salir</button>`;
   else if(lg.paso==='elegir')h=`<h1>¿A qué academia entras?</h1>${lg.academias.map((a,i)=>`<button class="btn sec" data-act="lg-elegir" data-v="${i}">${esc((a.emoji||'')+' '+a.nombre)} · ${a.rol==='dueno'?'dueño':'ayudante'}</button>`).join('')}<button class="btn sec" data-act="lg-crear-abrir">Crear otra academia</button>`;
   else if(lg.paso==='crear')h=`<h1>Crea tu academia</h1><p class="muted">${lg.academias.length?'Queda aparte de las que ya tienes: cada una con sus alumnos y sus cobros.':`Tu correo todavía no está en ninguna academia. Si alguien te invitó, pídele que revise que puso <b>${esc(lg.email)}</b>. Si es tu academia, créala aquí.`}</p>
 <label class="f" for="lgAcad">Nombre de la academia</label><input class="inp" id="lgAcad" maxlength="80" placeholder="Ej: Academia de Tenis Los Altos">
@@ -2938,7 +2978,7 @@ function textoErrAuth(e){const m=(e&&e.message)||'';const c=e&&(e.code||'');
   if(c==='email_address_invalid'||/email.*invalid|invalid.*email/i.test(m))return 'Ese correo no existe o está mal escrito. Revísalo.';
   if(/expired|invalid/i.test(m)||c==='otp_expired')return 'Ese link ya no sirve o venció. Pide uno nuevo.';
   if(navigator.onLine===false||/fetch|network/i.test(m))return 'Sin internet. Conéctate y prueba otra vez.';
-  try{console.warn('Pilas auth',e);}catch(x){}
+  falla('entrar',e);try{console.warn('Pilas auth',e);}catch(x){}
   return 'Algo falló de nuestro lado. Prueba otra vez en un momento.';}
 const leerEmail=()=>{const v=($('lgEmail').value||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){errLogin('Revisa el correo');return null;}lg.email=v;return v;};
 const volverAqui=()=>location.origin+location.pathname+(PRUEBAS?'?pruebas':'');
@@ -2953,9 +2993,11 @@ async function lgEntrar(){
 async function lgRegistrar(){
   const e=leerEmail();if(!e)return;const p=$('lgPass').value||'';
   if(p.length<8){errLogin('La contraseña debe tener al menos 8 letras o números');return;}
+  if(faltaTerm())return;
   const {data,error}=await lgOcupado(()=>sb.auth.signUp({email:e,password:p,options:{emailRedirectTo:volverAqui()}}));
   if(error){pintarLogin();errLogin(/already|registered/i.test(error.message)?'Ese correo ya tiene cuenta. Entra, o toca «Olvidé mi contraseña».':/weak|password/i.test(error.message)?'Esa contraseña es muy fácil. Usa otra más larga.':textoErrAuth(error));return;}
   if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){lg.paso='correo';pintarLogin();errLogin('Ese correo ya tiene cuenta. Entra, o toca «Olvidé mi contraseña».');return;}
+  if(TERM)try{localStorage.setItem(K_TERM,'registro|'+e+'|'+TERM.version);}catch(x){}
   if(data.session){await lgAcademias();return;}
   lg.paso='confirmar';pintarLogin();
 }
@@ -2975,6 +3017,7 @@ async function lgNueva(){
   await lgAcademias();
 }
 async function lgAcademias(){
+  if(!await terminosListos())return;
   lg.ocupado=true;
   const {data,error}=await sb.rpc('entrar');lg.ocupado=false;
   if(error){pintarLogin();errLogin(textoErrAuth(error));return;}
@@ -3061,7 +3104,7 @@ async function nbArrancar(){
   let session=null;try{session=(await sb.auth.getSession()).data.session;}catch(e){}
   if(RECUPERAR&&session){lg.email=session.user.email||'';mostrarLogin('nueva');return;}
   if(!session||!nbAcad){if(session&&!nbAcad){lg.email=session.user.email||'';mostrarLogin('correo');lgAcademias();}else mostrarLogin('correo');return;}
-  nbEscuchar();shSync(true);
+  lg.email=nbAcad.email||'';nbEscuchar();shSync(true);terminosListos();
   // Revisa en segundo plano que sigue en la academia (y acepta invitaciones nuevas)
   sb.rpc('entrar').then(({data,error})=>{if(error||!data)return;const a=data.find(x=>x.academia_id===nbAcad.id);
     if(!a){const n=nbAcad.nombre;nbAcad=null;try{[KEY,NB_BASE,NB_ACAD,NB_MASIVO].forEach(k=>localStorage.removeItem(k));}catch(e){}recargarCon('⚠️ Ya no estás en el equipo de '+n);return;}
@@ -3207,6 +3250,7 @@ document.addEventListener('click',e=>{
     case 'nb-entrar':lg.email=nbAcad?nbAcad.email:'';mostrarLogin('correo');break;
     case 'lg-entrar':lgEntrar();break;
     case 'lg-registrar':lgRegistrar();break;
+    case 'lg-terminos':lgTerminos();break;
     case 'lg-reenviar':lgReenviar();break;
     case 'lg-olvide':lgOlvide();break;
     case 'lg-nueva':lgNueva();break;
