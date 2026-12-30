@@ -280,7 +280,7 @@ PRUEBAS.entrar = async () => {
   await page.press('#lgPass', 'Enter');
   const paso = await hasta(() => page.evaluate(() => typeof conectado === 'function' && conectado() ? 'dentro' : (document.querySelector('#login.on [data-act="lg-elegir"]') ? 'elegir' : null)), 20000);
   if (paso === 'elegir') { await page.locator('[data-act="lg-elegir"]', { hasText: ACADEMIA }).click(); }
-  revisar(await hasta(() => page.evaluate(() => typeof conectado === 'function' && conectado() && nbAcad.nombre === 'Pruebas automáticas'), 25000), 'con correo y contraseña entra a su academia');
+  revisar(await hasta(() => page.evaluate(n => typeof conectado === 'function' && conectado() && nbAcad.nombre === n, ACADEMIA), 25000), 'con correo y contraseña entra a su academia');
   await cerrarTel(t);
 };
 
@@ -1091,6 +1091,7 @@ PRUEBAS.borrarTodo = async () => {
   revisar(await boton.isDisabled(), 'sin escribir el nombre no se puede borrar');
   await D.page.fill('#vaNom', 'otra cosa'); revisar(await boton.isDisabled(), 'con otro nombre tampoco');
   await D.page.fill('#vaNom', ACADEMIA.toUpperCase()); revisar(await boton.isEnabled(), 'con el nombre sí, aunque vaya en mayúsculas');
+  await D.page.waitForFunction(() => !shCorriendo); // mientras guarda, el botón pide esperar
   await Promise.all([D.page.waitForNavigation({ timeout: 60000 }), boton.click()]);
   await D.page.waitForFunction(() => typeof conectado === 'function' && conectado(), null, { timeout: 30000 });
   await sincronizar(D);

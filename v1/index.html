@@ -2740,7 +2740,7 @@ async function shSync(leer){
   try{
     if(navigator.onLine===false)throw new Error('SIN_RED');
     const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('SESION');nbUid=session.user.id;
-    if(leer||!nbAcad.plan)await leerPlan();
+    if(!nbAcad.plan||soloVer()||(leer&&Date.now()-(leerPlan.t||0)>300000))await leerPlan();
     if(!nbBase){await nbPrimeraVez();}
     else{
       const o=nbOps();
@@ -2759,6 +2759,7 @@ async function leerPlan(){
   const A=nbAcad;if(!A)return;
   try{const {data,error}=await sb.rpc('mi_plan',{p_academia:A.id});if(nbAcad!==A)return;
     if(error){if(error.code!=='PGRST202')return;}
+    leerPlan.t=Date.now();
     const antes=soloVer(),nuevo=(!error&&data)||{estado:'libre'};if(JSON.stringify(nuevo)===JSON.stringify(A.plan))return;
     A.plan=nuevo;guardarAcad();if(antes!==soloVer()&&puedoRefrescar())pintarInicio();
     if(antes&&!soloVer())toast('✓ '+ACAD()+' volvió a la normalidad. Ya puedes anotar.','OK',ocultarToast,6000);
