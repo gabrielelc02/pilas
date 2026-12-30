@@ -2,6 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- Solo se carga y se habla con Pilas, su servidor y la tasa del BCV: si algún día se cuela código ajeno, no puede mandar datos a otro lado -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';font-src 'self' data:;img-src 'self' data: blob: https://lcckqtpyzxelwttujnxz.supabase.co https://tuezazruhcixtoopdlve.supabase.co;connect-src 'self' data: blob: https://lcckqtpyzxelwttujnxz.supabase.co wss://lcckqtpyzxelwttujnxz.supabase.co https://tuezazruhcixtoopdlve.supabase.co wss://tuezazruhcixtoopdlve.supabase.co https://ve.dolarapi.com;worker-src 'self';manifest-src 'self';object-src 'none';base-uri 'none';form-action 'none'">
+<script>if(window.top!==window.self)document.documentElement.style.display='none';/* Pilas no se muestra metida dentro de otra página */</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pilas</title>
 <meta name="theme-color" content="#0F1B3D" id="metaTheme">
@@ -1709,7 +1712,7 @@ function pintarReg(){
   const fam=hs.length?`<div class="fam"><b style="font-size:14px">Cobrar también a la familia ${esc(a.familia)}</b>${hs.map(x=>{const txt=x.items.length?x.items.map(i=>MES[i.m]+' '+money(i.monto)).join(' · '):'ya pagó esos meses';
     return `<label><input type="checkbox" data-her="${esc(x.a.nombre)}"${x.on?' checked':''}${x.items.length?'':' disabled'}><span>${esc(x.a.nombre)} <span class="muted">· ${txt}</span></span></label>`;}).join('')}</div>`:'';
   const met=metodosOrd().map(x=>`<button class="chip${x===reg.metodo?' on':''}" data-act="metodo" data-v="${esc(x)}" aria-pressed="${x===reg.metodo}">${esc(x)}</button>`).join('');
-  const desc=descAplica()?`<div class="desc"><span>${ic('tag')}</span><div class="tx"><b>Descuento por pago en divisas (−${AJ().descuentoPct}%)</b><div>${reg.desc?'Aplicado: el mes queda pagado con el monto rebajado.':'Sin aplicar en este pago.'}</div></div><button class="sw${reg.desc?' on':''}" data-act="desc" role="switch" aria-checked="${reg.desc}" aria-label="Aplicar descuento"></button></div>`:'';
+  const desc=descAplica()?`<div class="desc"><span>${ic('tag')}</span><div class="tx"><b>Descuento por pago en divisas (−${esc(AJ().descuentoPct)}%)</b><div>${reg.desc?'Aplicado: el mes queda pagado con el monto rebajado.':'Sin aplicar en este pago.'}</div></div><button class="sw${reg.desc?' on':''}" data-act="desc" role="switch" aria-checked="${reg.desc}" aria-label="Aplicar descuento"></button></div>`:'';
   const con=CONCEPTOS.map(x=>`<button class="chip${x===reg.concepto?' on':''}" data-act="concepto" data-v="${esc(x)}" aria-pressed="${x===reg.concepto}">${esc(x)}</button>`).join('');
   $('regResto').innerHTML=`<div class="card"><h3>¿Qué meses paga?</h3><div class="chips">${chips}</div>${montos}${nv}${nd}${fam}</div>
 <div class="card"><h3>¿Cómo pagó?</h3><div class="chips">${met}</div>${desc}${isBs(reg.metodo)?cajaTasa('conv'):''}
@@ -2166,7 +2169,7 @@ function pintarAjustes(keep){
 <div class="aj-c"><label for="ajPago">Datos para pagar</label><textarea id="ajPago" placeholder="Pago móvil: banco, teléfono y cédula&#10;Zelle: correo&#10;Binance: correo">${esc(ajE.datosPago||'')}</textarea></div>
 <div class="aj-c"><span>Tasa para bolívares</span><div class="aj-ops" role="group" aria-label="Tasa para bolívares">${[['dolar','BCV dólar'],['euro','BCV euro'],['propia','Propia']].map(x=>`<button class="${f===x[0]?'on':''}" data-act="ajtasa" data-v="${x[0]}" aria-pressed="${f===x[0]}">${x[1]}</button>`).join('')}</div></div>
 ${f==='propia'?`<label class="aj-r"><span>Bolívares por dólar<small>Queda hasta que la cambies</small></span><input class="inp" id="ajTasa" type="text" inputmode="decimal" placeholder="${BCV.dolar?fmt(BCV.dolar.valor,2):'950,25'}" value="${esc(ajE.tasaPropiaTxt!==undefined?ajE.tasaPropiaTxt:(ajE.tasaPropia?coma(ajE.tasaPropia):''))}"></label>`:''}
-<label class="aj-r"><span>Descuento en divisas (%)</span><input class="inp" id="ajPct" type="text" inputmode="decimal" value="${ajE.descuentoPct||0}"></label>
+<label class="aj-r"><span>Descuento en divisas (%)</span><input class="inp" id="ajPct" type="text" inputmode="decimal" value="${esc(ajE.descuentoPct||0)}"></label>
 <div class="aj-c"><span>Con qué pagos aplica</span><div class="aj-ops" role="group" aria-label="Pagos con descuento">${METODOS.map(x=>`<button class="${metsDesc.indexOf(x)>=0?'on':''}" data-act="ajmet" data-v="${esc(x)}" aria-pressed="${metsDesc.indexOf(x)>=0}">${esc(x)}</button>`).join('')}</div></div>`;
   abrir(`<div class="aj-hero">${cabeza}</div>
 <label class="aj-r"><span>Tu nombre<small>Sale en cada pago que anotas</small></span><input class="inp" id="ajUsu" value="${esc(ajE.usuario)}" placeholder="Escríbelo" autocomplete="off"></label>
@@ -2304,7 +2307,7 @@ ${chip}${rep.tab==='debo'&&!alDia&&falta?`<button class="btn" data-act="rep-tab"
     else{
       h+=`<div class="card"><h3>Detalle</h3>${it.map((i,k)=>`<div class="kv${k?'':' first'}"><span>${esc(i.alumno)} · ${MESL[i.m]}</span><b class="num">${money(i.debe)}</b></div>`).join('')}
 <div class="kv"><b>Total</b><b class="num"${enviado?'':' style="font-size:20px"'}>${money(tot)}</b></div>${enviado?`<div class="kv"><span>Ya enviaste (por confirmar)</span><b class="num">−${money(Math.min(enviado,tot))}</b></div><div class="kv"><b>Te falta</b><b class="num" style="font-size:20px">${money(falta)}</b></div>`:''}</div>`;
-      if(!enviado&&aj.descuentoPct>0&&aj.descuentoMetodos.length){const td=r2(it.reduce((s,i)=>s+debeConDesc(buscar(i.alumno),i.m),0));if(td<tot)h+=`<div class="desc" style="margin:0 0 12px"><span>${ic('tag')}</span><div class="tx"><b>Pagando en divisas: ${money(td)}</b><div>${esc(aj.descuentoMetodos.join(', '))} · −${aj.descuentoPct}%</div></div></div>`;}
+      if(!enviado&&aj.descuentoPct>0&&aj.descuentoMetodos.length){const td=r2(it.reduce((s,i)=>s+debeConDesc(buscar(i.alumno),i.m),0));if(td<tot)h+=`<div class="desc" style="margin:0 0 12px"><span>${ic('tag')}</span><div class="tx"><b>Pagando en divisas: ${money(td)}</b><div>${esc(aj.descuentoMetodos.join(', '))} · −${esc(aj.descuentoPct)}%</div></div></div>`;}
       if(aj.datosPago)h+=`<div class="card"><h3>Cómo pagar</h3><div style="white-space:pre-line;font-size:15px">${esc(aj.datosPago)}</div><button class="btn sec sm" style="margin:12px 0 10px" data-act="rep-copiar">${ic('copy','s')}Copiar datos</button></div>`;
     }
   }else if(rep.enviado){
@@ -2349,9 +2352,12 @@ function enviarReporte(){
   rep.enviado=true;rep.img=null;rep.ref='';rep.monto='';refrescar();pintarRep();
 }
 // ---------- Bandeja "Por confirmar" (lo que ve el dueño) ----------
+// La equivalencia en dólares viene del teléfono de la familia. Si da más de lo que da la tasa de la academia, vale la de la academia
+const usdRep=r=>{if(r.moneda!=='Bs')return r.monto;const t=D&&D.tasa?D.tasa.valor:0,mio=t?r2(r.monto/t):0;return mio&&r.montoUsd>mio*1.05?mio:r.montoUsd;};
+const avisoUsd=r=>usdRep(r)===(r.moneda==='Bs'?r.montoUsd:r.monto)?'':`<p class="muted" id="avisoUsd"><b>La cuenta no coincide.</b> La familia puso ${money(r.montoUsd)}, pero con la tasa de hoy son ${money(usdRep(r))}, y eso es lo que se anota. Si pagó otro día con otra tasa, toca «Ajustar antes de anotar».</p>`;
 function tarjetaReporte(r){
   return `<div class="rcard">${r.img?`<button class="thumb" data-act="rep-img" data-id="${esc(r.id)}" aria-label="Ver comprobante de ${esc(r.nombre)}"><img src="${esc(r.img)}" alt=""></button>`:`<span class="thumb" style="display:flex;align-items:center;justify-content:center;color:var(--muted)">${ic('doc')}</span>`}
-<div class="tx"><div class="n">${esc(r.nombre)}</div><div class="s">${r.moneda==='Bs'?moneyBs(r.monto)+' ≈ '+money(r.montoUsd):money(r.monto)} · ${esc(r.metodo)}</div><div class="s">${horaRep(r.fecha)}${r.ref?' · ref '+esc(r.ref):''}</div>
+<div class="tx"><div class="n">${esc(r.nombre)}</div><div class="s">${r.moneda==='Bs'?moneyBs(r.monto)+' ≈ '+money(usdRep(r)):money(r.monto)} · ${esc(r.metodo)}</div><div class="s">${horaRep(r.fecha)}${r.ref?' · ref '+esc(r.ref):''}</div>
 <div class="rbtns"><button class="ok" data-act="rep-aprobar" data-id="${r.id}">Aprobar</button><button class="no" data-act="rep-rechazar" data-id="${r.id}">Rechazar</button></div></div></div>`;
 }
 function pintarBandeja(){const l=pendientes();$('bandeja').innerHTML=l.length?`<div class="sech" style="margin-top:6px"><span>Por confirmar · ${l.length}</span></div><div class="card list">${l.map(tarjetaReporte).join('')}</div>`:'';}
@@ -2359,20 +2365,20 @@ function verImagen(id){const r=S.reportes.find(x=>x.id===id);if(!r||!r.img)retur
 function alumnoDe(r){for(const n of r.alumnos){const a=buscar(n);if(a)return a;}return null;}
 function abrirAprobar(id){
   const r=S.reportes.find(x=>x.id===id);if(!r)return;const a=alumnoDe(r);if(!a){err('Esa familia ya no está en Pilas');return;}
-  const p=repartir(a,r.montoUsd,r.metodo);
+  const p=repartir(a,usdRep(r),r.metodo);
   abrir(`<h2 id="sheetTitle">Aprobar pago</h2><div class="muted" style="margin-top:4px">${esc(r.nombre)} · ${horaRep(r.fecha)}</div>
 ${r.img?`<img class="full lim" src="${esc(r.img)}" alt="Comprobante de ${esc(r.nombre)}" data-act="rep-img" data-id="${r.id}">`:''}
-<div class="card"><div class="kv first"><span>Reportó</span><b class="num">${r.moneda==='Bs'?moneyBs(r.monto)+'<br><span class="muted">≈ '+money(r.montoUsd)+'</span>':money(r.monto)}</b></div><div class="kv"><span>Método</span><b>${esc(r.metodo)}</b></div>${r.ref?`<div class="kv"><span>Referencia</span><b>${esc(r.ref)}</b></div>`:''}</div>
-${p.items.length?`<label class="f">Se anota así</label><div class="card">${p.items.map((x,k)=>`<div class="kv${k?'':' first'}"><span>${esc(x.alumno)} · ${MESL[x.m]}</span><b class="num">${money(x.monto)}</b></div>`).join('')}${p.desc?`<div class="muted" style="margin-top:8px">Con el descuento del ${AJ().descuentoPct}% por divisas, queda todo saldado.</div>`:''}${p.sobra?`<div class="muted" style="margin-top:8px">Sobran ${money(p.sobra)} que no cubren ninguna deuda: ajústalo antes de anotar.</div>`:''}</div>
+<div class="card"><div class="kv first"><span>Reportó</span><b class="num">${r.moneda==='Bs'?moneyBs(r.monto)+'<br><span class="muted">≈ '+money(usdRep(r))+'</span>':money(r.monto)}</b></div><div class="kv"><span>Método</span><b>${esc(r.metodo)}</b></div>${r.ref?`<div class="kv"><span>Referencia</span><b>${esc(r.ref)}</b></div>`:''}</div>${avisoUsd(r)}
+${p.items.length?`<label class="f">Se anota así</label><div class="card">${p.items.map((x,k)=>`<div class="kv${k?'':' first'}"><span>${esc(x.alumno)} · ${MESL[x.m]}</span><b class="num">${money(x.monto)}</b></div>`).join('')}${p.desc?`<div class="muted" style="margin-top:8px">Con el descuento del ${esc(AJ().descuentoPct)}% por divisas, queda todo saldado.</div>`:''}${p.sobra?`<div class="muted" style="margin-top:8px">Sobran ${money(p.sobra)} que no cubren ninguna deuda: ajústalo antes de anotar.</div>`:''}</div>
 <p class="muted">Antes de aprobar, revisa en tu banco que el pago llegó.</p>
 <button class="btn" data-act="rep-ok" data-id="${r.id}">${ic('check','s')}Aprobar y anotar</button>`:`<div class="card"><b>Esta familia no tiene deudas pendientes.</b><div class="muted">Puede ser un pago repetido o un adelanto. Ajústalo en Registrar o recházalo.</div></div>`}
 <button class="btn sec" data-act="rep-ajustar" data-id="${r.id}">Ajustar antes de anotar</button><button class="btn warn" data-act="rep-rechazar" data-id="${r.id}">Rechazar</button>`);
 }
 async function aprobarReporte(id){
   const r=S.reportes.find(x=>x.id===id);if(!r)return;const a=alumnoDe(r);if(!a)return;
-  const p=repartir(a,r.montoUsd,r.metodo);if(!p.items.length)return;
+  const p=repartir(a,usdRep(r),r.metodo);if(!p.items.length)return;
   if(!(await reclamarReporte(r,'aprobado',null)))return;
-  const tasa=r.moneda==='Bs'&&r.montoUsd?r2(r.monto/r.montoUsd):'',ids=[],prevPrecios=[];
+  const tasa=r.moneda==='Bs'&&usdRep(r)?r2(r.monto/usdRep(r)):'',ids=[],prevPrecios=[];
   p.items.forEach(x=>{const ing={id:++S.seq,fecha:HOY,alumno:x.alumno,concepto:'Mensualidad',metodo:r.metodo,monto:x.monto,ym:x.ym,nota:'Comprobante enviado por el representante'+(r.ref?' · ref '+r.ref:''),bs:tasa?r2(x.monto*tasa):'',tasa,sid:uuid(),por:'Link de la familia'};S.ingresos.push(ing);ids.push(ing.id);
     if(x.precio>0){const k=x.alumno+'|'+x.ym;prevPrecios.push([k,S.precios[k]||null]);S.precios[k]={precio:x.precio,motivo:x.motivo};}});
   r.estado='aprobado';guardar();
@@ -2381,7 +2387,7 @@ async function aprobarReporte(id){
 }
 function ajustarReporte(id){
   const r=S.reportes.find(x=>x.id===id);if(!r)return;const a=alumnoDe(r);if(!a)return;
-  const p=repartir(a,r.montoUsd,r.metodo),quien=p.items.length?p.items[0].alumno:a.nombre,propios=p.items.filter(x=>x.alumno===quien);
+  const p=repartir(a,usdRep(r),r.metodo),quien=p.items.length?p.items[0].alumno:a.nombre,propios=p.items.filter(x=>x.alumno===quien);
   cerrar();elegirAlumno(quien,propios.length?propios.map(x=>x.m):null);
   reg.reporteId=id;reg.metodo=r.metodo;reg.nota='Comprobante enviado por el representante'+(r.ref?' · ref '+r.ref:'');
   propios.forEach(x=>{reg.montos[x.m]=x.monto;});
@@ -2609,6 +2615,12 @@ let nbUid=null,shEst={ultimo:'',error:'',pend:0},shTimer=null,shCorriendo=false,
 const conectado=()=>!!nbAcad&&!!nbBase;
 const esDueno=()=>!!nbAcad&&nbAcad.rol==='dueno';
 const copia=x=>JSON.parse(JSON.stringify(x));
+// Los ajustes son un texto libre en el servidor: aquí cada uno queda con su tipo, para que nadie cuele código en ellos
+function ajSeguro(a){const o=Object.assign({},a),lista=x=>Array.isArray(x)?x.filter(y=>typeof y==='string'):[];
+  ['academia','lugar','usuario','emoji','datosPago','tasaPropiaTxt'].forEach(k=>{if(k in o)o[k]=typeof o[k]==='string'?o[k]:'';});
+  if('descuentoPct' in o)o.descuentoPct=Math.min(99,Math.max(0,+o.descuentoPct||0));if('tasaPropia' in o)o.tasaPropia=Math.max(0,+o.tasaPropia||0);
+  ['descuentoMetodos','metodos'].forEach(k=>{if(k in o)o[k]=lista(o[k]);});
+  if('tasaFuente' in o&&['dolar','euro','propia'].indexOf(o.tasaFuente)<0)o.tasaFuente='dolar';return o;}
 const uuid=()=>{if(crypto.randomUUID)return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);};
 const ajNube=a=>{const o=copia(a||{});delete o.usuario;return o;};
 const repNube=()=>(S.reportes||[]).filter(r=>r.sid).map(r=>({sid:r.sid,estado:r.estado,motivo:r.motivo||''}));
@@ -2702,7 +2714,7 @@ async function nbTraer(){
   const b=base(),viejo={};let seq=S.seq||0;
   S.ingresos.concat(S.gastos).forEach(x=>{if(x.sid)viejo[x.sid]=x.id;});
   const idDe=sid=>viejo[sid]||++seq;
-  b.ajustes=Object.assign(base().ajustes,ac.ajustes||{},{usuario:S.ajustes.usuario||''});
+  b.ajustes=Object.assign(base().ajustes,ajSeguro(ac.ajustes),{usuario:S.ajustes.usuario||''});
   if(!b.ajustes.academia)b.ajustes.academia=ac.nombre;if(!b.ajustes.emoji&&ac.emoji)b.ajustes.emoji=ac.emoji;
   const nom={};
   b.alumnos=al.map(r=>{nom[r.id]=r.nombre;return {sid:r.id,nombre:r.nombre,tarifa:+r.tarifa,activo:r.activo!==false,tipo:r.tipo,alta:r.alta?r.alta.slice(0,7):'',whatsapp:r.whatsapp||'',familia:r.familia||'',fid:r.familia_id||''};});
@@ -2853,14 +2865,22 @@ async function abrirLinkFamilia(n,otraVez){
 <label class="sr" for="lkUrl">Link</label><input class="inp" id="lkUrl" readonly value="${esc(url)}">
 <a class="btn wa" id="waLink" data-tel="${esc(telDe(g))}" href="${esc(waHref(telDe(g),msg))}" target="_blank" rel="noopener">${ic('wa','s')}Enviar por WhatsApp</a>
 <button class="btn sec" data-act="lk-copiar">${ic('copy','s')}Copiar link</button>
-<a class="btn sec" href="${esc(url)}" target="_blank" rel="noopener">${ic('link','s')}Verlo como la familia</a>`);
+<a class="btn sec" href="${esc(url)}" target="_blank" rel="noopener">${ic('link','s')}Verlo como la familia</a>
+${esDueno()?`<button class="linkbtn" data-act="lk-cambiar" data-n="${esc(a.nombre)}" style="display:block;margin:14px auto 0">Cambiar este link</button>`:''}`);
 }
+function abrirCambiarLink(n){const a=buscar(n);if(!a)return;
+  abrir(`<h2 id="sheetTitle">¿Cambiar el link?</h2><p class="muted" style="margin:6px 0 12px">Úsalo si el link de ${esc(famNombre(a))} llegó a quien no debía. El de ahora deja de servir y tienes que mandarles el nuevo.</p><button class="btn warn" data-act="lk-cambiar-ya" data-n="${esc(n)}">Sí, cambiarlo</button><button class="btn sec" data-act="lk-volver" data-n="${esc(n)}">Volver</button>`);}
+async function cambiarLink(n){const a=buscar(n);if(!a||!a.fid)return;
+  if(navigator.onLine===false){err('Para cambiar el link hace falta internet.');return;}
+  const {data,error}=await sb.rpc('cambiar_link_familia',{p_familia:a.fid});
+  if(error){err('No se pudo cambiar. El link de antes sigue sirviendo.');return;}
+  S.tokens[a.fid]=data;guardarLocal();toast('✓ Link nuevo listo. Mándaselo a la familia.');abrirLinkFamilia(n);}
 // ---------- Link de la familia: lo que abre el representante, sin cuenta ----------
 let famEnviando=false;
 function famError(t){$('repIn').innerHTML=`<div class="fam-err"><div class="fe-logo">${THEME.logo(40)}</div><div class="fe-ojo">${icon('par',72)}</div><h2>${esc(t)}</h2><p>${/internet/i.test(t)?'Revisa tu conexión y vuelve a abrir el link.':'Puede que la academia haya enviado uno más nuevo. Búscalo en el chat o pídeselo por WhatsApp.'}</p><button class="btn y" onclick="location.reload()">Intentar de nuevo</button></div>`;}
 async function famCargar(){
   const {data,error}=await sb.rpc('familia_ver',{p_token:FAM_TOKEN});if(error)throw error;
-  const b=base(),ac=data.academia||{},aj=ac.ajustes||{};
+  const b=base(),ac=data.academia||{},aj=ajSeguro(ac.ajustes);
   b.ajustes=Object.assign(b.ajustes,aj);b.ajustes.academia=aj.academia||ac.nombre||'';if(ac.emoji&&!aj.emoji)b.ajustes.emoji=ac.emoji;
   const nom={};let seq=0;
   b.alumnos=(data.alumnos||[]).map(x=>{nom[x.id]=x.nombre;return {sid:x.id,nombre:x.nombre,tarifa:+x.tarifa,activo:x.activo!==false,tipo:x.tipo,alta:x.alta?x.alta.slice(0,7):'',whatsapp:'',familia:x.familia||'',fid:'f'};});
@@ -2920,6 +2940,8 @@ function pintarLogin(){
   else if(lg.paso==='revisa')h=`<h1>Revisa tu correo</h1><p class="muted">Si <b>${esc(lg.email)}</b> tiene cuenta en Pilas, le llega un link para crear una contraseña nueva. Ábrelo <b>en este mismo teléfono</b>. Revisa también en spam.</p><button class="btn sec" data-act="lg-paso" data-v="correo">Volver</button>`;
   else if(lg.paso==='nueva')h=`<h1>Tu contraseña nueva</h1>${cP('lgPass',true)}
 <button class="btn" data-act="lg-nueva"${lg.ocupado?' disabled':''}>${lg.ocupado?'Guardando…':'Guardar y entrar'}</button>`;
+  else if(lg.paso==='invitado'){const i=lg.invs[0];h=`<h1>Te invitaron a ${esc(i.nombre)}</h1><p class="muted"><b>${esc(i.invita||'')}</b> te invitó a entrar como ${i.rol==='dueno'?'dueño':'ayudante'}. Acepta solo si conoces ese correo.</p>
+<button class="btn" data-act="lg-aceptar"${lg.ocupado?' disabled':''}>Aceptar</button><button class="btn sec" data-act="lg-rechazar"${lg.ocupado?' disabled':''}>No, gracias</button><button class="linkbtn" data-act="lg-salir" style="display:block;margin:14px auto 0">Salir</button>`;}
   else if(lg.paso==='elegir')h=`<h1>¿A qué academia entras?</h1>${lg.academias.map((a,i)=>`<button class="btn sec" data-act="lg-elegir" data-v="${i}">${esc((a.emoji||'')+' '+a.nombre)} · ${a.rol==='dueno'?'dueño':'ayudante'}</button>`).join('')}<button class="btn sec" data-act="lg-crear-abrir">Crear otra academia</button>`;
   else if(lg.paso==='crear')h=`<h1>Crea tu academia</h1><p class="muted">${lg.academias.length?'Queda aparte de las que ya tienes: cada una con sus alumnos y sus cobros.':`Tu correo todavía no está en ninguna academia. Si alguien te invitó, pídele que revise que puso <b>${esc(lg.email)}</b>. Si es tu academia, créala aquí.`}</p>
 <label class="f" for="lgAcad">Nombre de la academia</label><input class="inp" id="lgAcad" maxlength="80" placeholder="Ej: Academia de Tenis Los Altos">
@@ -2971,11 +2993,22 @@ async function lgNueva(){
   const {error}=await lgOcupado(()=>sb.auth.updateUser({password:p}));
   if(error){pintarLogin();errLogin(/same|different/i.test(error.message)?'Esa es tu contraseña de antes: elige otra.':textoErrAuth(error));return;}
   toast('✓ Contraseña guardada');
+  try{await sb.auth.signOut({scope:'others'});}catch(e){} // si alguien más tenía la cuenta abierta, queda afuera
   if(nbAcad){ocultarLogin();nbEscuchar();shSync(true);return;}
+  await lgAcademias();
+}
+// Nadie queda dentro de una academia sin aceptarlo
+async function misInvitaciones(){try{const {data,error}=await sb.rpc('mis_invitaciones');return error?[]:data||[];}catch(e){return [];}}
+async function lgResponder(si){
+  const i=lg.invs&&lg.invs[0];if(!i)return;
+  const {error}=await lgOcupado(()=>sb.rpc('responder_invitacion',{p_academia:i.academia_id,p_acepta:si}));
+  if(error){pintarLogin();errLogin(textoErrAuth(error));return;}
   await lgAcademias();
 }
 async function lgAcademias(){
   lg.ocupado=true;
+  lg.invs=await misInvitaciones();
+  if(lg.invs.length){lg.ocupado=false;lg.paso='invitado';pintarLogin();return;}
   const {data,error}=await sb.rpc('entrar');lg.ocupado=false;
   if(error){pintarLogin();errLogin(textoErrAuth(error));return;}
   lg.academias=data||[];
@@ -3025,7 +3058,7 @@ async function abrirEquipo(){
   abrir(`<h2 id="sheetTitle">Equipo de ${esc(nbAcad.nombre)}</h2><div class="muted" id="eqLista" style="margin:8px 0">Cargando…</div>
 ${esDueno()?`<label class="f" for="eqEmail">Invitar a alguien</label><input class="inp" id="eqEmail" type="email" inputmode="email" placeholder="correo@gmail.com">
 <div class="chips" id="eqRol" style="margin-top:8px"><button class="chip on" data-act="eq-rol" data-v="ayudante">Ayudante</button><button class="chip" data-act="eq-rol" data-v="dueno">Dueño</button></div>
-<div class="muted" style="margin-top:6px">Ayudante: cobra y anota. Dueño: además cambia los ajustes y maneja el equipo. La persona entra a Pilas con ese correo y queda adentro.</div>
+<div class="muted" style="margin-top:6px">Ayudante: cobra y anota. Dueño: además cambia los ajustes y maneja el equipo. La persona entra a Pilas con ese correo y acepta la invitación.</div>
 <button class="btn" data-act="eq-invitar">Invitar</button>`:''}<button class="btn sec" data-act="ajustes">Volver</button>`);
   const {data,error}=await sb.rpc('equipo',{p_academia:nbAcad.id});
   const el=$('eqLista');if(!el)return;
@@ -3037,7 +3070,7 @@ async function invitar(){
   const r=(document.querySelector('#eqRol .chip.on')||{}).dataset;
   const {error}=await sb.from('invitaciones').upsert({academia_id:nbAcad.id,email:v,rol:r&&r.v==='dueno'?'dueno':'ayudante'},{onConflict:'academia_id,email'});
   if(error){err('No se pudo invitar: '+textoErrAuth(error));return;}
-  toast('✓ Invitación lista. Dile que entre a Pilas con '+v);abrirEquipo();
+  toast('✓ Invitación lista. Dile que entre a Pilas con '+v+' y la acepte');abrirEquipo();
 }
 async function quitarDelEquipo(v){
   const q=v.startsWith('i:')?sb.from('invitaciones').delete().eq('academia_id',nbAcad.id).eq('email',v.slice(2)):sb.from('miembros').delete().eq('academia_id',nbAcad.id).eq('usuario_id',v.slice(2));
@@ -3062,10 +3095,11 @@ async function nbArrancar(){
   if(RECUPERAR&&session){lg.email=session.user.email||'';mostrarLogin('nueva');return;}
   if(!session||!nbAcad){if(session&&!nbAcad){lg.email=session.user.email||'';mostrarLogin('correo');lgAcademias();}else mostrarLogin('correo');return;}
   nbEscuchar();shSync(true);
-  // Revisa en segundo plano que sigue en la academia (y acepta invitaciones nuevas)
+  // Revisa en segundo plano que sigue en la academia 
   sb.rpc('entrar').then(({data,error})=>{if(error||!data)return;const a=data.find(x=>x.academia_id===nbAcad.id);
     if(!a){const n=nbAcad.nombre;nbAcad=null;try{[KEY,NB_BASE,NB_ACAD,NB_MASIVO].forEach(k=>localStorage.removeItem(k));}catch(e){}recargarCon('⚠️ Ya no estás en el equipo de '+n);return;}
     if(a.rol!==nbAcad.rol||a.nombre!==nbAcad.nombre){nbAcad.rol=a.rol;nbAcad.nombre=a.nombre;guardarAcad();}});
+  misInvitaciones().then(l=>{if(l.length)toast('Te invitaron a '+l[0].nombre+'. Para verla, cierra sesión en Ajustes y vuelve a entrar.','OK',ocultarToast,9000);});
 }
 
 
@@ -3215,6 +3249,8 @@ document.addEventListener('click',e=>{
     case 'lg-elegir':usarAcademia(lg.academias[+v]);break;
     case 'lg-crear-abrir':lg.paso='crear';pintarLogin();break;
     case 'lg-crear':lgCrear();break;
+    case 'lg-aceptar':lgResponder(true);break;
+    case 'lg-rechazar':lgResponder(false);break;
     case 'lg-salir':salirCuenta(true);break;
     case 'confirm-restaurar':confirmarResp();break;
     case 'rep-ver':cerrar();abrirLinkFamilia(n);break;
@@ -3225,6 +3261,9 @@ document.addEventListener('click',e=>{
     case 'rep-quitar':leerRep();rep.img=null;pintarRep(true);break;
     case 'rep-enviar':enviarReporte();break;
     case 'rep-copiar':copiar(AJ().datosPago||'');break;
+    case 'lk-cambiar':abrirCambiarLink(el.dataset.n);break;
+    case 'lk-cambiar-ya':cambiarLink(el.dataset.n);break;
+    case 'lk-volver':abrirLinkFamilia(el.dataset.n);break;
     case 'lk-copiar':{const i=$('lkUrl');if(i)copiar(i.value);break;}
     case 'ir-bandeja':mesSel=MES_HOY;pintarSeg();pintarPend();ir('cob');break;
     case 'rep-aprobar':abrirAprobar(+el.dataset.id);break;
