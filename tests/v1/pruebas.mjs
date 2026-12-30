@@ -254,6 +254,20 @@ PRUEBAS.entrar = async () => {
   await page.fill('#lgEmail', DUENO); await page.fill('#lgPass', 'corta');
   await page.locator('[data-act="lg-registrar"]').click();
   revisar(await hasta(async () => /al menos 8/.test(await toastTxt()), 5000), 'pide una contraseña de al menos 8');
+  // Contraseña fácil o robada: el servidor la rechaza (respuesta simulada: el de pruebas no tiene ese bloqueo)
+  const facil = { status: 422, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ code: 'weak_password', error_code: 'weak_password', msg: 'Password is known to be weak and easy to guess, please choose a different one.', weak_password: { reasons: ['pwned'] } }) };
+  await page.route(/\/auth\/v1\/signup/, r => r.request().method() === 'POST' ? r.fulfill(facil) : r.fallback());
+  await page.fill('#lgPass', 'password123');
+  await page.locator('[data-act="lg-registrar"]').click();
+  revisar(await hasta(async () => /entre las robadas/.test(await toastTxt()), 8000), 'al registrarse, avisa si la contraseña es fácil o robada', await toastTxt());
+  await page.unroute(/\/auth\/v1\/signup/);
+  revisar(await page.evaluate(async () => {
+    const antes = sb.auth.updateUser, paso = lg.paso;
+    sb.auth.updateUser = async () => ({ data: {}, error: { code: 'weak_password', message: 'Password is known to be weak and easy to guess, please choose a different one.' } });
+    lg.paso = 'nueva'; pintarLogin(); $('lgPass').value = 'password123';
+    await lgNueva(); const t = $('toastTxt').textContent;
+    sb.auth.updateUser = antes; lg.paso = paso; pintarLogin(); return /entre las robadas/.test(t);
+  }), 'al cambiar la contraseña, lo dice igual (no «es tu contraseña de antes»)');
   // Olvidé mi contraseña: la pantalla abre con el correo puesto (no se manda para no gastar correos)
   await page.locator('[data-act="lg-paso"][data-v="correo"]').click();
   await page.locator('[data-act="lg-paso"][data-v="olvide"]').click();
