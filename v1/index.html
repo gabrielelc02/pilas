@@ -2956,6 +2956,7 @@ function ojoLogin(){const sv=$('lgLogo').querySelector('svg'),e=document.activeE
 ['focusin','focusout','input','click'].forEach(t=>$('login').addEventListener(t,()=>setTimeout(ojoLogin,0)));
 function errLogin(t){toast('⚠️ '+t,'OK',ocultarToast,7000);}
 function textoErrAuth(e){const m=(e&&e.message)||'';const c=e&&(e.code||'');
+  if(c==='weak_password'||/weak|easy to guess/i.test(m))return 'Esa contraseña es muy fácil o ya circula entre las robadas. Usa otra.';
   if(/rate|too many|security purposes/i.test(m)||c==='over_email_send_rate_limit'||c==='over_request_rate_limit')return 'Van muchos intentos seguidos. Espera unos minutos y prueba otra vez.';
   if(c==='email_address_invalid'||/email.*invalid|invalid.*email/i.test(m))return 'Ese correo no existe o está mal escrito. Revísalo.';
   if(/expired|invalid/i.test(m)||c==='otp_expired')return 'Ese link ya no sirve o venció. Pide uno nuevo.';
@@ -2976,7 +2977,7 @@ async function lgRegistrar(){
   const e=leerEmail();if(!e)return;const p=$('lgPass').value||'';
   if(p.length<8){errLogin('La contraseña debe tener al menos 8 letras o números');return;}
   const {data,error}=await lgOcupado(()=>sb.auth.signUp({email:e,password:p,options:{emailRedirectTo:volverAqui()}}));
-  if(error){pintarLogin();errLogin(/already|registered/i.test(error.message)?'Ese correo ya tiene cuenta. Entra, o toca «Olvidé mi contraseña».':/weak|password/i.test(error.message)?'Esa contraseña es muy fácil. Usa otra más larga.':textoErrAuth(error));return;}
+  if(error){pintarLogin();errLogin(/already|registered/i.test(error.message)?'Ese correo ya tiene cuenta. Entra, o toca «Olvidé mi contraseña».':textoErrAuth(error));return;}
   if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){lg.paso='correo';pintarLogin();errLogin('Ese correo ya tiene cuenta. Entra, o toca «Olvidé mi contraseña».');return;}
   if(data.session){await lgAcademias();return;}
   lg.paso='confirmar';pintarLogin();
@@ -2991,7 +2992,7 @@ async function lgOlvide(){
 async function lgNueva(){
   const p=$('lgPass').value||'';if(p.length<8){errLogin('La contraseña debe tener al menos 8 letras o números');return;}
   const {error}=await lgOcupado(()=>sb.auth.updateUser({password:p}));
-  if(error){pintarLogin();errLogin(/same|different/i.test(error.message)?'Esa es tu contraseña de antes: elige otra.':textoErrAuth(error));return;}
+  if(error){pintarLogin();errLogin(error.code!=='weak_password'&&/same|different/i.test(error.message)?'Esa es tu contraseña de antes: elige otra.':textoErrAuth(error));return;}
   toast('✓ Contraseña guardada');
   try{await sb.auth.signOut({scope:'others'});}catch(e){} // si alguien más tenía la cuenta abierta, queda afuera
   if(nbAcad){ocultarLogin();nbEscuchar();shSync(true);return;}
