@@ -950,6 +950,12 @@ body:has(.sheet.on .f-hero) .anio12{font-size:0;gap:3px}
 body:has(.sheet.on .f-hero) .lst-h2 .anio12{font-size:10px;letter-spacing:-.02em}
 body:has(.sheet.on .f-hero) .tot12{display:none}
 }
+/* Pagó menos: decir de un toque que con eso está completo */
+.nd{display:flex;align-items:center;gap:12px;padding:12px 0}.nd+.nd{border-top:1px solid var(--card-line)}
+.nd .tx{flex:1;min-width:0}.nd b{display:block;font-size:15.5px;font-weight:600}.nd small{display:block;font-size:13px;color:var(--muted)}
+.nd button{flex:none;border:0;border-radius:6px;background:var(--primary);color:var(--on-primary);font-weight:700;font-size:13.5px;padding:0 14px;min-height:42px}
+.nd.reg{margin-top:14px;border-top:1px solid var(--card-line);padding-bottom:2px}
+.pe{color:var(--ink);font-size:14px;line-height:1.4}.pe b{display:block;font-weight:600}.pe small{display:block;font-size:13px;color:var(--warn-ink)}.pe input:checked+span small{color:var(--ok-ink)}
 /* ===== El ojo: siempre a la vista en la barra, abre de una vez la lista de los que deben ===== */
 .ojo-n .o{position:relative}
 .ojo-n .o>svg{display:block;width:100%;height:100%}
@@ -1623,6 +1629,11 @@ function pintarPend(){
 function noVino(n,m){const k=n+'|'+ymDe(m),previo={marca:S.marcas[k]||'',precio:S.precios[k]||null};
   S.marcas[k]='Pausa';if(!esAnt(S.precios[k]))delete S.precios[k];guardar();refrescar();
   toast('✓ '+n+': no vino en '+MESL[m],'Deshacer',()=>{ocultarToast();if(previo.marca)S.marcas[k]=previo.marca;else delete S.marcas[k];if(previo.precio)S.precios[k]=previo.precio;guardar();refrescar();toast('Listo: '+MESL[m]+' de '+n+' vuelve como estaba');},8000);}
+// "No debe más": lo que pagó ese mes era lo que le tocaba (medio mes, un acuerdo). Solo cambia ese mes
+function noDebeMas(n,m){const a=buscar(n);if(!a)return;const s=estado(a,m),k=n+'|'+ymDe(m),previo=S.precios[k]||null;if(s.e!=='par')return;
+  S.precios[k]={precio:s.pag,motivo:'No debe más'};guardar();refrescar();
+  toast('✓ '+n+': '+MESL[m].toLowerCase()+' queda pagado con '+money(s.pag),'Deshacer',()=>{ocultarToast();if(previo)S.precios[k]=previo;else delete S.precios[k];guardar();refrescar();if(sheet.classList.contains('on')&&fichaN===n&&$('sheetBody').querySelector('.f-hero'))verAlumno(n,true);toast('Listo: '+MESL[m]+' de '+n+' vuelve como estaba');},8000);}
+const filaNoDebe=(a,m,cls)=>{const s=estado(a,m);return `<div class="nd${cls||''}"><span class="tx"><b>${MESL[m]}: pagó ${money(s.pag)} de ${money(s.tar)}</b><small>¿Eso era lo que le tocaba?</small></span><button data-act="no-debe" data-n="${esc(a.nombre)}" data-m="${m}">No debe más</button></div>`;};
 function cobrar(n,meses){cerrar();elegirAlumno(n,meses);ir('reg');}
 
 // ---------- Registrar pago ----------
@@ -1690,16 +1701,17 @@ function pintarReg(){
     return `<div class="mrow"><label class="lbl" for="mto${m}">${MESL[m]}</label><div class="money"><span>$</span><input id="mto${m}" data-mto="${m}" type="text" inputmode="decimal" value="${coma(reg.montos[m])}"></div></div>`+
       (s.esp?`<div class="hint">Precio especial de este mes: ${money(s.tar)}</div>`:'')+
       (s.pag>0?`<div class="hint">Ya pagó ${money(s.pag)} de este mes</div>`:'')+
-      (dOn?`<div class="hint okc">Con el descuento, ${MESL[m]} queda saldado</div>`:`<label class="pe"><input type="checkbox" data-esp="${m}"${reg.especial[m]?' checked':''}><span>Precio especial: con este pago el mes queda saldado</span></label>`);
+      (dOn?`<div class="hint okc">Con el descuento, ${MESL[m]} queda saldado</div>`:`<label class="pe"><input type="checkbox" data-esp="${m}"${reg.especial[m]?' checked':''}><span id="pe${m}"></span></label>`);
   }).join('');
   const um=reg.meses.length===1?reg.meses[0]:null,nv=um!==null&&!reg.reporteId&&estado(a,um).e==='debe'?`<button class="lnk" data-act="novino" data-n="${esc(a.nombre)}" data-m="${um}">No vino en ${MESL[um].toLowerCase()}, no cobrarle</button>`:'';
+  const nd=um!==null&&!reg.reporteId&&estado(a,um).e==='par'?filaNoDebe(a,um,' reg'):'';
   const hs=hermanosItems();
   const fam=hs.length?`<div class="fam"><b style="font-size:14px">Cobrar también a la familia ${esc(a.familia)}</b>${hs.map(x=>{const txt=x.items.length?x.items.map(i=>MES[i.m]+' '+money(i.monto)).join(' · '):'ya pagó esos meses';
     return `<label><input type="checkbox" data-her="${esc(x.a.nombre)}"${x.on?' checked':''}${x.items.length?'':' disabled'}><span>${esc(x.a.nombre)} <span class="muted">· ${txt}</span></span></label>`;}).join('')}</div>`:'';
   const met=metodosOrd().map(x=>`<button class="chip${x===reg.metodo?' on':''}" data-act="metodo" data-v="${esc(x)}" aria-pressed="${x===reg.metodo}">${esc(x)}</button>`).join('');
   const desc=descAplica()?`<div class="desc"><span>${ic('tag')}</span><div class="tx"><b>Descuento por pago en divisas (−${AJ().descuentoPct}%)</b><div>${reg.desc?'Aplicado: el mes queda pagado con el monto rebajado.':'Sin aplicar en este pago.'}</div></div><button class="sw${reg.desc?' on':''}" data-act="desc" role="switch" aria-checked="${reg.desc}" aria-label="Aplicar descuento"></button></div>`:'';
   const con=CONCEPTOS.map(x=>`<button class="chip${x===reg.concepto?' on':''}" data-act="concepto" data-v="${esc(x)}" aria-pressed="${x===reg.concepto}">${esc(x)}</button>`).join('');
-  $('regResto').innerHTML=`<div class="card"><h3>¿Qué meses paga?</h3><div class="chips">${chips}</div>${montos}${nv}${fam}</div>
+  $('regResto').innerHTML=`<div class="card"><h3>¿Qué meses paga?</h3><div class="chips">${chips}</div>${montos}${nv}${nd}${fam}</div>
 <div class="card"><h3>¿Cómo pagó?</h3><div class="chips">${met}</div>${desc}${isBs(reg.metodo)?cajaTasa('conv'):''}
 <button class="more" data-act="mas" aria-expanded="${reg.mas}">${reg.mas?'Menos detalles':'Más detalles: concepto, fecha y nota'}${ic(reg.mas?'up':'down','xs')}</button>
 <div class="${reg.mas?'':'hidden'}"><label class="f">Concepto</label><div class="chips">${con}</div>
@@ -1707,8 +1719,13 @@ function pintarReg(){
 <label class="f" for="regNota">Nota (opcional)</label><input class="inp" id="regNota" placeholder="Ej: pagó en dos partes" value="${esc(reg.nota)}"></div></div>`;
   pintarTotal();
 }
+// La casilla solo sale si paga menos de lo que falta, y dice qué pasa si la marcas y si no
+function pintarMenos(){reg.meses.forEach(m=>{const t=$('pe'+m);if(!t)return;const s=estado(reg.al,m),v=reg.montos[m]||0,falta=r2(s.tar-s.pag-v),on=!!reg.especial[m],mes=MESL[m].toLowerCase();
+  t.parentNode.classList.toggle('hidden',!on&&!(v>0&&falta>0));
+  t.innerHTML='<b>Es lo que le toca este mes: no debe más</b><small>'+(on?'Con '+money(r2(s.pag+v))+', '+mes+' queda pagado':'Si no la marcas, queda debiendo '+money(falta)+' de '+mes)+'</small>';});}
 function pintarTotal(){
   if(!reg.al)return;
+  pintarMenos();
   const t=itemsPago().reduce((s,i)=>s+(i.monto||0),0);
   $('regTot').textContent=money(t);$('paybar').classList.toggle('falta',!reg.metodo);
   $('regTotBs').textContent=(isBs(reg.metodo)&&D.tasa)?moneyBs(t*D.tasa.valor):(reg.metodo?reg.metodo:'Elige cómo pagó');
@@ -1966,11 +1983,13 @@ function verAlumno(n,keep){
   const dn=` data-n="${esc(a.nombre)}"`;
   const est=a.activo?(debeAnio?(estado(a,MES_HOY).e==='par'?'par':'debe'):estado(a,MES_HOY).e):'gris';
   const mDeben=[];for(let m=M0;m<=MES_HOY;m++)if(estado(a,m).debe>0)mDeben.push(MESL[m].toLowerCase());
+  const mPar=[];for(let m=M0;m<=MES_HOY;m++)if(estado(a,m).e==='par')mPar.push(m);
   const deuTxt=mDeben.length?'Debe '+(mDeben.length>2?mDeben.length+' meses':mDeben.join(' y ')):'Debe';
   const botones=(debeAnio?`<button class="y"${dn} data-act="wa-anio"><span class="qc">${ic('wa')}</span>Cobrar</button>`:'')+`<button${debeAnio?'':' class="y"'}${dn} data-act="cobrar-ficha"><span class="qc">${ic('cash')}</span>Registrar</button><button${dn} data-act="rep-ver"><span class="qc">${ic('link')}</span>Link</button><button${dn} data-act="estado"><span class="qc">${ic('doc')}</span>Estado</button>`;
   abrir(`<div class="f-hero"><button class="f-ed"${dn} data-act="editar-alu" aria-label="Editar a ${esc(a.nombre)}">${ic('lapiz')}</button>${avatar(a.nombre,null,64)}<h2 id="sheetTitle">${esc(a.nombre)}</h2><div class="muted">${a.familia?'Familia '+esc(a.familia)+' · ':''}${money(a.tarifa)} al mes${a.activo?'':' · inactivo'}</div>
 ${debeAnio?`<div class="f-deu">${icon('debe',24)}${deuTxt}</div><div class="f-big bad num">${cents(money(debeAnio))}</div>`:`<div class="f-deu">${icon(est==='gris'?'gris':'ok',24)}${a.activo?'Al día':'Inactivo'}</div><div class="muted" style="font-size:13px;margin-top:2px">${desdeTxt}</div>`}
 <div class="qa-r">${botones}</div></div>
+${mPar.length?`<div class="blk">${mPar.map(m=>filaNoDebe(a,m)).join('')}</div>`:''}
 <div class="blk"><div class="blk-h"><h3>${ANIO}</h3><span>${desdeTxt}</span></div><div class="bars12">${g}</div></div>
 <div class="blk"><div class="blk-h"><h3>Movimientos</h3></div>${hist}</div>
 <div class="blk f-acc"><div class="blk-h"><h3>Ajustar un mes</h3></div>
@@ -3117,6 +3136,7 @@ document.addEventListener('click',e=>{
     case 'quien-debe':quienDebe();break;
     case 'wa-ojo':recordar(n,true,true);break;
     case 'novino':reg=nuevoReg();noVino(n,m);ir('cob');break;
+    case 'no-debe':if(tab==='reg'&&reg.al&&!sheet.classList.contains('on')){reg=nuevoReg();noDebeMas(n,m);ir('cob');}else{noDebeMas(n,m);if(sheet.classList.contains('on'))verAlumno(n,true);}break;
     case 'elegir':elegirAlumno(n);break;
     case 'cambiar':reg=nuevoReg();pintarReg();sugerir();setTimeout(()=>$('busAl').focus(),30);break;
     case 'mes':togMes(m);break;

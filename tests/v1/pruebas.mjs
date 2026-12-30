@@ -1123,6 +1123,38 @@ PRUEBAS.quienDebe = async () => {
   }
 };
 
+// Medio mes: lo que pagó era lo que le tocaba y no queda debiendo
+PRUEBAS.noDebeMas = async () => {
+  await vaciarTodo(D);
+  await D.page.evaluate(() => { const ym = ymDe(MES_HOY); ['Medio Uno', 'Medio Dos', 'Medio Tres'].forEach(nombre => S.alumnos.push({ nombre, tarifa: 60, activo: true, tipo: 'Mensual', alta: ym, whatsapp: '', familia: '' }));
+    ['Medio Uno', 'Medio Dos'].forEach(alumno => S.ingresos.push({ id: ++S.seq, fecha: HOY, alumno, concepto: 'Mensualidad', metodo: 'Zelle', monto: 30, ym, nota: '', bs: '', tasa: '', por: 'Prueba' })); guardar(); refrescar(); });
+  await sincronizar(D); await sincronizar(A);
+  const p = D.page, est = (t, n) => t.page.evaluate(n => { const s = estado(buscar(n), MES_HOY); return [s.e, s.debe]; }, n), es = (a, e, d) => a[0] === e && a[1] === d;
+  revisar(es(await est(D, 'Medio Uno'), 'par', 30), 'pagó la mitad: debe $30');
+  await p.evaluate(() => { ir('alu'); verAlumno('Medio Uno'); });
+  await toca(D, '.sheet [data-act="no-debe"]');
+  revisar(es(await est(D, 'Medio Uno'), 'ok', 0) && /Al día/.test(await p.locator('.sheet').innerText()), 'desde la ficha, "No debe más" lo deja al día');
+  await toca(D, '#toastBtn');
+  revisar(es(await est(D, 'Medio Uno'), 'par', 30) && /Debe/.test(await p.locator('.sheet').innerText()), 'y se puede deshacer');
+  await toca(D, '.sheet [data-act="no-debe"]');
+  await p.evaluate(() => { cobrar('Medio Dos', [MES_HOY]); });
+  await toca(D, '#v-reg [data-act="no-debe"]');
+  revisar(es(await est(D, 'Medio Dos'), 'ok', 0), 'también desde Registrar pago');
+  await p.evaluate(() => { cobrar('Medio Tres', [MES_HOY]); });
+  revisar(!await p.locator('#v-reg [data-esp]').isVisible(), 'con el monto completo no sale la casilla');
+  await p.locator('#v-reg [data-mto]').fill('30');
+  revisar(/queda debiendo \$30/.test(await p.locator('#v-reg .pe').innerText()), 'al pagar menos avisa cuánto queda debiendo');
+  await p.locator('#v-reg [data-esp]').check();
+  revisar(/queda pagado/.test(await p.locator('#v-reg .pe').innerText()), 'y al marcarla dice que queda pagado');
+  await toca(D, '[data-act="metodo"]'); await toca(D, '[data-act="confirmar"]');
+  await hasta(() => p.locator('[data-act="guardar-pago"]').isVisible().catch(() => false), 1500); if (await p.locator('[data-act="guardar-pago"]').isVisible().catch(() => false)) await toca(D, '[data-act="guardar-pago"]');
+  revisar(es(await est(D, 'Medio Tres'), 'ok', 0), 'el pago de medio mes queda completo', await est(D, 'Medio Tres'));
+  await p.evaluate(() => cerrar());
+  revisar(await p.evaluate(() => MES_HOY >= 11 || estado(buscar('Medio Tres'), MES_HOY + 1).tar === 60), 'el mes siguiente sigue con su mensualidad');
+  await sincronizar(D); await sincronizar(A);
+  revisar(es(await est(A, 'Medio Uno'), 'ok', 0) && es(await est(A, 'Medio Tres'), 'ok', 0), 'el ayudante lo ve igual');
+};
+
 PRUEBAS.limpiar = async () => {
   await vaciarTodo(D); await sincronizar(A);
   const s = await servidor(D);
@@ -1130,7 +1162,7 @@ PRUEBAS.limpiar = async () => {
 };
 
 // ---------- Correr ----------
-const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'quienDebe', 'bienvenida', 'borrarTodo', 'limpiar'];
+const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'quienDebe', 'noDebeMas', 'bienvenida', 'borrarTodo', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;
