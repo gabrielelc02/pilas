@@ -1140,6 +1140,50 @@ PRUEBAS.quienDebe = async () => {
   }
 };
 
+// Lo que trababa a un dueño nuevo (recorrido del 30 dic 2026): no repetir la contraseña, corregir el correo,
+// cargar varios alumnos seguidos, decir dónde le pagan y encontrar lo que falta en un gasto
+PRUEBAS.duenoNuevo = async () => {
+  const ctx = await nuevoContexto(), q = await ctx.newPage();
+  await ctx.route('**/auth/v1/signup*', r => r.fulfill({ status: 500, contentType: 'application/json', body: '{"code":500,"msg":"x"}' }));
+  await q.goto(base + '/v1/'); await q.waitForSelector('#lgPass', { state: 'visible' });
+  await q.locator('[data-act="lg-paso"][data-v="registro"]').click();
+  await q.fill('#lgEmail', 'nuevo@pilas.test'); await q.fill('#lgPass', 'academia123'); await q.locator('[data-act="lg-registrar"]').click();
+  revisar(await hasta(async () => /fall/i.test(await q.locator('#toastTxt').innerText()) && await q.inputValue('#lgPass') === 'academia123', 15000), 'si crear la cuenta falla, la contraseña escrita se queda');
+  await ctx.unroute('**/auth/v1/signup*');
+  await ctx.route('**/auth/v1/signup*', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: '00000000-0000-4000-8000-000000000009', email: 'nuevo@pilas.test', identities: [{ id: 'x' }] }) }));
+  await q.locator('[data-act="lg-registrar"]').click(); await q.locator('h1', { hasText: 'Confirma tu correo' }).waitFor({ timeout: 15000 });
+  revisar(!await q.locator('#toast.on').count(), 'el aviso de error no sigue en la pantalla que viene');
+  await q.locator('#loginCaja [data-v="registro"]').click();
+  revisar(await q.inputValue('#lgEmail') === 'nuevo@pilas.test', 'se puede volver a corregir el correo');
+  await ctx.close();
+
+  await vaciarTodo(D);
+  const p = D.page, alumnos = () => p.evaluate(() => S.alumnos.map(a => a.nombre + ':' + a.tarifa + ':' + a.alta));
+  await p.evaluate(() => { cerrar(); ir('alu'); abrirNuevo(); });
+  const sig = await p.locator('#nvMes option').last().getAttribute('value');
+  await p.fill('#nvNom', 'Seguido Uno'); await p.fill('#nvTar', '32,5'); await p.selectOption('#nvMes', sig); await toca(D, '[data-act="crear-otro"]');
+  revisar(await p.inputValue('#nvNom') === '' && await p.inputValue('#nvTar') === '32,5' && await p.inputValue('#nvMes') === sig, 'al seguir con otro quedan la mensualidad y el mes');
+  await p.fill('#nvNom', 'Seguido Dos'); await toca(D, '[data-act="crear-alumno"]'); await toca(D, '#toastBtn');
+  await p.fill('#nvNom', 'Seguido Tres'); await toca(D, '[data-act="crear-alumno"]');
+  const l = await alumnos();
+  revisar(l.length === 3 && l.every(x => x.endsWith(':32.5:' + sig)), 'los tres alumnos quedan guardados', l);
+  revisar(await p.evaluate(() => S.alumnos.every(a => estado(buscar(a.nombre), MES_HOY).debe === 0)), 'quien empieza el mes que viene no debe este');
+
+  const pago = await p.evaluate(() => { const v = S.ajustes.datosPago; S.ajustes.datosPago = ''; S.alumnos[0].alta = ymDe(MES_HOY); guardar(); refrescar(); ir('ini'); return v; });
+  revisar(await p.locator('.aviso-ini[data-act="datos-pago"]').isVisible(), 'Inicio recuerda decir dónde te pagan');
+  await p.evaluate(() => recordar('Seguido Uno', true)); await toca(D, '#sheetBody [data-act="datos-pago"]');
+  await p.fill('#dpTxt', 'Pago móvil: prueba 0414'); await toca(D, '[data-act="guardar-datos-pago"]');
+  revisar(/Datos para pagar:\*\nPago móvil: prueba 0414/.test(await p.inputValue('#waTxt')), 'al guardarlos vuelve al cobro, ya con los datos');
+  await p.evaluate(v => { cerrar(); S.ajustes.datosPago = v; guardar(); refrescar(); }, pago);
+
+  await p.evaluate(() => { abrirGasto(); $('gMonto').value = '20'; sheet.scrollTop = 9999; }); await esperar(400);
+  await p.locator('[data-act="guardar-gasto"]').click();
+  revisar(await hasta(() => p.evaluate(() => { const r = $('sheetBody').querySelector('[data-act="gcat"]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 3000), 'si falta la categoría del gasto, la pantalla sube hasta ella');
+  await p.evaluate(() => cerrar());
+  revisar(!await p.locator('#toast.on.err').count(), 'al cerrar la hoja se va el aviso de error');
+  await sincronizar(D);
+};
+
 // Medio mes: lo que pagó era lo que le tocaba y no queda debiendo
 PRUEBAS.noDebeMas = async () => {
   await vaciarTodo(D);
@@ -1294,7 +1338,7 @@ PRUEBAS.ataques = async () => {
 };
 
 // ---------- Correr ----------
-const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'quienDebe', 'noDebeMas', 'cobro', 'bienvenida', 'ataques', 'borrarTodo', 'limpiar'];
+const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'quienDebe', 'noDebeMas', 'cobro', 'duenoNuevo', 'bienvenida', 'ataques', 'borrarTodo', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;

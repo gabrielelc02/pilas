@@ -265,7 +265,7 @@ nav.tabs button.plus{color:var(--nav-ink)}nav.tabs button.plus[aria-current="pag
 .toast button{border:0;background:rgba(255,255,255,.16);color:#fff;font-weight:700;border-radius:10px;padding:8px 12px;min-height:38px;flex:none}
 #login{position:fixed;inset:0;z-index:50;background:var(--splash-bg);color:var(--head-ink);overflow-y:auto;display:none;padding:calc(28px + env(safe-area-inset-top)) 18px 40px}
 #login.on{display:block}
-body:has(#login.on) .toast{background:#FFD23F;color:#0F1B3D;bottom:calc(32px + env(safe-area-inset-bottom))}
+body:has(#login.on) .toast{background:#FFD23F;color:#0F1B3D;bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 body:has(#login.on) .toast button{background:#0F1B3D;color:#F5F3EE}
 #login .lg-top{display:flex;justify-content:center;margin:10px 0 22px}
 #login .lg-caja{max-width:420px;margin:0 auto;background:var(--bg);color:var(--ink);border-radius:24px;padding:22px 18px 18px}
@@ -990,7 +990,7 @@ body.sin-alu .ojo-n{display:none!important}
 </head>
 <body>
 <div id="login" role="dialog" aria-modal="true" aria-label="Entrar a Pilas"><div class="lg-top"><div id="lgLogo"></div><p>Tú enseñas. Pilas avisa.</p></div><div class="lg-caja" id="loginCaja"></div></div>
-<div id="splash" aria-hidden="true"><div id="splashLogo"></div><p>Tú enseñas. Pilas avisa.</p></div>
+<div id="splash" aria-hidden="true"><div id="splashLogo"><div role="img" aria-label="Pilas" style="font-size:76px;flex:none"><svg viewBox="0 0 197.1 106.8" aria-hidden="true" style="width:1.971em;height:1.068em;display:block;margin:.055em 0 -.123em"><path fill="currentColor" d="M26.6 84.3Q19 84.3 13.7 80.9V106.8H0V28.8H12V31.7Q12.5 31.4 13 31Q18.2 27.3 25.9 27.3Q33.7 27.3 39.4 31Q45.2 34.7 48.3 41.1Q51.5 47.5 51.5 55.8Q51.5 63.9 48.4 70.3Q45.3 76.8 39.7 80.5Q34.1 84.3 26.6 84.3ZM24.4 72.2Q28.8 72.2 31.6 70Q34.4 67.8 35.8 64.1Q37.1 60.3 37.1 55.8Q37.1 51.3 35.7 47.6Q34.3 43.8 31.4 41.6Q28.5 39.4 23.9 39.4Q19.6 39.4 17 41.4Q14.4 43.5 13.2 47.2Q12 50.9 12 55.8Q12 60.7 13.2 64.4Q14.4 68.1 17.1 70.1Q19.9 72.2 24.4 72.2ZM57.2 28.8h13.6v54h-13.6zM80.8 0h13.6v82.8h-13.6zM116.5 84.3Q110.7 84.3 106.7 82.1Q102.6 79.8 100.6 76.1Q98.5 72.4 98.5 67.9Q98.5 64.1 99.6 61Q100.8 57.9 103.4 55.6Q105.9 53.2 110.3 51.6Q113.3 50.5 117.4 49.6Q121.6 48.8 126.8 48Q129.9 47.5 133.4 47Q133 43.7 131.2 41.9Q128.9 39.7 123.5 39.7Q120.5 39.7 117.2 41.1Q114 42.6 112.7 46.3L100.4 42.4Q102.4 35.7 108.1 31.5Q113.7 27.3 123.5 27.3Q130.6 27.3 136.2 29.5Q141.7 31.7 144.6 37.1Q146.2 40.1 146.5 43.1Q146.8 46.1 146.8 49.8V82.8H134.9V76.1Q131.7 80 128.1 81.8Q123.5 84.3 116.5 84.3ZM119.4 73.6Q123.1 73.6 125.7 72.3Q128.3 70.9 129.8 69.2Q131.3 67.5 131.9 66.4Q132.9 64.2 133.1 61.2Q133.2 59.5 133.2 58Q129.9 58.6 127.5 59Q123.7 59.8 121.4 60.3Q119.1 60.8 117.4 61.5Q115.4 62.3 114.2 63.2Q112.9 64.1 112.4 65.2Q111.8 66.3 111.8 67.7Q111.8 69.5 112.7 70.9Q113.6 72.2 115.3 72.9Q117 73.6 119.4 73.6ZM174.3 84.3Q164.1 84.3 157.8 79.7Q151.5 75 150.2 66.6L164.1 64.5Q164.9 68.3 167.9 70.4Q170.8 72.6 175.3 72.6Q179 72.6 181 71.2Q183 69.8 183 67.2Q183 65.6 182.2 64.6Q181.4 63.6 178.6 62.7Q175.8 61.8 170 60.2Q163.4 58.5 159.4 56.4Q155.5 54.3 153.7 51.4Q152 48.4 152 44.3Q152 39.1 154.6 35.3Q157.3 31.4 162.1 29.4Q166.9 27.3 173.5 27.3Q179.8 27.3 184.7 29.2Q189.6 31.2 192.7 34.8Q195.7 38.4 196.4 43.3L182.5 45.8Q182.1 42.8 179.9 41Q177.6 39.3 173.8 39Q170 38.7 167.8 40Q165.5 41.2 165.5 43.6Q165.5 45 166.5 45.9Q167.4 46.9 170.5 47.9Q173.6 48.9 179.9 50.5Q186 52.1 189.8 54.2Q193.5 56.3 195.2 59.3Q196.9 62.3 196.9 66.5Q196.9 74.8 190.9 79.5Q184.9 84.3 174.3 84.3Z"></path><circle cx="64" cy="12.6" r="10.46" stroke="currentColor" stroke-width="4.28" style="fill:var(--accent)"></circle><circle cx="67" cy="10.5" r="4.37" style="fill:var(--primary)"></circle></svg></div></div><p>Tú enseñas. Pilas avisa.</p></div>
 <div class="app">
 <header class="top">
 <div class="top-row"><div id="logoSmall"></div><button class="demo" id="sello" data-act="ajustes" aria-label="Datos del Excel: abrir ajustes">Sin datos</button></div>
@@ -1393,6 +1393,16 @@ function abrirMensaje(titulo,para,msg,tel,extra){
 <button class="btn sec" data-act="copiar">${ic('copy','s')}Copiar mensaje</button>${extra||''}`);
   altoMsg();
 }
+// Quien empieza todavía no ha dicho dónde le pagan, y el cobro saldría sin esos datos. Quien solo cobra en efectivo no los necesita
+const faltaPago=()=>{const u=AJ().metodos||[];return !!nbAcad&&esDueno()&&!(AJ().datosPago||'').trim()&&!(u.length&&u.every(x=>/efectivo/i.test(x)));};
+function abrirDatosPago(n){
+  const u=AJ().metodos||[],ej=[['Pago móvil','Pago móvil: banco, teléfono y cédula'],['Zelle','Zelle: correo y nombre'],['Binance','Binance: correo']],mias=ej.filter(x=>u.indexOf(x[0])>=0);
+  abrir(`<h2 id="sheetTitle">¿Dónde te pagan?</h2><p class="muted" style="margin:6px 0 12px">Sale en cada cobro por WhatsApp y en el link de la familia. Después lo cambias en Ajustes.</p>
+<label class="f" for="dpTxt">Datos para pagar</label><textarea class="inp" id="dpTxt" rows="4" placeholder="${(mias.length?mias:ej).map(x=>x[1]).join('&#10;')}"></textarea>
+<button class="btn" data-act="guardar-datos-pago" data-n="${esc(n||'')}">Guardar</button><button class="btn sec" ${n?`data-act="wa-anio" data-n="${esc(n)}"`:'data-act="cerrar"'}>${n?'Volver al cobro':'Ahora no'}</button>`);
+}
+function guardarDatosPago(n){const t=$('dpTxt').value.trim();if(!t){err('Escribe tus datos para pagar');return;}
+  S.ajustes.datosPago=t;guardar();refrescar();if(n)recordar(n,true);else cerrar();toast('✓ Datos para pagar guardados');}
 // El mensaje se ve completo antes de mandarlo
 function altoMsg(){const t=$('waTxt');if(!t)return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,Math.max(170,innerHeight*.48))+'px';}
 function recordar(n,todoElAnio,delOjo){
@@ -1401,7 +1411,7 @@ function recordar(n,todoElAnio,delOjo){
   const r=mensajeCobro(a,meses);
   if(!r){toast(n+' no tiene pagos pendientes');return;}
   const nombres=r.grupo.length>1?'la familia '+esc(a.familia)+' ('+r.grupo.length+' alumnos)':esc(a.nombre);
-  abrirMensaje('Cobrar por WhatsApp','Recordatorio para '+nombres+' · total '+money(r.total),r.msg+pieLink(a),telDe(r.grupo),`<button class="btn sec" data-act="rep-ver" data-n="${esc(n)}">${ic('link','s')}Link de la familia</button>${delOjo?'<button class="btn lk" data-act="quien-debe">Volver a quién debe</button>':''}`);
+  abrirMensaje('Cobrar por WhatsApp','Recordatorio para '+nombres+' · total '+money(r.total)+(faltaPago()?`. <button class="linkbtn" data-act="datos-pago" data-n="${esc(n)}">Falta decir dónde te pagan</button>`:''),r.msg+pieLink(a),telDe(r.grupo),`<button class="btn sec" data-act="rep-ver" data-n="${esc(n)}">${ic('link','s')}Link de la familia</button>${delOjo?'<button class="btn lk" data-act="quien-debe">Volver a quién debe</button>':''}`);
 }
 function enviarEstado(n){const a=buscar(n);if(!a)return;const g=grupoDe(a);
   abrirMensaje('Estado de cuenta','Todo '+ANIO+(g.length>1?' de la familia '+esc(a.familia):' de '+esc(a.nombre))+', en un solo mensaje',textoEstado(a)+pieLink(a),telDe(g));}
@@ -1416,7 +1426,7 @@ function marcarFila(){const n=fichaFija()?fichaN:null;document.querySelectorAll(
 PC.addEventListener('change',()=>{if(D){pintarTodo();marcarFila();}});
 function abrir(html,keep){if(!sheet.classList.contains('on'))ultimoFoco=document.activeElement;const st=sheet.scrollTop;$('sheetBody').innerHTML=html;sheet.scrollTop=keep?st:0;sheet.classList.add('on');backdrop.classList.add('on');
   marcarFila();if(!keep&&!fichaFija())setTimeout(()=>{const f=$('sheetBody').querySelector('.f-hero,.qd-hero')?sheet:$('sheetBody').querySelector($('waLink')&&$('waTxt')?'#waLink':'button,input,a,select,textarea');if(f)f.focus({preventScroll:true});},320);}
-function cerrar(){sheet.classList.remove('on');backdrop.classList.remove('on');marcarFila();moverAro();if(ultimoFoco&&document.body.contains(ultimoFoco))ultimoFoco.focus({preventScroll:true});}
+function cerrar(){ocultarErr();sheet.classList.remove('on');backdrop.classList.remove('on');marcarFila();moverAro();if(ultimoFoco&&document.body.contains(ultimoFoco))ultimoFoco.focus({preventScroll:true});}
 // En el teléfono la hoja se cierra arrastrándola hacia abajo, como en cualquier app
 {let y0=null,x0=0,dy=0,t0=0,va=false;const suelta=()=>{sheet.style.transition='';sheet.style.transform='';backdrop.style.transition='';backdrop.style.opacity='';y0=null;va=false;};
 sheet.addEventListener('touchstart',e=>{y0=null;if(PC.matches||e.touches.length>1||sheet.classList.contains('tec')||sheet.scrollTop>0||e.target.closest('input,textarea,select,.fe-l'))return;y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0;t0=e.timeStamp;},{passive:true});
@@ -1446,6 +1456,7 @@ let toastFn=null;
 function toast(t,btn,fn,ms){let k='';t=String(t);if(t.indexOf('⚠️ ')===0){k='err';t=t.slice(3);}else if(t.indexOf('✓ ')===0){k='ok';t=t.slice(2);}const T=$('toast');T.classList.toggle('err',k==='err');T.classList.toggle('ok',k==='ok');$('toastTxt').textContent=t;const b=$('toastBtn');b.textContent=btn||'';b.classList.toggle('hidden',!btn);toastFn=fn||null;
   $('toast').classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>$('toast').classList.remove('on'),ms||2800);}
 const ocultarToast=()=>$('toast').classList.remove('on');
+const ocultarErr=()=>{if($('toast').classList.contains('err'))ocultarToast();};
 const err=t=>toast('⚠️ '+t,'OK',ocultarToast,6000);
 function copiar(txt){const no=()=>toast('No se pudo copiar: mantén presionado el texto para copiarlo');
   try{navigator.clipboard.writeText(txt).then(()=>toast('✓ Copiado'),no);}catch(e){no();}}
@@ -1516,6 +1527,7 @@ function pintarInicio(){
   // Solo lo que pide una acción tuya
   const pend=pendientes().length;
   if(pend)h+=`<button class="aviso-ini" data-act="ir-bandeja"><span class="av" style="background:#F3E6CC" aria-hidden="true">${ic('inbox','s')}<span class="av-e">${icon('par',24)}</span></span><span class="tx"><b>${pend===1?'Una familia mandó un pago':pend+' familias mandaron su pago'}</b><small>Por confirmar</small></span><span class="pl">Revisar</span></button>`;
+  if(faltaPago()&&!soloVer())h+=`<button class="aviso-ini" data-act="datos-pago"><span class="tx"><b>¿Dónde te pagan?</b><small>Ponlo una vez y sale en cada cobro</small></span><span class="pl">Agregar</span></button>`;
   h+=tipPlan()+tipSh()+avisosImport();
   // Quién falta: cada uno con su botón para cobrar
   const falta=c.deb.map(x=>[x[0],x[1],'debe']).concat(c.par.map(x=>[x[0],x[1],'par'])).sort((x,y)=>y[1].debe-x[1].debe||x[0].nombre.localeCompare(y[0].nombre));
@@ -2030,16 +2042,18 @@ function guardarPrecio(n,m){const v=num($('peMonto').value);
   if(!(v>0)){err('Escribe un monto mayor que 0. Si no vino ese mes, usa “No vino”.');return;}
   S.precios[n+'|'+ymDe(m)]={precio:v,motivo:$('peMotivo').value.trim()};guardar();cerrar();refrescar();toast('✓ '+n+' · '+MESL[m]+': le toca '+money(v));}
 function quitarPrecio(n,m){delete S.precios[n+'|'+ymDe(m)];guardar();cerrar();refrescar();toast('✓ '+MESL[m]+' vuelve a la tarifa normal');}
-function abrirNuevo(){
-  let opts='';for(let k=MES_HOY-1;k<=Math.min(11,MES_HOY+1);k++)opts+=`<option value="${ymDe(k)}"${k===MES_HOY?' selected':''}>${mesA(k)}</option>`;
+// "otro" trae la mensualidad y el mes del que se acaba de agregar: casi siempre se repiten
+function abrirNuevo(otro){
+  let opts='';const sig=MES_HOY<11?[ymDe(MES_HOY+1),mesA(MES_HOY+1)]:[(ANIO+1)+'-01','Enero '+(ANIO+1)],mes=otro?otro.mes:ymDe(MES_HOY);
+  [[ymDe(MES_HOY-1),mesA(MES_HOY-1)],[ymDe(MES_HOY),mesA(MES_HOY)],sig].forEach(([v,t])=>{opts+=`<option value="${v}"${v===mes?' selected':''}>${t}</option>`;});
   abrir(`<h2 id="sheetTitle">Nuevo alumno</h2><label class="f" for="nvNom">Nombre y apellido</label><input class="inp" id="nvNom" placeholder="Ej: Sofía Martínez" autocapitalize="words" autocomplete="off">
-<label class="f" for="nvTar">Mensualidad</label><div class="money"><span>$</span><input id="nvTar" type="text" inputmode="decimal" placeholder="60"></div>
-<label class="f" for="nvMes">Empieza en</label><select id="nvMes">${opts}</select>
+<label class="f" for="nvTar">Mensualidad</label><div class="money"><span>$</span><input id="nvTar" type="text" inputmode="decimal" placeholder="60" value="${otro?coma(otro.tarifa):''}"></div>
+<label class="f" for="nvMes">Cobrarle desde</label><select id="nvMes">${opts}</select><div class="muted" style="margin-top:6px">Si ya te pagó ${MESL[MES_HOY].toLowerCase()}, elige ${sig[1].split(' ')[0].toLowerCase()}.</div>
 <label class="f" for="nvWa">WhatsApp del representante (opcional)</label><input class="inp" id="nvWa" type="tel" placeholder="0414 123 4567">
 ${campoFamilia('nvFam','nvNom',null)}
-<button class="btn" data-act="crear-alumno">${ic('userplus','s')}Agregar alumno</button><button class="btn sec" data-act="cerrar">Cancelar</button>`);
+<button class="btn" data-act="crear-alumno">${ic('userplus','s')}Agregar alumno</button><button class="btn sec" data-act="crear-otro">Agregar y seguir con otro</button>`);
 }
-function crearAlumno(){
+function crearAlumno(seguir){
   const n=$('nvNom').value.trim().replace(/\s+/g,' '),t=num($('nvTar').value),m=$('nvMes').value,wa=$('nvWa').value.trim();
   if(!n){err('Escribe el nombre');return;}
   if(!(t>0)){err('Escribe la mensualidad');return;}
@@ -2047,7 +2061,9 @@ function crearAlumno(){
   if(S.alumnos.some(a=>a.nombre.toLowerCase()===n.toLowerCase())){err('Ya existe un alumno con ese nombre.');return;}
   const fam=feLeer();if(fam===null)return;feAplicar(fam);
   S.alumnos.push({nombre:n,tarifa:t,activo:true,tipo:'Mensual',alta:m,whatsapp:wa,familia:fam});
-  guardar();cerrar();filtroAlu='act';refrescar();ir('alu');toast('✓ '+n+' agregado');
+  guardar();filtroAlu='act';refrescar();
+  const otro=()=>{ocultarToast();abrirNuevo({tarifa:t,mes:m});$('nvNom').focus({preventScroll:true});};
+  if(seguir){otro();toast('✓ '+n+' agregado');}else{cerrar();ir('alu');toast('✓ '+n+' agregado','Agregar otro',otro,7000);}
 }
 
 // ---------- Finanzas ----------
@@ -2125,8 +2141,10 @@ ${isBs(gasto.metodo)?cajaTasa('gConv'):''}
 }
 function guardarGasto(){
   leerGasto();const monto=num(gasto.monto),t=isBs(gasto.metodo)&&D.tasa?D.tasa.valor:0;
-  if(!gasto.categoria){err('Elige la categoría');return;}
-  if(!gasto.metodo){err('Elige cómo se pagó');return;}
+  // Lo que falta puede haber quedado arriba, fuera de la pantalla
+  const falta=(i,t)=>{const x=$('sheetBody').querySelectorAll('label.f')[i];if(x)x.scrollIntoView({block:'center',behavior:quieto.matches?'auto':'smooth'});err(t);};
+  if(!gasto.categoria){falta(0,'Elige la categoría');return;}
+  if(!gasto.metodo){falta(1,'Elige cómo se pagó');return;}
   if(!(monto>0)){err('Escribe el monto');return;}
   if(!gasto.fecha){err('Elige la fecha');return;}
   let nota=gasto.nota.trim();if(t)nota=(nota?nota+' · ':'')+'Bs '+fmt(monto*t,2)+' a tasa '+TE()+' '+fmt(t,2);
@@ -2183,7 +2201,7 @@ ${ren('equipo','Equipo','Quién entra y qué puede hacer')}
 ${ren('reporte','Quién debe','La lista del mes, para verla o mandarla')}
 ${!due?'':ren('excel','Descargar en Excel','Alumnos, pagos, gastos y comprobantes')}
 ${ren('respaldo','Descargar respaldo',textoResp())}
-${!due?'':ren('importar',S.importado?'Actualizar desde el Excel':'Traer datos de un Excel',(S.importado?'Último: '+esc(fechaImp())+'. ':'')+'Reemplaza todo lo que hay en la academia')+ren('como-excel','Cómo sacar el Excel del Sheet')}
+${!due||!S.importado?'':ren('importar','Actualizar desde el Excel','Último: '+esc(fechaImp())+'. Reemplaza todo lo que hay en la academia')+ren('como-excel','Cómo sacar el Excel del Sheet')}
 <h3 class="aj-h">Tu cuenta</h3>
 <button class="aj-r" data-act="sh-sync"><span>${esc(nbAcad?nbAcad.email:'')}<small>${due?'Dueño':'Ayudante'} · <span id="shEstado">${esc(textoEstadoSh())}</span></small></span><b style="font-size:14px;font-weight:600">Actualizar</b></button>
 ${filaPlan()}
@@ -2779,7 +2797,7 @@ async function leerPlan(){
 }
 const plan=()=>(nbAcad&&nbAcad.plan)||{estado:'libre'};
 const soloVer=()=>plan().estado==='solo_ver';
-const ANOTA=/^(novino|no-debe|cobrar|cobrar-ficha|confirmar|guardar-pago|guardar-igual|deshacer-pago|marcar|precio|guardar-precio|quitar-precio|guardar-contacto|editar-alu|guardar-alu|guardar-tarifa|activo|nuevo|crear-alumno|gasto|guardar-gasto|deshacer-gasto|logo-quitar|guardar-ajustes|importar|confirm-importar|rep-aprobar|rep-ok|rep-ajustar|rep-rechazar|rep-no)$/;
+const ANOTA=/^(novino|no-debe|cobrar|cobrar-ficha|confirmar|guardar-pago|guardar-igual|deshacer-pago|marcar|precio|guardar-precio|quitar-precio|guardar-contacto|editar-alu|guardar-alu|guardar-tarifa|activo|nuevo|crear-alumno|crear-otro|datos-pago|guardar-datos-pago|gasto|guardar-gasto|deshacer-gasto|logo-quitar|guardar-ajustes|importar|confirm-importar|rep-aprobar|rep-ok|rep-ajustar|rep-rechazar|rep-no)$/;
 const diaMes=iso=>{const f=iso.split('-');return +f[2]+' de '+MESL[+f[1]-1].toLowerCase();};
 const mesPorPagar=()=>MESL[+plan().cubierta.slice(5,7)%12].toLowerCase(); // el que sigue al último cubierto
 const pagoPilasHref=()=>waHref(OPINION_WA,'¡Epa! Les escribo por el pago de Pilas de '+mesPorPagar()+' de '+ACAD()+'.');
@@ -2986,7 +3004,7 @@ async function famEnviar(v,t){
 let lg={paso:'correo',email:'',academias:[],ocupado:false};
 function mostrarLogin(paso){lg.paso=paso||lg.paso;$('login').classList.add('on');document.body.classList.add('con-login');pintarLogin();}
 function ocultarLogin(){$('login').classList.remove('on');document.body.classList.remove('con-login');}
-function pintarLogin(){
+function pintarLogin(clave){
   const el=$('loginCaja');let h='';
   const cE=`<label class="f" for="lgEmail">Tu correo</label><input class="inp" id="lgEmail" type="email" inputmode="email" autocomplete="email" placeholder="tucorreo@gmail.com" value="${esc(lg.email)}">`;
   const cP=(id,nuevo)=>`<label class="f" for="${id}">${nuevo?'Contraseña (mínimo 8 letras o números)':'Contraseña'}</label><div style="position:relative"><input class="inp" id="${id}" type="password" autocomplete="${nuevo?'new-password':'current-password'}" style="padding-right:52px"><button type="button" class="ver-clave" data-act="lg-ver" data-v="${id}" aria-label="Mostrar contraseña" aria-pressed="false">${ic('ver')}</button></div>`;
@@ -2997,7 +3015,7 @@ function pintarLogin(){
   else if(lg.paso==='registro')h=`<h1>Crea tu cuenta</h1><p class="muted">Con tu correo y una contraseña. Si alguien de tu academia te invitó, usa el mismo correo que él puso.</p>${cE}${cP('lgPass',true)}
 <button class="btn" data-act="lg-registrar"${lg.ocupado?' disabled':''}>${lg.ocupado?'Creando…':'Crear cuenta'}</button><button class="btn sec" data-act="lg-paso" data-v="correo">Ya tengo cuenta</button>`;
   else if(lg.paso==='confirmar')h=`<h1>Confirma tu correo</h1><p class="muted">Te mandamos un correo a <b>${esc(lg.email)}</b>. Ábrelo <b>en este mismo teléfono</b> y toca el link para confirmar: entras de una vez. Si no llega en unos minutos, revisa en spam.</p>
-<button class="btn sec" data-act="lg-reenviar"${lg.ocupado?' disabled':''}>Mandarlo de nuevo</button><button class="btn sec" data-act="lg-paso" data-v="correo">Ya lo confirmé: entrar</button>`;
+<button class="btn sec" data-act="lg-reenviar"${lg.ocupado?' disabled':''}>Mandarlo de nuevo</button><button class="btn sec" data-act="lg-paso" data-v="correo">Ya lo confirmé: entrar</button><button class="linkbtn" data-act="lg-paso" data-v="registro" style="display:block;margin:14px auto 0">El correo está mal escrito</button>`;
   else if(lg.paso==='olvide')h=`<h1>¿Olvidaste tu contraseña?</h1><p class="muted">Te mandamos un link para crear una nueva.</p>${cE}
 <button class="btn" data-act="lg-olvide"${lg.ocupado?' disabled':''}>${lg.ocupado?'Enviando…':'Mandarme el link'}</button><button class="btn sec" data-act="lg-paso" data-v="correo">Volver</button>`;
   else if(lg.paso==='revisa')h=`<h1>Revisa tu correo</h1><p class="muted">Si <b>${esc(lg.email)}</b> tiene cuenta en Pilas, le llega un link para crear una contraseña nueva. Ábrelo <b>en este mismo teléfono</b>. Revisa también en spam.</p><button class="btn sec" data-act="lg-paso" data-v="correo">Volver</button>`;
@@ -3011,7 +3029,9 @@ function pintarLogin(){
 <label class="f">¿De qué es tu academia?</label><div class="chips" id="lgEmo">${EMOJIS.map((e,i)=>`<button class="chip${i===0?' on':''}" data-act="lg-emo" data-v="${e}">${e}</button>`).join('')}</div>
 <button class="btn" data-act="lg-crear"${lg.ocupado?' disabled':''}>${lg.ocupado?'Creando…':'Crear academia'}</button><button class="btn sec" data-act="lg-salir">Salir</button>`;
   el.innerHTML=h;
-  const f=el.querySelector('input');if(f)setTimeout(()=>f.focus(),50);
+  if(clave===undefined){clave=lg.clave||'';lg.clave='';}
+  if(clave&&$('lgPass'))$('lgPass').value=clave;
+  const f=el.querySelector('input');if(f&&!lg.ocupado)setTimeout(()=>f.focus(),50);
 }
 // El ojo del logo sigue lo que escribes y se cierra cuando pones la contraseña
 function ojoLogin(){const sv=$('lgLogo').querySelector('svg'),e=document.activeElement;if(!sv)return;const c=e&&/^lgPass/.test(e.id)&&e.type==='password';
@@ -3028,7 +3048,8 @@ function textoErrAuth(e){const m=(e&&e.message)||'';const c=e&&(e.code||'');
   return 'Algo falló de nuestro lado. Prueba otra vez en un momento.';}
 const leerEmail=()=>{const v=($('lgEmail').value||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){errLogin('Revisa el correo');return null;}lg.email=v;return v;};
 const volverAqui=()=>location.origin+location.pathname+(PRUEBAS?'?pruebas':'');
-async function lgOcupado(fn){if(lg.ocupado)return;lg.ocupado=true;pintarLogin();try{return await fn();}finally{lg.ocupado=false;}}
+// Mientras espera, la pantalla se vuelve a pintar: la contraseña escrita se queda para no tener que repetirla si algo falla
+async function lgOcupado(fn){if(lg.ocupado)return;const c=$('lgPass'),p=c?c.value:'';lg.ocupado=true;ocultarToast();pintarLogin(p);try{return await fn();}finally{lg.ocupado=false;lg.clave=p;}}
 async function lgEntrar(){
   const e=leerEmail();if(!e)return;const p=$('lgPass').value||'';if(!p){errLogin('Escribe tu contraseña');return;}
   const {error}=await lgOcupado(()=>sb.auth.signInWithPassword({email:e,password:p}));
@@ -3172,7 +3193,7 @@ async function nbArrancar(){
 function abrirEditar(n){
   const a=S.alumnos.find(x=>x.nombre===n);if(!a)return;
   let opts='',hay=false;for(let k=-12;k<12;k++){const v=ymDe(k);if(v===a.alta)hay=true;opts+=`<option value="${v}"${v===a.alta?' selected':''}>${mesA(k)}</option>`;}
-  if(a.alta&&!hay)opts=`<option value="${esc(a.alta)}" selected>${esc(a.alta)}</option>`+opts;
+  if(a.alta&&!hay)opts=`<option value="${esc(a.alta)}" selected>${esc(a.alta===(ANIO+1)+'-01'?'Enero '+(ANIO+1):a.alta)}</option>`+opts;
   abrir(`<h2 id="sheetTitle">Editar alumno</h2>
 <label class="f" for="eaNom">Nombre y apellido</label><input class="inp" id="eaNom" value="${esc(a.nombre)}" autocapitalize="words" autocomplete="off">
 <label class="f" for="eaTar">Mensualidad</label><div class="money"><span>$</span><input id="eaTar" type="text" inputmode="decimal" value="${coma(a.tarifa)}" data-antes="${a.tarifa}"></div>
@@ -3232,6 +3253,8 @@ document.addEventListener('click',e=>{
     case 'cobrar':cobrar(n,(el.dataset.ms||'').split(',').filter(x=>x!=='').map(Number));break;
     case 'wa':recordar(n,false);break;
     case 'wa-anio':recordar(n,true);break;
+    case 'datos-pago':abrirDatosPago(n);break;
+    case 'guardar-datos-pago':guardarDatosPago(n);break;
     case 'quien-debe':quienDebe();break;
     case 'wa-ojo':recordar(n,true,true);break;
     case 'novino':reg=nuevoReg();noVino(n,m);ir('cob');break;
@@ -3268,6 +3291,7 @@ document.addEventListener('click',e=>{
     case 'guardar-tarifa':guardarTarifa(n);break;
     case 'activo':cambiarActivo(n);break;
     case 'crear-alumno':crearAlumno();break;
+    case 'crear-otro':crearAlumno(true);break;
     case 'res':resSel=m;pintarResumen();centrarMes();break;
     case 'res-anio':resAnio=+v;pintarResumen();break;
     case 'gcat':leerGasto();gasto.categoria=v;pintarGasto(true);break;
@@ -3311,7 +3335,7 @@ document.addEventListener('click',e=>{
     case 'lg-reenviar':lgReenviar();break;
     case 'lg-olvide':lgOlvide();break;
     case 'lg-nueva':lgNueva();break;
-    case 'lg-paso':{const em=$('lgEmail');if(em&&em.value)lg.email=em.value.trim().toLowerCase();lg.paso=v;pintarLogin();break;}
+    case 'lg-paso':{const em=$('lgEmail');if(em&&em.value)lg.email=em.value.trim().toLowerCase();lg.paso=v;lg.clave='';ocultarToast();pintarLogin();break;}
     case 'lg-ver':{const i=$(v);if(i){const ver=i.type==='password';i.type=ver?'text':'password';el.innerHTML=ic(ver?'nover':'ver');el.setAttribute('aria-label',ver?'Ocultar contraseña':'Mostrar contraseña');el.setAttribute('aria-pressed',ver?'true':'false');}break;}
     case 'lg-elegir':usarAcademia(lg.academias[+v]);break;
     case 'lg-crear-abrir':lg.paso='crear';pintarLogin();break;
@@ -3385,7 +3409,6 @@ document.querySelectorAll('[data-ic]').forEach(el=>el.insertAdjacentHTML('afterb
 $('sclose').innerHTML=ic('x','s');
 $('logoSmall').innerHTML=THEME.logo(30);
 $('logoLado').innerHTML=THEME.logo(34);
-$('splashLogo').innerHTML=THEME.logo(76);
 $('lgLogo').innerHTML=THEME.logo(64);
 cargarDatos();derivar();pintarTodo();
 refrescarBCV(false);setInterval(()=>{if(document.visibilityState==='visible')refrescarBCV(false);},600000);
