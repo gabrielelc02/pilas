@@ -19,6 +19,7 @@ servidor de **pruebas** (`pilas-pruebas` en Supabase) y revisan:
 - **quienDebe**: el ojo de la barra dice cuántos deben y abre la lista completa, en los dos roles.
 - **noDebeMas**: quien pagó medio mes queda al día con un toque, solo ese mes, y se puede deshacer.
 - **duenoNuevo**: lo que trababa a un dueño nuevo: contraseña que no se borra, corregir el correo, varios alumnos seguidos y datos para pagar.
+- **cobro**: avisos del plan, «solo ver» en los dos roles, lo pendiente sube al pagar y la descarga en Excel. Lo del servidor usa la migración `cobro`.
 - **monos**: cientos de toques al azar en los dos teléfonos a la vez; al final todo tiene que coincidir.
 
 La página abierta en local usa siempre el servidor de pruebas. En internet, `v1/` usa el servidor real y `v1/?pruebas` el de pruebas.
