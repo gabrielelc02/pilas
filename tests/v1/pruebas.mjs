@@ -19,7 +19,7 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const CLAVE = process.env.PILAS_PRUEBA_CLAVE;
 if (!CLAVE) { console.error('Falta PILAS_PRUEBA_CLAVE'); process.exit(2); }
 const DUENO = 'prueba-dueno@pilas.test', AYUDANTE = 'prueba-ayudante@pilas.test', INTRUSO = 'prueba-intruso@pilas.test';
-const ACADEMIA = 'Pruebas automáticas';
+const ACADEMIA = process.env.PILAS_ACADEMIA || 'Pruebas automáticas'; // otra academia de prueba si alguien más está corriendo las pruebas
 const SB_URL = 'https://tuezazruhcixtoopdlve.supabase.co', SB_KEY = 'sb_publishable_tpEmdp1imYdUz_2goMnFyw_Wkj3U7-f';
 const MONOS = +(process.env.PILAS_MONOS || 500);
 const SOLO = process.argv.slice(2);
@@ -172,7 +172,7 @@ async function preparar() {
   await d.page.evaluate(async ([id, em]) => { await sb.from('invitaciones').upsert({ academia_id: id, email: em, rol: 'ayudante' }, { onConflict: 'academia_id,email' }); }, [a.academia_id, AYUDANTE]);
   await entrarAcademia(d);
   await vaciarTodo(d);
-  await d.page.evaluate(() => { S.ajustes.academia = 'Pruebas automáticas'; S.ajustes.datosPago = 'Zelle: pruebas@pilas.test'; S.ajustes.descuentoPct = 0; S.ajustes.descuentoMetodos = []; S.ajustes.tasaFuente = 'dolar'; S.ajustes.emoji = '🧪'; guardar(); }); // los toques al azar dejan ajustes cambiados
+  await d.page.evaluate(n => { S.ajustes.academia = n; S.ajustes.datosPago = 'Zelle: pruebas@pilas.test'; S.ajustes.descuentoPct = 0; S.ajustes.descuentoMetodos = []; S.ajustes.tasaFuente = 'dolar'; S.ajustes.emoji = '🧪'; guardar(); }, ACADEMIA); // los toques al azar dejan ajustes cambiados
   await sincronizar(d);
   const h = await telefono(AYUDANTE);
   if (!h.academias.some(x => x.nombre === ACADEMIA)) h.academias = await h.page.evaluate(async id => { await sb.rpc('responder_invitacion', { p_academia: id, p_acepta: true }); return (await sb.rpc('entrar')).data; }, a.academia_id);
@@ -281,7 +281,7 @@ PRUEBAS.entrar = async () => {
   await page.press('#lgPass', 'Enter');
   const paso = await hasta(() => page.evaluate(() => typeof conectado === 'function' && conectado() ? 'dentro' : (document.querySelector('#login.on [data-act="lg-elegir"]') ? 'elegir' : null)), 20000);
   if (paso === 'elegir') { await page.locator('[data-act="lg-elegir"]', { hasText: ACADEMIA }).click(); }
-  revisar(await hasta(() => page.evaluate(() => typeof conectado === 'function' && conectado() && nbAcad.nombre === 'Pruebas automáticas'), 25000), 'con correo y contraseña entra a su academia');
+  revisar(await hasta(() => page.evaluate(n => typeof conectado === 'function' && conectado() && nbAcad.nombre === n, ACADEMIA), 25000), 'con correo y contraseña entra a su academia');
   await cerrarTel(t);
 };
 
@@ -802,6 +802,7 @@ PRUEBAS.recorrido = async () => {
     await toca(t, '[data-act="guardar-alu"]');
     // Ajustes: su nombre para "cargado por"
     await t.page.evaluate(() => { cerrar(); abrirAjustes(); });
+    await t.page.waitForTimeout(500); // al abrir, Ajustes pone el cursor en su primer campo
     if (quien === 'dueño') await t.page.fill('#ajUsu', 'Gabriele');
     await toca(t, '[data-act="guardar-ajustes"]');
     // Estado de cuenta (abre el mensaje para WhatsApp)
