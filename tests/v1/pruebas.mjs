@@ -519,11 +519,59 @@ PRUEBAS.borrados = async () => {
   const srv = await servidor(D);
   revisar(srv.alumnos.length === 20, 'el servidor no borró nada', srv.alumnos.length);
   await A.page.evaluate(() => { abrirAjustes(); });
-  const bot = await A.page.locator('[data-act="nb-descartar"]').filter({ visible: true }).count();
-  revisar(bot > 0, 'Ajustes ofrece descartar');
-  if (bot) { await toca(A, '[data-act="nb-descartar"]'); await toca(A, '[data-act="nb-descartar-ya"]'); }
+  await A.page.evaluate(() => { cerrar(); S.gastos.push({ id: ++S.seq, fecha: HOY, categoria: 'Otro', descripcion: 'después de borrar', metodo: 'Zelle', monto: 7, nota: '' }); guardarLocal(); abrirAjustes(); });
+  await toca(A, '.sheet [data-act="nb-recuperar"]');
   await sincronizar(A);
-  revisar(await A.page.evaluate(() => S.alumnos.length) === 20, 'al descartar vuelven los 20 alumnos');
+  revisar(await A.page.evaluate(() => S.alumnos.length) === 20, 'al recuperar vuelven los 20 alumnos');
+  revisar((await servidor(D)).gastos.some(g => g.descripcion === 'después de borrar'), 'y lo que se anotó después no se pierde'); await sincronizar(D);
+};
+
+// Un monto absurdo no entra. Y si uno ya entró (versión vieja), no frena a los demás: se dice cuál es y se corrige solo ese.
+PRUEBAS.rechazos = async () => {
+  await vaciarTodo(D); await sembrar(D, 4, 4); await sincronizar(D); await sincronizar(A);
+  const a = A.page, aviso = () => a.locator('#toastTxt').textContent(), ini = () => a.locator('#v-ini').innerText();
+  await a.evaluate(() => { cerrar(); ir('ini'); }); await toca(A, '#v-ini [data-act="gasto"]');
+  await a.evaluate(() => { gasto.categoria = 'Otro'; gasto.metodo = 'Zelle'; gasto.fecha = HOY; $('gMonto').value = '0414 555 1234'; guardarGasto(); });
+  revisar(/demasiado/.test(await aviso()) && await a.evaluate(() => S.gastos.length) === 0, 'un teléfono en el monto del gasto no se guarda');
+  await a.evaluate(() => { cerrar(); abrirNuevo(); $('nvNom').value = 'Tope Uno'; $('nvTar').value = '57000'; crearAlumno(); });
+  revisar(/demasiado/.test(await aviso()) && await a.evaluate(() => S.alumnos.length) === 4, 'una mensualidad en bolívares tampoco');
+  await a.evaluate(() => { cerrar(); elegirAlumno('Alumno 1', [MES_HOY]); reg.metodo = 'Zelle'; reg.montos[MES_HOY] = 4145551234; confirmarPago(); });
+  revisar(/demasiado/.test(await aviso()) && !await a.locator('[data-act="guardar-pago"]').isVisible(), 'un pago enorme no llega a confirmarse');
+  await a.evaluate(() => { cerrar(); ocultarToast(); reg = nuevoReg(); ir('ini'); });
+  // Lo que haya quedado anotado con la versión vieja
+  const pago = (al, monto) => a.evaluate(([al, monto]) => { S.ingresos.push({ id: ++S.seq, fecha: HOY, alumno: al, concepto: 'Clase particular', metodo: 'Zelle', monto, ym: ymDe(MES_HOY), nota: 'rech', bs: '', tasa: '', por: 'Ayudante' }); guardarLocal(); }, [al, monto]);
+  await pago('Alumno 1', 4145551234); await pago('Alumno 2', 40); await pago('Alumno 3', 55);
+  await a.evaluate(() => { S.gastos.push({ id: ++S.seq, fecha: HOY, categoria: 'Otro', descripcion: 'bueno', metodo: 'Zelle', monto: 9, nota: '' }); S.alumnos.push({ nombre: 'Nueva Absurda', tarifa: 4145551234, activo: true, tipo: 'Mensual', alta: ymDe(MES_HOY), whatsapp: '', familia: '' }); guardarLocal(); });
+  await pago('Nueva Absurda', 33);
+  await a.evaluate(() => shSync(true));
+  let v = await servidor(D), e = await estado(A);
+  revisar(v.pagos.filter(p => p.nota === 'rech').map(p => +p.monto_usd).sort().join() === '40,55' && v.gastos.length === 1, 'los pagos y el gasto buenos suben aunque haya uno malo', v.pagos.filter(p => p.nota === 'rech').map(p => p.monto_usd));
+  revisar(e.error === 'RECHAZO' && e.pend === 3, 'lo rechazado sigue pendiente en el teléfono', e);
+  revisar(/No se pudieron guardar 2 cambios/.test(await ini()) && /4\.145\.551\.234/.test(await ini()), 'Inicio dice cuál no se guardó');
+  // Mientras tanto sigue recibiendo lo de los demás, y aguanta cerrar y abrir
+  await D.page.evaluate(() => { S.gastos.push({ id: ++S.seq, fecha: HOY, categoria: 'Otro', descripcion: 'del dueño', metodo: 'Zelle', monto: 8, nota: '' }); guardar(); }); await sincronizar(D);
+  await a.evaluate(() => shSync(true)); await a.reload(); await a.waitForFunction(() => typeof conectado === 'function' && conectado() && !shCorriendo && shEst.error === 'RECHAZO', null, { timeout: 20000 });
+  revisar(await a.evaluate(() => S.gastos.some(g => g.descripcion === 'del dueño') && S.ingresos.some(r => r.monto === 4145551234) && S.ingresos.some(r => r.alumno === 'Nueva Absurda' && r.monto === 33)), 'recibe lo de los demás sin perder lo suyo');
+  // Corregir el pago
+  await toca(A, '#v-ini [data-act="rech"]');
+  const c = () => a.locator('.sheet .card').filter({ hasText: 'Pago de' });
+  await c().locator('input').fill('0414 555 1234'); await c().locator('[data-act="rech-ok"]').click(); revisar(/demasiado/.test(await aviso()), 'al corregir, el tope también vale');
+  await c().locator('input').fill('45'); await c().locator('[data-act="rech-ok"]').click();
+  await hasta(async () => (await estado(A)).pend === 2, 10000); v = await servidor(D);
+  revisar(v.pagos.some(p => +p.monto_usd === 45), 'al corregir el monto, sube');
+  // Quitar solo la alumna mala: su pago bueno no se pierde
+  await hasta(() => a.locator('.sheet.on [data-act="rech-no"]').isVisible(), 5000); await toca(A, '.sheet [data-act="rech-no"]');
+  revisar(await sincronizar(A), 'al quitar el cambio malo no queda nada pendiente', await estado(A)); v = await servidor(D);
+  revisar(v.pagos.some(p => +p.monto_usd === 33 && p.alumno_nombre === 'Nueva Absurda') && !v.alumnos.some(x => x.nombre === 'Nueva Absurda'), 'el pago bueno de esa alumna queda con su nombre');
+  // Un cambio malo a algo que ya estaba: al quitarlo vuelve lo de antes, aunque se haya cambiado también el nombre
+  const antes = await a.evaluate(() => S.alumnos.find(x => x.nombre === 'Alumno 1').tarifa);
+  await a.evaluate(() => { renombrarEn(S, 'Alumno 1', 'Alumno Uno'); S.alumnos.find(x => x.nombre === 'Alumno Uno').tarifa = 4145551234; S.precios['Alumno 2|' + ymDe(MES_HOY)] = { precio: 4145551234, motivo: '' }; guardarLocal(); }); await pago('Alumno Uno', 21);
+  await a.evaluate(() => shSync(true)); await a.evaluate(() => shSync(true)); e = await estado(A);
+  revisar(e.pend === 2 && (await servidor(D)).pagos.some(p => +p.monto_usd === 21), 'el pago de un alumno que ya existía no espera', e);
+  for (let k = 0; k < 2; k++) { await a.evaluate(() => { if (!document.querySelector('.sheet.on')) abrirRech(); }); await toca(A, '.sheet [data-act="rech-no"]'); await hasta(async () => (await estado(A)).pend === 1 - k, 8000); }
+  await sincronizar(A); await sincronizar(D);
+  revisar(await a.evaluate(t => S.alumnos.some(x => x.nombre === 'Alumno 1' && x.tarifa === t) && !Object.keys(S.precios).length, antes), 'vuelve la mensualidad de antes');
+  revisar(await foto(D) === await foto(A) && await fotoFresca(DUENO) === await foto(A), 'todos terminan iguales');
 };
 
 PRUEBAS.carga = async () => {
@@ -1269,7 +1317,7 @@ PRUEBAS.limpiar = async () => {
 };
 
 // ---------- Correr ----------
-const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'quienDebe', 'noDebeMas', 'cobro', 'duenoNuevo', 'bienvenida', 'borrarTodo', 'limpiar'];
+const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'rechazos', 'carga', 'monos', 'logo', 'acabado', 'quienDebe', 'noDebeMas', 'cobro', 'duenoNuevo', 'bienvenida', 'borrarTodo', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;

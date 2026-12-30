@@ -1181,6 +1181,9 @@ function num(v){let s=String(v||'').replace(/\s/g,'').replace(/^bs\.?/i,'').repl
   const n=parseFloat(s);return isNaN(n)?0:n;}
 // Una tasa escrita con punto y tres decimales (948.966) no es 948 mil: se compara con la del BCV
 function numTasa(t){const v=num(t),b=BCV.dolar&&BCV.dolar.valor;return b&&v>b*100&&/^\s*\d{1,3}\.\d{3}\s*$/.test(String(t))?v/1000:v;}
+// Topes: un teléfono, una cédula o un monto en bolívares escrito en la casilla de dólares no es un monto
+const TOPE=10000,TOPE_GASTO=100000,TOPE_TASA=1e6;
+const muyAlto=(v,tope)=>v>(tope||TOPE)&&(err(money(v)+' es demasiado. Revisa el monto: va en dólares'),true);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isBs=met=>/\bbs\b|bol[ií]var|pago m[oó]vil/i.test(met||'');
 const isoDMY=iso=>{const f=String(iso).split('-');return esc(f[2]+'/'+f[1]+'/'+f[0]);};
@@ -1753,6 +1756,7 @@ function confirmarPago(){
   const a=reg.al;if(!a)return;
   const it=itemsPago();
   for(const x of it)if(!(x.monto>0)){err('Pon un monto mayor que 0 para '+x.alumno+' · '+MESL[x.m]);return;}
+  for(const x of it)if(muyAlto(x.monto))return;
   if(!reg.metodo){err('Elige cómo pagó');return;}
   if(isBs(reg.metodo)&&!D.tasa){err('Falta la tasa para el pago en bolívares');return;}
   if(!reg.fecha){err('Elige la fecha del pago');return;}
@@ -2018,7 +2022,7 @@ function guardarContacto(n){
   if(wa&&waNum(wa).length<10){err('Revisa el número (ej. 0414 123 4567 o +58 414 1234567)');return;}
   const a=S.alumnos.find(x=>x.nombre===n);a.whatsapp=wa;a.familia=fam;guardar();cerrar();refrescar();toast('✓ Datos de '+n+' guardados');
 }
-function guardarTarifa(n){const t=num($('edTar').value);if(!(t>0)){err('Tarifa inválida');return;}
+function guardarTarifa(n){const t=num($('edTar').value);if(!(t>0)){err('Tarifa inválida');return;}if(muyAlto(t))return;
   S.alumnos.find(x=>x.nombre===n).tarifa=t;guardar();cerrar();refrescar();toast('✓ Tarifa de '+n+': '+money(t));}
 function cambiarActivo(n){const a=S.alumnos.find(x=>x.nombre===n);a.activo=!a.activo;guardar();cerrar();refrescar();toast(a.activo?'✓ '+n+' está activo':'✓ '+n+' pasó a inactivos');}
 function marcar(n,tipo){const m=parseInt($('mkMes').value,10),k=n+'|'+ymDe(m);
@@ -2036,7 +2040,7 @@ ${s.esp?`<button class="btn warn" data-n="${esc(n)}" data-m="${m}" data-act="qui
 <button class="btn sec" data-n="${esc(n)}" data-act="ver">Volver</button>`);
 }
 function guardarPrecio(n,m){const v=num($('peMonto').value);
-  if(!(v>0)){err('Escribe un monto mayor que 0. Si no vino ese mes, usa “No vino”.');return;}
+  if(!(v>0)){err('Escribe un monto mayor que 0. Si no vino ese mes, usa “No vino”.');return;}if(muyAlto(v))return;
   S.precios[n+'|'+ymDe(m)]={precio:v,motivo:$('peMotivo').value.trim()};guardar();cerrar();refrescar();toast('✓ '+n+' · '+MESL[m]+': le toca '+money(v));}
 function quitarPrecio(n,m){delete S.precios[n+'|'+ymDe(m)];guardar();cerrar();refrescar();toast('✓ '+MESL[m]+' vuelve a la tarifa normal');}
 // "otro" trae la mensualidad y el mes del que se acaba de agregar: casi siempre se repiten
@@ -2053,7 +2057,7 @@ ${campoFamilia('nvFam','nvNom',null)}
 function crearAlumno(seguir){
   const n=$('nvNom').value.trim().replace(/\s+/g,' '),t=num($('nvTar').value),m=$('nvMes').value,wa=$('nvWa').value.trim();
   if(!n){err('Escribe el nombre');return;}
-  if(!(t>0)){err('Escribe la mensualidad');return;}
+  if(!(t>0)){err('Escribe la mensualidad');return;}if(muyAlto(t))return;
   if(wa&&waNum(wa).length<10){err('Revisa el número de WhatsApp');return;}
   if(S.alumnos.some(a=>a.nombre.toLowerCase()===n.toLowerCase())){err('Ya existe un alumno con ese nombre.');return;}
   const fam=feLeer();if(fam===null)return;feAplicar(fam);
@@ -2142,7 +2146,7 @@ function guardarGasto(){
   const falta=(i,t)=>{const x=$('sheetBody').querySelectorAll('label.f')[i];if(x)x.scrollIntoView({block:'center',behavior:quieto.matches?'auto':'smooth'});err(t);};
   if(!gasto.categoria){falta(0,'Elige la categoría');return;}
   if(!gasto.metodo){falta(1,'Elige cómo se pagó');return;}
-  if(!(monto>0)){err('Escribe el monto');return;}
+  if(!(monto>0)){err('Escribe el monto');return;}if(muyAlto(monto,TOPE_GASTO))return;
   if(!gasto.fecha){err('Elige la fecha');return;}
   let nota=gasto.nota.trim();if(t)nota=(nota?nota+' · ':'')+'Bs '+fmt(monto*t,2)+' a tasa '+TE()+' '+fmt(t,2);
   const g={id:++S.seq,fecha:gasto.fecha,categoria:gasto.categoria,descripcion:gasto.desc.trim(),metodo:gasto.metodo,monto,nota};
@@ -2161,7 +2165,7 @@ ${prop?'':`<div class="card flat" style="margin-top:12px"><b style="font-size:14
 <button class="btn" data-act="guardar-tasa">Guardar tasa</button>
 <div class="muted" style="margin-top:12px;text-align:center">¿BCV euro, dólar o una tasa propia? Se cambia en Ajustes.</div>`);
 }
-function guardarTasa(){const v=numTasa($('tasaMan').value);if(!(v>0)){err('Tasa inválida');return;}
+function guardarTasa(){const v=numTasa($('tasaMan').value);if(!(v>0&&v<TOPE_TASA)){err('Tasa inválida');return;}
   if(AJ().tasaFuente==='propia'&&!esDueno()){err('La tasa propia la cambia el dueño de la academia');return;}
   if(AJ().tasaFuente==='propia')AJ().tasaPropia=v;else S.tasaManual={valor:v,fecha:HOY,fuente:AJ().tasaFuente};
   guardar();cerrar();refrescar();toast('✓ Tasa guardada');}
@@ -2202,7 +2206,7 @@ ${!due||!S.importado?'':ren('importar','Actualizar desde el Excel','Último: '+e
 <h3 class="aj-h">Tu cuenta</h3>
 <button class="aj-r" data-act="sh-sync"><span>${esc(nbAcad?nbAcad.email:'')}<small>${due?'Dueño':'Ayudante'} · <span id="shEstado">${esc(textoEstadoSh())}</span></small></span><b style="font-size:14px;font-weight:600">Actualizar</b></button>
 ${filaPlan()}
-${shEst.error==='MUCHOS'?ren('nb-masivo','Subir los borrados igual','','mal'):''}${shEst.pend&&shEst.error&&shEst.error!=='SIN_RED'?ren('nb-descartar','Descartar cambios sin subir','','mal'):''}
+${shEst.error==='MUCHOS'?ren('nb-masivo','Subir los borrados igual','','mal'):''}${shEst.error==='MUCHOS'?ren('nb-recuperar','Recuperar lo borrado','Lo demás que anotaste se queda'):''}${shEst.error==='RECHAZO'?ren('rech','Corregir lo que no se guardó',esc(mayus(textoRech())),'mal'):''}
 ${WEB&&!instalada()?ren('instalar','Instalar Pilas en el teléfono'):''}
 ${OPINION_WA?`<a class="aj-r" href="${esc(opinionHref())}" target="_blank" rel="noopener"><span>Dinos qué te parece Pilas</span>${ic('chev','s')}</a>`:''}
 ${ren('nb-salir','Cerrar sesión')}
@@ -2243,7 +2247,7 @@ function guardarAjustesUI(){
   leerAjustes();
   if(!esDueno()){S.ajustes.usuario=(ajE.usuario||'').trim();ajE=null;guardar();cerrar();refrescar();toast('✓ Tu nombre quedó guardado');return;}
   if(!ajE.academia.trim()){err('Escribe el nombre de la academia');return;}
-  if(ajE.tasaFuente==='propia'){const v=ajE.tasaPropiaTxt!==undefined?numTasa(ajE.tasaPropiaTxt):ajE.tasaPropia;if(!(v>0)){err('Escribe la tasa de la academia');return;}ajE.tasaPropia=v;}
+  if(ajE.tasaFuente==='propia'){const v=ajE.tasaPropiaTxt!==undefined?numTasa(ajE.tasaPropiaTxt):ajE.tasaPropia;if(!(v>0&&v<TOPE_TASA)){err('Escribe la tasa de la academia');return;}ajE.tasaPropia=v;}
   if(!(ajE.descuentoPct>=0&&ajE.descuentoPct<100)){err('El descuento debe estar entre 0 y 99%');return;}
   delete ajE.tasaPropiaTxt;ajE.academia=ajE.academia.trim();ajE.lugar=(ajE.lugar||'').trim();ajE.usuario=ajE.usuario.trim();
   S.ajustes=ajE;ajE=null;guardar();cerrar();refrescar();toast('✓ Ajustes guardados');
@@ -2361,6 +2365,7 @@ function enviarReporte(){
   if(!(v>0)){err('Escribe el monto que pagaste');return;}
   if(!rep.img&&!rep.ref.trim()){err('Adjunta el comprobante o escribe la referencia');return;}
   if(rep.moneda==='Bs'&&!t){err('La academia no tiene tasa cargada hoy: reporta el monto en dólares');return;}
+  if((rep.moneda==='Bs'?v/t:v)>TOPE){err('Revisa el monto: '+(rep.moneda==='Bs'?moneyBs(v):money(v))+' es demasiado');return;}
   if(FAM_TOKEN){famEnviar(v,t);return;}
   const d=new Date();
   const r={id:++S.seq,key:famKey(a),nombre:famNombre(a),alumnos:grupoDe(a).map(x=>x.nombre),fecha:HOY+'T'+pad(d.getHours())+':'+pad(d.getMinutes()),monto:v,moneda:rep.moneda,montoUsd:rep.moneda==='Bs'?r2(v/t):v,metodo:rep.metodo,ref:rep.ref.trim(),img:rep.img,estado:'pendiente',motivo:''};
@@ -2647,33 +2652,39 @@ const aluRow=(a,A)=>({id:a.sid,academia_id:A,nombre:a.nombre,tarifa:+a.tarifa||0
 const ingRow=(r,A,sid)=>({id:r.sid,academia_id:A,alumno_id:sid[r.alumno]||null,alumno_nombre:r.alumno||'',fecha:r.fecha,concepto:CONCEPTOS.indexOf(r.concepto)>=0?r.concepto:'Otro ingreso',metodo:txtN(r.metodo),monto_usd:Math.max(0,+r.monto||0),monto_bs:numN(r.bs),tasa:numN(r.tasa),mes_que_cubre:mesD(r.ym),nota:txtN(r.nota),por:txtN(r.por)});
 const gasRow=(g,A)=>({id:g.sid,academia_id:A,fecha:g.fecha,categoria:g.categoria||'Otro',descripcion:txtN(g.descripcion),metodo:txtN(g.metodo),monto_usd:Math.max(0,+g.monto||0),nota:txtN(g.nota)});
 function porMes(obj,sid){const m={};Object.keys(obj||{}).forEach(k=>{const i=k.lastIndexOf('|'),s=sid[k.slice(0,i)],ym=k.slice(i+1);if(s&&ymOk(ym))m[s+'|'+ym]=obj[k];});return m;}
+// Lo que el servidor rechazó, por su contenido, queda anotado en nbBase.rech (clave → {c:código, nuevo}): sigue
+// pendiente en este teléfono, se vuelve a intentar y no frena a lo demás. 'ESPERA' es lo de un alumno rechazado.
+const rechs=()=>(nbBase&&nbBase.rech)||{};
+const claveR=(t,r)=>t+':'+(t==='marca'||t==='pre'?r.alumno_id+'|'+r.mes.slice(0,7):r.id);
+const esDato=e=>/^(22|23)...$|^P0001$/.test(e&&e.code||'');
 function nbOps(){
-  const o={alu:[],aluDel:[],ing:[],ingDel:[],gas:[],gasDel:[],marca:[],marcaDel:[],pre:[],preDel:[],comp:[],aj:null,n:0,borra:0};
+  const R=rechs(),o={alu:[],aluDel:[],ing:[],ingDel:[],gas:[],gasDel:[],marca:[],marcaDel:[],pre:[],preDel:[],comp:[],aj:null,n:0,borra:0};
   if(!conectado())return o;
   ponerSids();
   const B=nbBase,A=nbAcad.id,igual=(x,y)=>JSON.stringify(x)===JSON.stringify(y),idx=arr=>{const m={};arr.forEach(x=>{if(x.sid)m[x.sid]=x;});return m;};
   const sidS={},sidB={};S.alumnos.forEach(a=>sidS[a.nombre]=a.sid);B.alumnos.forEach(a=>sidB[a.nombre]=a.sid);
   const bA=idx(B.alumnos),sA=idx(S.alumnos);
-  S.alumnos.forEach(a=>{const r=aluRow(a,A);if(!bA[a.sid]||!igual(aluRow(bA[a.sid],A),r))o.alu.push(r);});
+  S.alumnos.forEach(a=>{const r=aluRow(a,A);if(!bA[a.sid]||R['alu:'+a.sid]||!igual(aluRow(bA[a.sid],A),r))o.alu.push(r);});
   B.alumnos.forEach(a=>{if(a.sid&&!sA[a.sid])o.aluDel.push(a.sid);});
   const bI=idx(B.ingresos),sI=idx(S.ingresos);
-  S.ingresos.forEach(x=>{const r=ingRow(x,A,sidS);if(!bI[x.sid]||!igual(ingRow(bI[x.sid],A,sidS),r))o.ing.push(r);});
+  S.ingresos.forEach(x=>{const r=ingRow(x,A,sidS);if(!bI[x.sid]||R['ing:'+x.sid]||!igual(ingRow(bI[x.sid],A,sidS),r))o.ing.push(r);});
   B.ingresos.forEach(x=>{if(x.sid&&!sI[x.sid])o.ingDel.push(x.sid);});
   const bG=idx(B.gastos),sG=idx(S.gastos);
-  S.gastos.forEach(x=>{const r=gasRow(x,A);if(!bG[x.sid]||!igual(gasRow(bG[x.sid],A),r))o.gas.push(r);});
+  S.gastos.forEach(x=>{const r=gasRow(x,A);if(!bG[x.sid]||R['gas:'+x.sid]||!igual(gasRow(bG[x.sid],A),r))o.gas.push(r);});
   B.gastos.forEach(x=>{if(x.sid&&!sG[x.sid])o.gasDel.push(x.sid);});
   const mS=porMes(S.marcas,sidS),mB=porMes(B.marcas,sidB);
   new Set(Object.keys(mS).concat(Object.keys(mB))).forEach(k=>{const [s,ym]=k.split('|');
-    if(mS[k]&&mS[k]!==mB[k])o.marca.push({academia_id:A,alumno_id:s,mes:ym+'-01',tipo:mS[k]==='Prorrateo'?'Prorrateo':'Pausa'});
+    if(mS[k]&&(mS[k]!==mB[k]||R['marca:'+k]))o.marca.push({academia_id:A,alumno_id:s,mes:ym+'-01',tipo:mS[k]==='Prorrateo'?'Prorrateo':'Pausa'});
     else if(mB[k]&&!mS[k]&&sA[s])o.marcaDel.push([s,ym+'-01']);});
   const pS=porMes(S.precios,sidS),pB=porMes(B.precios,sidB);
   new Set(Object.keys(pS).concat(Object.keys(pB))).forEach(k=>{const [s,ym]=k.split('|'),sv=pS[k],bv=pB[k];
-    if(sv&&(!bv||bv.precio!==sv.precio||(bv.motivo||'')!==(sv.motivo||'')))o.pre.push({academia_id:A,alumno_id:s,mes:ym+'-01',monto:+sv.precio||0,motivo:txtN(sv.motivo)});
+    if(sv&&(!bv||R['pre:'+k]||bv.precio!==sv.precio||(bv.motivo||'')!==(sv.motivo||'')))o.pre.push({academia_id:A,alumno_id:s,mes:ym+'-01',monto:+sv.precio||0,motivo:txtN(sv.motivo)});
     else if(bv&&!sv&&sA[s])o.preDel.push([s,ym+'-01']);});
-  if(esDueno()&&!igual(ajNube(S.ajustes),B.ajustes||{}))o.aj=ajNube(S.ajustes);
+  if(esDueno()&&(R.aj||!igual(ajNube(S.ajustes),B.ajustes||{})))o.aj=ajNube(S.ajustes);
   const bR={};(B.reportes||[]).forEach(r=>bR[r.sid]=r);
   repNube().forEach(r=>{const b=bR[r.sid];if(b&&(b.estado!==r.estado||b.motivo!==r.motivo))o.comp.push({id:r.sid,estado:r.estado==='pendiente'?'por_confirmar':r.estado,motivo:r.estado==='rechazado'?(r.motivo||null):null});});
   o.borra=o.aluDel.length+o.ingDel.length+o.gasDel.length+o.marcaDel.length+o.preDel.length;
+  o.rech=[['alu',o.alu],['ing',o.ing],['gas',o.gas],['marca',o.marca],['pre',o.pre]].reduce((s,[t,l])=>s+l.filter(r=>R[claveR(t,r)]).length,0)+(o.aj&&R.aj?1:0);
   o.n=o.borra+o.alu.length+o.ing.length+o.gas.length+o.marca.length+o.pre.length+o.comp.length+(o.aj?1:0);
   return o;
 }
@@ -2690,15 +2701,27 @@ async function nbSinHuerfanos(o){
 // "foto" es lo que había al calcular los cambios: lo que se anote mientras suben queda pendiente para la próxima
 async function nbSubir(o,foto){
   try{await nbSubirYa(o,foto);}
-  catch(e){if(!(e&&e.code==='23503'))throw e;await nbSinHuerfanos(o);await nbSubirYa(o,foto);}
+  catch(e){if(!(e&&e.code==='23503'))throw e;await nbSinHuerfanos(o);await nbSubirYa(o,foto,true);}
 }
-async function nbSubirYa(o,foto){
-  const A=nbAcad.id;
-  for(const t of trozos(o.alu,400))await nbOk(sb.from('alumnos').upsert(t,{onConflict:'id'}));
-  for(const t of trozos(o.ing,400))await nbOk(sb.from('pagos').upsert(t,{onConflict:'id'}));
-  for(const t of trozos(o.gas,400))await nbOk(sb.from('gastos').upsert(t,{onConflict:'id'}));
-  for(const t of trozos(o.marca,400))await nbOk(sb.from('marcas').upsert(t,{onConflict:'alumno_id,mes'}));
-  for(const t of trozos(o.pre,400))await nbOk(sb.from('precios_especiales').upsert(t,{onConflict:'alumno_id,mes'}));
+// Sube por grupos. Si el servidor rechaza un grupo por un dato, lo parte hasta dar con el malo: los demás suben igual.
+async function nbSubirYa(o,foto,ultima){
+  const A=nbAcad.id,R={},antes=rechs(),enBase=new Set(nbBase.alumnos.map(a=>a.sid));let malos=0;
+  const nuevo=(t,r)=>{const k=claveR(t,r);if(antes[k])return antes[k].nuevo;
+    if(t==='alu')return !enBase.has(r.id);if(t==='ing'||t==='gas')return !(t==='ing'?nbBase.ingresos:nbBase.gastos).some(x=>x.sid===r.id);return true;};
+  const mandar=async(t,tabla,filas,choque)=>{
+    const {error}=await sb.from(tabla).upsert(filas,{onConflict:choque});if(!error)return;
+    if(!esDato(error)||(error.code==='23503'&&!ultima)||malos>=30)throw error; // si rechaza todo, no es un dato: se intenta luego
+    if(filas.length===1){malos++;R[claveR(t,filas[0])]={c:error.code,nuevo:nuevo(t,filas[0])};return;}
+    const m=filas.length>>1;await mandar(t,tabla,filas.slice(0,m),choque);await mandar(t,tabla,filas.slice(m),choque);};
+  const subir=async(t,tabla,filas,choque)=>{for(const g of trozos(filas,400))await mandar(t,tabla,g,choque);};
+  await subir('alu','alumnos',o.alu,'id');
+  // Lo de un alumno que todavía no existe en el servidor lo espera, para no quedar suelto
+  const sin=new Set(o.alu.filter(r=>(R['alu:'+r.id]||{}).nuevo).map(r=>r.id));
+  const listos=(t,l)=>l.filter(r=>{if(!sin.has(r.alumno_id))return true;R[claveR(t,r)]={c:'ESPERA',nuevo:nuevo(t,r)};return false;});
+  await subir('ing','pagos',listos('ing',o.ing),'id');
+  await subir('gas','gastos',o.gas,'id');
+  await subir('marca','marcas',listos('marca',o.marca),'alumno_id,mes');
+  await subir('pre','precios_especiales',listos('pre',o.pre),'alumno_id,mes');
   const porAl=l=>{const m={};l.forEach(([s,mes])=>(m[s]||(m[s]=[])).push(mes));return m;};
   const md=porAl(o.marcaDel),pd=porAl(o.preDel);
   for(const s in md)await nbOk(sb.from('marcas').delete().eq('academia_id',A).eq('alumno_id',s).in('mes',md[s]));
@@ -2707,11 +2730,27 @@ async function nbSubirYa(o,foto){
   for(const t of trozos(o.gasDel,200))await nbOk(sb.from('gastos').delete().eq('academia_id',A).in('id',t));
   for(const t of trozos(o.aluDel,200))await nbOk(sb.from('alumnos').delete().eq('academia_id',A).in('id',t));
   for(const c of o.comp)await nbOk(sb.from('comprobantes').update(datosRevision(c.estado,c.motivo)).eq('academia_id',A).eq('id',c.id));
-  if(o.aj)await nbOk(sb.from('academias').update({ajustes:o.aj,nombre:(o.aj.academia||'').trim()||nbAcad.nombre,emoji:o.aj.emoji||null}).eq('id',A));
+  if(o.aj)try{await nbOk(sb.from('academias').update({ajustes:o.aj,nombre:(o.aj.academia||'').trim()||nbAcad.nombre,emoji:o.aj.emoji||null}).eq('id',A));}
+    catch(e){if(!esDato(e))throw e;R.aj={c:e.code};}
+  if(Object.keys(R).length)foto.rech=R;
   guardarBase(foto);
   try{localStorage.removeItem(NB_MASIVO);}catch(e){}
 }
 async function nbTodas(t,orden){let out=[],d=0;for(;;){const {data,error}=await sb.from(t).select('*').eq('academia_id',nbAcad.id).order(orden).order('id').range(d,d+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;d+=1000;}return out;}
+// Pone sobre lo que llegó del servidor lo que este teléfono anotó y el servidor no aceptó. Devuelve lo que sigue rechazado.
+function conRechazados(b){
+  const R=rechs(),q={};
+  const poner=(t,k,lista,r)=>{const sid=k.slice(4),l=S[lista].find(x=>x.sid===sid),i=b[lista].findIndex(x=>x.sid===sid);
+    if(!l||(i<0&&!r.nuevo))return; // ya no está aquí, u otro teléfono lo borró
+    if(i<0)b[lista].push(l);else{if(t==='alu'&&b[lista][i].nombre!==l.nombre)renombrarEn(b,b[lista][i].nombre,l.nombre);b[lista][i]=l;}
+    q[k]=r;};
+  Object.keys(R).forEach(k=>{if(k.startsWith('alu:'))poner('alu',k,'alumnos',R[k]);});
+  Object.keys(R).forEach(k=>{const r=R[k];
+    if(k.startsWith('ing:'))poner('ing',k,'ingresos',r);else if(k.startsWith('gas:'))poner('gas',k,'gastos',r);
+    else if(k==='aj'){b.ajustes=S.ajustes;q.aj=r;}
+    else if(/^(marca|pre):/.test(k)){const [,t,sid,ym]=k.match(/^(marca|pre):(.+)\|(.+)$/),c=t==='pre'?'precios':'marcas',a=b.alumnos.find(x=>x.sid===sid),v=a&&S[c][a.nombre+'|'+ym];if(v){b[c][a.nombre+'|'+ym]=v;q[k]=r;}}});
+  return Object.keys(q).length?q:null;
+}
 async function nbTraer(){
   const A=nbAcad.id;
   const hace=new Date(Date.now()-45*864e5).toISOString(),una=q=>q.then(r=>{if(r.error)throw r.error;return r.data;});
@@ -2719,7 +2758,8 @@ async function nbTraer(){
     nbTodas('alumnos','creado'),nbTodas('pagos','fecha'),nbTodas('marcas','mes'),nbTodas('precios_especiales','mes'),nbTodas('gastos','fecha'),
     una(sb.from('comprobantes').select('id,familia_id,creado,monto,moneda,monto_usd,metodo,referencia,foto,estado,motivo').eq('academia_id',A).or('estado.eq.por_confirmar,creado.gt.'+hace).order('creado').limit(500)),
     nbTodas('familias','creada')]);
-  if(nbOps().n)return false; // alguien anotó mientras se leía: primero se sube eso
+  const falta=()=>{const o=nbOps();return o.n>o.rech;}; // lo rechazado no impide traer lo de los demás
+  if(falta())return false; // alguien anotó mientras se leía: primero se sube eso
   const b=base(),viejo={};let seq=S.seq||0;
   S.ingresos.concat(S.gastos).forEach(x=>{if(x.sid)viejo[x.sid]=x.id;});
   const idDe=sid=>viejo[sid]||++seq;
@@ -2734,9 +2774,10 @@ async function nbTraer(){
   ma.forEach(r=>{if(nom[r.alumno_id])b.marcas[nom[r.alumno_id]+'|'+r.mes.slice(0,7)]=r.tipo;});
   pr.forEach(r=>{if(nom[r.alumno_id])b.precios[nom[r.alumno_id]+'|'+r.mes.slice(0,7)]={precio:+r.monto,motivo:r.motivo||''};});
   b.seq=seq;b.acad=A;b.anio=ANIO;b.tasaManual=S.tasaManual||null;b.importado=S.importado||null;b.ultimoResp=S.ultimoResp;
-  if(nbOps().n)return false;
+  if(falta())return false;
+  const rech=conRechazados(b);
   const cambio=JSON.stringify([S.alumnos,S.ingresos,S.gastos,S.marcas,S.precios,S.ajustes,S.reportes])!==JSON.stringify([b.alumnos,b.ingresos,b.gastos,b.marcas,b.precios,b.ajustes,b.reportes]);
-  S=b;shAplicando=true;guardar();shAplicando=false;guardarBase(snapNube());
+  S=b;shAplicando=true;guardar();shAplicando=false;guardarBase(Object.assign(snapNube(),rech?{rech}:{}));
   if(nbAcad.nombre!==ac.nombre){nbAcad.nombre=ac.nombre;guardarAcad();}
   if(cambio){ultimo=null;ultimoGasto=null;refrescar();}
   return true;
@@ -2767,7 +2808,9 @@ async function shSync(leer){
       if(o.n)await nbSubir(o,snapNube());
       if(leer&&puedoRefrescar())await nbTraer();
     }
-    shEst.ultimo=new Date().toISOString();shEst.error='';
+    shEst.ultimo=new Date().toISOString();
+    const mal=rechazados()[0];if(mal)throw Object.assign(new Error('RECHAZO'),{code:mal.c});
+    shEst.error='';
   }catch(e){let m=codigoErr(e);if(m==='PERMISO'){await leerPlan();if(soloVer())m='SOLO_VER';}if(m!==shEst.error&&m!=='SIN_RED'&&m!=='RED')toast('⚠️ '+mayus(textoErrSh(m)),'OK',ocultarToast,6000);shEst.error=m;try{console.warn('Pilas nube',e);}catch(x){}}
   finally{shCorriendo=false;shEst.pend=nbOps().n;pintarEstadoSh();if(shOtraVez){shOtraVez=false;programarSync(400,true);}}
 }
@@ -2785,7 +2828,7 @@ async function leerPlan(){
 }
 const plan=()=>(nbAcad&&nbAcad.plan)||{estado:'libre'};
 const soloVer=()=>plan().estado==='solo_ver';
-const ANOTA=/^(novino|no-debe|cobrar|cobrar-ficha|confirmar|guardar-pago|guardar-igual|deshacer-pago|marcar|precio|guardar-precio|quitar-precio|guardar-contacto|editar-alu|guardar-alu|guardar-tarifa|activo|nuevo|crear-alumno|crear-otro|datos-pago|guardar-datos-pago|gasto|guardar-gasto|deshacer-gasto|logo-quitar|guardar-ajustes|importar|confirm-importar|rep-aprobar|rep-ok|rep-ajustar|rep-rechazar|rep-no)$/;
+const ANOTA=/^(novino|no-debe|cobrar|cobrar-ficha|confirmar|guardar-pago|guardar-igual|deshacer-pago|marcar|precio|guardar-precio|quitar-precio|guardar-contacto|editar-alu|guardar-alu|guardar-tarifa|activo|nuevo|crear-alumno|crear-otro|datos-pago|guardar-datos-pago|gasto|guardar-gasto|deshacer-gasto|logo-quitar|guardar-ajustes|importar|confirm-importar|rep-aprobar|rep-ok|rep-ajustar|rep-rechazar|rep-no|rech-ok|rech-no|nb-recuperar)$/;
 const diaMes=iso=>{const f=iso.split('-');return +f[2]+' de '+MESL[+f[1]-1].toLowerCase();};
 const mesPorPagar=()=>MESL[+plan().cubierta.slice(5,7)%12].toLowerCase(); // el que sigue al último cubierto
 const pagoPilasHref=()=>waHref(OPINION_WA,'¡Epa! Les escribo por el pago de Pilas de '+mesPorPagar()+' de '+ACAD()+'.');
@@ -2877,9 +2920,10 @@ async function nbPrimeraVez(){
 }
 const mayus=t=>t.charAt(0).toUpperCase()+t.slice(1);
 function textoErrSh(m){return ({SIN_RED:'sin internet. Lo que anotes se sube cuando vuelva.',RED:'no pude hablar con el servidor. Lo intento de nuevo.',
-  MUCHOS:'hay muchos borrados sin subir y no los subí por seguridad. En Ajustes puedes subirlos o descartarlos.',SESION:'tu sesión se cerró. Entra de nuevo con tu correo: lo anotado no se pierde.',
+  MUCHOS:'hay muchos borrados sin subir y no los subí por seguridad. En Ajustes puedes subirlos o recuperar lo borrado.',SESION:'tu sesión se cerró. Entra de nuevo con tu correo: lo anotado no se pierde.',
   SOLO_VER:'la academia está en «solo ver». Lo anotado en este teléfono se sube cuando vuelva a la normalidad.',
-  PERMISO:'el servidor no te dejó guardar. Puede que ya no estés en esta academia.',SERVIDOR:'el servidor rechazó un cambio. Revisa en Ajustes.'})[m]||('no se pudo guardar ('+m+').');}
+  PERMISO:'el servidor no te dejó guardar. Puede que ya no estés en esta academia.',SERVIDOR:'el servidor falló y no guardó los cambios. Siguen en este teléfono y lo intento de nuevo.',
+  RECHAZO:textoRech()})[m]||('no se pudo guardar ('+m+').');}
 function pintarEstadoSh(){try{pintarSello();}catch(e){}if(tab==='ini'&&!shCorriendo)try{pintarInicio();}catch(e){}if($('shEstado'))$('shEstado').textContent=textoEstadoSh();}
 function textoEstadoSh(){if(shCorriendo)return 'Guardando en el servidor…';
   if(shEst.error)return 'Problema: '+textoErrSh(shEst.error)+(shEst.pend?' Cambios sin subir: '+shEst.pend+'.':'');
@@ -2887,6 +2931,7 @@ function textoEstadoSh(){if(shCorriendo)return 'Guardando en el servidor…';
   if(shEst.ultimo){const d=new Date(shEst.ultimo);return 'Todo guardado en el servidor ('+hora12(d)+').';}return 'Conectado.';}
 function tipSh(){if(!nbAcad||(!shEst.error&&!shEst.pend)||(shEst.error==='SIN_RED'&&!shEst.pend))return '';
   if(shEst.error==='SESION')return `<button class="tip" data-act="nb-entrar"><span class="ico">${ic('bell')}</span><span><b>Entra de nuevo</b><span class="t">${esc(mayus(textoErrSh('SESION')))}</span></span></button>`;
+  if(shEst.error==='RECHAZO'){const l=rechazados();return `<button class="tip" data-act="rech"><span class="ico">${ic('bell')}</span><span><b>${l.length===1?'No se pudo guardar un cambio':'No se pudieron guardar '+l.length+' cambios'}</b><span class="t">${esc(mayus(textoRech()))} Toca para corregirlo.</span></span></button>`;}
   return `<button class="tip" data-act="sh-sync"><span class="ico">${ic('bell')}</span><span><b>${shEst.pend?shEst.pend+(shEst.pend===1?' cambio sin subir':' cambios sin subir'):'No pude hablar con el servidor'}</b><span class="t">${esc(textoErrSh(shEst.error||'SIN_RED'))} Toca para reintentar.</span></span></button>`;}
 function nbEscuchar(){
   if(nbCanal||!nbAcad)return;
@@ -3129,9 +3174,64 @@ async function quitarDelEquipo(v){
   const {error}=await q;if(error){err(textoErrAuth(error));return;}
   toast('Listo');abrirEquipo();
 }
-function descartarPendientes(){
-  abrir(`<h2 id="sheetTitle">¿Descartar los cambios sin subir?</h2><div class="muted" style="margin:6px 0 4px">Se borra lo que este teléfono no ha podido subir (${shEst.pend} cambio(s)) y se trae lo que hay en el servidor.</div><button class="btn warn" data-act="nb-descartar-ya">Sí, descartar</button><button class="btn sec" data-act="ajustes">Volver</button>`);}
-async function descartarYa(){cerrar();toast('Trayendo lo del servidor…');guardarBase(null);try{await shSync(true);toast('✓ Listo');}catch(e){}}
+// Lo que el servidor rechazó, con nombre y apellido: qué es, por qué y cómo corregirlo
+function rechazados(){
+  const R=rechs(),out=[],porSid=(l,sid)=>S[l].find(x=>x.sid===sid);
+  Object.keys(R).forEach(k=>{const c=R[k].c;if(c==='ESPERA')return;const i=k.indexOf(':'),t=i<0?k:k.slice(0,i),id=k.slice(i+1);
+    if(t==='ing'){const x=porSid('ingresos',id);if(x)out.push({k,c,v:x.monto,que:'Pago de '+money(x.monto)+' de '+x.alumno,sub:x.concepto+' · '+fechaMov2(x.fecha)});}
+    else if(t==='gas'){const x=porSid('gastos',id);if(x)out.push({k,c,v:x.monto,tope:TOPE_GASTO,que:'Gasto de '+money(x.monto),sub:(x.descripcion||x.categoria)+' · '+fechaMov2(x.fecha)});}
+    else if(t==='alu'){const x=porSid('alumnos',id);if(x)out.push({k,c,v:+x.tarifa,que:'Mensualidad de '+money(+x.tarifa)+' de '+x.nombre,sub:R[k].nuevo?'Sus pagos esperan a que la corrijas. Si lo quitas, quedan con su nombre':''});}
+    else if(t==='pre'||t==='marca'){const [sid,ym]=id.split('|'),a=porSid('alumnos',sid),p=a&&t==='pre'?S.precios[a.nombre+'|'+ym]:null;if(a)out.push({k,c,v:p?p.precio:0,que:p?'Precio especial de '+money(p.precio)+' de '+a.nombre:'La marca del mes de '+a.nombre,sub:MESL[+ym.slice(5)-1]+' '+ym.slice(0,4)});}
+    else out.push({k,c,v:0,que:'Los ajustes de la academia',sub:'Vuelve a guardarlos'});});
+  out.forEach(x=>{x.alto=x.v>(x.tope||TOPE);});
+  return out;
+}
+const fechaMov2=iso=>{const f=String(iso).split('-');return +f[2]+' de '+(MESL[+f[1]-1]||'').toLowerCase();};
+function textoRech(){const l=rechazados();return l.length?(l[0].que.charAt(0).toLowerCase()+l[0].que.slice(1))+(l.length>1?' y '+(l.length-1)+' más':'')+(l.length>1?' no se guardaron':' no se guardó')+(l[0].alto?': el monto es demasiado alto':'')+'. Lo demás sí.':'';}
+function abrirRech(){
+  const l=rechazados();if(!l.length){cerrar();return;}
+  abrir(`<h2 id="sheetTitle">Falta corregir ${l.length===1?'un cambio':l.length+' cambios'}</h2><div class="muted" style="margin:6px 0 4px">Está solo en este teléfono. Todo lo demás que anotaste ya se guardó.</div>
+${l.map((x,i)=>`<div class="card"><b>${esc(x.que)}</b><div class="muted">${esc(x.sub)}</div>
+${x.alto?`<label class="f" for="rcM${i}">¿Cuánto era?</label><div class="money"><span>$</span><input id="rcM${i}" type="text" inputmode="decimal" placeholder="40"></div><button class="btn" data-act="rech-ok" data-k="${esc(x.k)}" data-i="${i}">Guardar monto</button>`:`<div class="muted" style="margin-top:6px">El servidor no lo aceptó (código ${esc(x.c)}).</div>`}
+<button class="btn lk mal" data-act="rech-no" data-k="${esc(x.k)}">${!rechs()[x.k].nuevo?'Dejarlo como estaba':x.k.startsWith('alu:')?'Quitar este alumno':'Borrar solo este'}</button></div>`).join('')}
+<button class="btn sec" data-act="cerrar">Ahora no</button>`);
+}
+// Una subida en marcha trae su propia lista de rechazados: se espera a que termine para no pisar lo que se corrige
+async function quieta(){for(let i=0;shCorriendo&&i<150;i++)await new Promise(f=>setTimeout(f,100));if(shCorriendo)err('Todavía estoy guardando. Prueba en un momento');return !shCorriendo;}
+async function corregirRech(k,i){
+  const txt=$('rcM'+i).value;if(!await quieta())return;
+  const x=rechazados().find(y=>y.k===k);if(!x){abrirRech();return;}
+  const v=num(txt);if(!(v>0)){err('Escribe el monto');return;}if(muyAlto(v,x.tope))return;
+  const t=k.slice(0,k.indexOf(':')),id=k.slice(k.indexOf(':')+1);
+  if(t==='ing'){const r=S.ingresos.find(y=>y.sid===id);r.monto=v;if(r.tasa)r.bs=r2(v*r.tasa);}
+  else if(t==='gas')S.gastos.find(y=>y.sid===id).monto=v;
+  else if(t==='alu')S.alumnos.find(y=>y.sid===id).tarifa=v;
+  else if(t==='pre'){const [sid,ym]=id.split('|');S.precios[S.alumnos.find(a=>a.sid===sid).nombre+'|'+ym].precio=v;}
+  finRech('✓ Corregido: '+money(v));
+}
+// Quita solo ese cambio. Si era nuevo se borra de aquí; si cambiaba algo que ya estaba, vuelve lo del servidor.
+async function quitarRech(k){
+  if(!await quieta())return;
+  const R=rechs(),r=R[k];if(!r){abrirRech();return;}
+  const i=k.indexOf(':'),t=k.slice(0,i),id=k.slice(i+1),fuera=(X,l)=>{X[l]=X[l].filter(x=>x.sid!==id);};
+  if(t==='alu'&&r.nuevo){ // sus pagos no se pierden: quedan con su nombre
+    const a=S.alumnos.find(x=>x.sid===id);
+    if(a)['marcas','precios'].forEach(c=>[S,nbBase].forEach(X=>Object.keys(X[c]).forEach(z=>{if(z.slice(0,z.lastIndexOf('|'))===a.nombre)delete X[c][z];})));
+    fuera(S,'alumnos');fuera(nbBase,'alumnos');
+  }else if((t==='ing'||t==='gas')&&r.nuevo){const l=t==='ing'?'ingresos':'gastos';fuera(S,l);fuera(nbBase,l);}
+  else if(t==='pre'||t==='marca'){const [sid,ym]=id.split('|'),a=S.alumnos.find(x=>x.sid===sid),c=t==='pre'?'precios':'marcas';if(a)[S,nbBase].forEach(X=>{delete X[c][a.nombre+'|'+ym];});}
+  if(!(t==='alu'&&r.nuevo))delete R[k];else Object.keys(R).forEach(z=>{if(z===k||/^(marca|pre):/.test(z)&&z.includes(id))delete R[z];});
+  ultimo=null;ultimoGasto=null;guardarBase(nbBase);finRech('✓ Listo');
+}
+function finRech(t){guardar();cerrar();refrescar();toast(t);shSync(true).then(()=>{if(rechazados().length&&!document.querySelector('.sheet.on'))abrirRech();});}
+// Muchos borrados de golpe: vuelve lo borrado, y lo que se anotó después se queda
+function recuperarBorrados(){
+  const hay=l=>new Set(S[l].map(x=>x.sid));
+  ['alumnos','ingresos','gastos'].forEach(l=>{const h=hay(l);nbBase[l].forEach(x=>{if(!h.has(x.sid))S[l].push(copia(x));});});
+  const nom={};S.alumnos.forEach(a=>{nom[a.sid]=a.nombre;});
+  ['marcas','precios'].forEach(c=>nbBase.alumnos.forEach(a=>Object.keys(nbBase[c]).forEach(k=>{const i=k.lastIndexOf('|');if(k.slice(0,i)===a.nombre){const z=nom[a.sid]+k.slice(i);if(S[c][z]===undefined)S[c][z]=copia(nbBase[c][k]);}})));
+  guardar();cerrar();refrescar();toast('✓ Volvió lo borrado');shSync(true);
+}
 function subirMasivo(){permitirMasivo();shSync(true);volverAjustes();}
 // Cada guardado se sube solo; al volver a la app, cada minuto y cuando otro anota algo, se trae lo nuevo.
 const guardarLocal=guardar;
@@ -3185,7 +3285,7 @@ function guardarAlumno(n){
   const a=S.alumnos.find(x=>x.nombre===n);if(!a)return;
   const nuevo=$('eaNom').value.trim().replace(/\s+/g,' '),t=num($('eaTar').value),wa=$('eaWa').value.trim(),alta=$('eaAlta').value,act=$('eaAct').classList.contains('on');
   if(!nuevo){err('Escribe el nombre');return;}
-  if(!(t>0)){err('Escribe la mensualidad');return;}
+  if(!(t>0)){err('Escribe la mensualidad');return;}if(muyAlto(t))return;
   if(wa&&waNum(wa).length<10){err('Revisa el número (ej. 0414 123 4567 o +58 414 1234567)');return;}
   if(nuevo!==n&&S.alumnos.some(x=>x!==a&&x.nombre.toLowerCase()===nuevo.toLowerCase())){err('Ya hay un alumno que se llama así');return;}
   const fam=feLeer();if(fam===null)return;feAplicar(fam);
@@ -3292,8 +3392,10 @@ document.addEventListener('click',e=>{
     case 'eq-quitar':quitarDelEquipo(v);break;
     case 'nb-salir':salirCuenta(false);break;
     case 'nb-salir-ya':salirCuenta(true);break;
-    case 'nb-descartar':descartarPendientes();break;
-    case 'nb-descartar-ya':descartarYa();break;
+    case 'nb-recuperar':recuperarBorrados();break;
+    case 'rech':abrirRech();break;
+    case 'rech-ok':corregirRech(el.dataset.k,el.dataset.i);break;
+    case 'rech-no':quitarRech(el.dataset.k);break;
     case 'nb-masivo':subirMasivo();break;
     case 'nb-entrar':lg.email=nbAcad?nbAcad.email:'';mostrarLogin('correo');break;
     case 'lg-entrar':lgEntrar();break;
