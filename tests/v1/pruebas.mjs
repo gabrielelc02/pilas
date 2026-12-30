@@ -1164,7 +1164,7 @@ PRUEBAS.fallas = async () => {
   await D.ctx.route('**/rpc/reportar_falla', r => { av.push(r.request().postDataJSON().p); return r.fulfill({ status: responde, body: '' }); });
   const limpiar = () => p.evaluate(() => { localStorage.removeItem(K_SRV + '-fallas'); localStorage.removeItem(K_SRV + '-fallas-hoy'); });
   await limpiar();
-  await p.evaluate(() => { S.alumnos.push({ nombre: 'Zoraida Ñáñez', tarifa: 77, activo: true, tipo: 'Mensual', alta: ymDe(MES_HOY), whatsapp: '04141234567', familia: 'Ñáñez' }); guardar(); refrescar(); ir('cob'); });
+  await p.evaluate(() => { S.alumnos.push({ nombre: 'Zoraida Ñáñez', tarifa: 77, activo: true, tipo: 'Mensual', alta: ymDe(MES_HOY), whatsapp: '04141234567', familia: 'Ñáñez' }); guardar(); filtroAlu = 'act'; $('busLista').value = ''; cerrar(); refrescar(); ir('cob'); });
   // Un error que trae el nombre del alumno en el mensaje, como los hace el navegador
   await p.evaluate(() => { window.__v = verAlumno; verAlumno = () => { const o = {}; o.marcas['Zoraida Ñáñez|2026-12'].tipo; }; });
   await p.evaluate(() => { ir('alu'); });
