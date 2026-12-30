@@ -1216,6 +1216,92 @@ PRUEBAS.noDebeMas = async () => {
   revisar(es(await est(A, 'Medio Uno'), 'ok', 0) && es(await est(A, 'Medio Tres'), 'ok', 0), 'el ayudante lo ve igual');
 };
 
+// Los avisos de fallas se interceptan aquí: se revisa qué sale del teléfono sin llenar el servidor de avisos de mentira
+PRUEBAS.fallas = async () => {
+  const sw = fs.readFileSync(path.join(RAIZ, 'v1/sw.js'), 'utf8').match(/pilas-v1-(\d+)/)[1], js = fs.readFileSync(path.join(RAIZ, 'v1/fallas.js'), 'utf8'), html = fs.readFileSync(path.join(RAIZ, 'v1/index.html'), 'utf8');
+  revisar(js.includes('VERSION=' + sw + ';'), 'fallas.js y sw.js tienen el mismo número de versión', sw);
+  revisar([...js.matchAll(/sb_publishable_[\w-]+|https:\/\/\w+\.supabase\.co/g)].every(m => html.includes(m[0])), 'fallas.js avisa a los mismos servidores que usa la app');
+  const p = D.page, av = []; let responde = 204;
+  await D.ctx.route('**/rpc/reportar_falla', r => { av.push(r.request().postDataJSON().p); return r.fulfill({ status: responde, body: '' }); });
+  const limpiar = () => p.evaluate(() => { localStorage.removeItem(K_SRV + '-fallas'); localStorage.removeItem(K_SRV + '-fallas-hoy'); });
+  await limpiar();
+  await p.evaluate(() => { S.alumnos.push({ nombre: 'Zoraida Ñáñez', tarifa: 77, activo: true, tipo: 'Mensual', alta: ymDe(MES_HOY), whatsapp: '04141234567', familia: 'Ñáñez' }); guardar(); filtroAlu = 'act'; $('busLista').value = ''; cerrar(); refrescar(); ir('cob'); });
+  // Un error que trae el nombre del alumno en el mensaje, como los hace el navegador
+  await p.evaluate(() => { window.__v = verAlumno; verAlumno = () => { const o = {}; o.marcas['Zoraida Ñáñez|2026-12'].tipo; }; });
+  await p.evaluate(() => { ir('alu'); });
+  await toca(D, '#listaAlu [data-n="Zoraida Ñáñez"]');
+  await hasta(() => av.length === 1, 5000);
+  revisar(av.length === 1 && av[0].tipo === 'codigo' && av[0].codigo === 'DATO_VACIO' && av[0].pantalla === 'alumnos', 'un botón que se rompe manda un aviso con la pantalla', av);
+  revisar(await p.evaluate(() => /Nos llega un aviso/.test($('toastTxt').textContent)), 'y a la persona se le dice');
+  await toca(D, '#listaAlu [data-n="Zoraida Ñáñez"]'); await esperar(600);
+  revisar(av.length === 1, 'la misma falla no se repite el mismo día', av.length);
+  await p.evaluate(() => { verAlumno = window.__v; });
+  D.errores = []; // estos errores son a propósito
+  // Mensajes de todo tipo, con datos adentro
+  await p.evaluate(() => {
+    const d = 'Zoraida Ñáñez 04141234567 zoraida@correo.com $77';
+    falla('guardar', { code: '23505', message: 'duplicate key (nombre)=(' + d + ')', details: d, hint: d });
+    falla('excel', new Error(d)); falla('entrar', { code: d, message: d, status: 500 }); falla('borrar', d);
+    falla('familia', Object.assign(new TypeError(d), { stack: 'TypeError: ' + d + '\n at x (' + location.origin + '/v1/#f=' + 'a'.repeat(64) + ':12:5)' }));
+  });
+  await hasta(() => av.length === 6, 5000);
+  revisar(av.length === 6 && !/zoraida|ñáñez|0414|correo|\b77\b|aaaa/i.test(JSON.stringify(av)), 'ningún aviso lleva nombres, teléfonos, correos, montos ni links', av);
+  revisar(av[1].codigo === '23505' && av[3].codigo === 'HTTP_500' && av[5].donde === 'index.html:12:5', 'pero sí el código y la línea', av);
+  // Lo que no es una falla de Pilas
+  await p.evaluate(() => { falla('guardar', new TypeError('Failed to fetch')); falla('entrar', new TypeError('Load failed')); setTimeout(() => { throw Object.assign(new Error('x'), { stack: 'Error: x\n at chrome-extension://abc/a.js:1:1' }); }, 0); });
+  await esperar(500); D.errores = [];
+  revisar(av.length === 6, 'sin internet o por una extensión del navegador no se avisa', av.slice(6));
+  // Si el servidor no responde, el aviso espera guardado
+  responde = 503; await p.evaluate(() => falla('excel', { code: '57014' })); await hasta(() => av.length === 7, 4000); await esperar(300);
+  revisar(await p.evaluate(() => JSON.parse(localStorage.getItem(K_SRV + '-fallas')).length) === 1, 'si no se pudo mandar, queda guardado');
+  responde = 204; await p.evaluate(() => falla('excel', { code: '57015' })); await hasta(() => p.evaluate(() => JSON.parse(localStorage.getItem(K_SRV + '-fallas')).length === 0), 5000);
+  revisar(av.length === 9, 'y sale en el próximo intento', av.length);
+  await limpiar(); await D.ctx.unroute('**/rpc/reportar_falla');
+  if (process.env.PILAS_SIN_MIGRACION) return;
+  const s = await p.evaluate(async () => { const f = { tipo: 'codigo', codigo: 'JSON', donde: 'index.html:1:1', pantalla: 'inicio', version: 1, equipo: 'Otro', navegador: 'Otro' }, m = async x => (await sb.rpc('reportar_falla', { p: x })).error?.message || 'bien';
+    return { real: await m(f), nombre: await m({ ...f, codigo: 'Zoraida Ñáñez' }), donde: await m({ ...f, donde: 'Zoraida debe' }), leer: (await sb.from('fallas').select('*')).error ? 'error' : 'leyó' }; });
+  revisar(s.real === 'bien' && s.nombre === 'FALLA' && s.donde === 'FALLA' && s.leer === 'error', 'el servidor rechaza textos libres y nadie puede leer los avisos', s);
+};
+
+// La casilla está apagada mientras los textos sean un borrador: aquí se enciende solo en el teléfono de prueba
+PRUEBAS.terminos = async () => {
+  const p0 = D.page;
+  revisar(await p0.evaluate(() => TERM === null || !!TERMINOS), 'sin textos aprobados, no se le pide nada a nadie');
+  const ctx = await nuevoContexto(), p = await ctx.newPage(), t = { ctx, page: p, email: INTRUSO, errores: [] }; clientes.push(t); p.on('pageerror', e => t.errores.push(String(e.message)));
+  let filas = [], pedidos = [], altas = 0, cae = false;
+  await ctx.route('**/rest/v1/terminos_aceptados*', r => cae ? r.fulfill({ status: 500, body: '{}' }) : r.fulfill({ json: filas }));
+  await ctx.route('**/rpc/aceptar_terminos', r => { pedidos.push(r.request().postDataJSON().p_version); filas = [{ version: 'prueba' }]; return r.fulfill({ status: 204, body: '' }); });
+  await ctx.route('**/rpc/reportar_falla', r => r.fulfill({ status: 204, body: '' }));
+  await ctx.route('**/auth/v1/signup*', r => { altas++; return r.fulfill({ json: { id: '00000000-0000-4000-8000-000000000009', email: INTRUSO, identities: [{ id: 'x' }] } }); });
+  await ctx.addInitScript(() => localStorage.setItem('pilas-prueba-terminos', JSON.stringify({ version: 'prueba', terminos: '#t', privacidad: '#p' })));
+  await p.goto(base + '/v1/'); await p.waitForFunction(() => typeof sb !== 'undefined');
+  await toca(t, '[data-v="registro"]'); await p.locator('#lgEmail').fill(INTRUSO); await p.locator('#lgPass').fill('una-clave-larga');
+  revisar(!await p.locator('#lgTerm').isChecked(), 'la casilla sale sin marcar');
+  await toca(t, '[data-act="lg-registrar"]'); await esperar(300);
+  revisar(altas === 0 && /marca la casilla/.test(await p.locator('#toastTxt').innerText()), 'sin marcarla no se crea la cuenta');
+  await p.locator('#lgTerm').check(); if (!await p.locator('#lgPass').inputValue()) await p.locator('#lgPass').fill('una-clave-larga');
+  await toca(t, '[data-act="lg-registrar"]'); await hasta(() => altas === 1, 5000);
+  revisar(altas === 1 && await hasta(async () => /Confirma/.test(await p.locator('#login h1').innerText()), 5000), 'marcada, la cuenta se crea');
+  // Al entrar por primera vez en ese teléfono queda anotado, sin preguntar otra vez
+  const entra = () => p.evaluate(async ([e, c]) => { salirCuenta = () => { }; abrirBienvenida = () => { window.__bien = 1; }; lg.email = e; await sb.auth.signInWithPassword({ email: e, password: c }); await lgAcademias(); return lg.paso; }, [INTRUSO, CLAVE]);
+  let paso = await entra();
+  revisar(paso !== 'terminos' && pedidos.join() === 'prueba', 'al entrar queda anotada la versión que aceptó', { paso, pedidos });
+  // Quien ya tenía cuenta
+  filas = []; pedidos = []; await p.evaluate(() => localStorage.removeItem(K_TERM)); paso = await entra();
+  revisar(paso === 'terminos' && await p.locator('#lgTerm').isVisible(), 'a quien ya tenía cuenta se le piden al entrar', paso);
+  await toca(t, '[data-act="lg-terminos"]'); await esperar(200); revisar(!pedidos.length, 'sin marcar no sigue');
+  await p.locator('#lgTerm').check(); await toca(t, '[data-act="lg-terminos"]');
+  revisar(await hasta(() => p.evaluate(() => lg.paso !== 'terminos' && !lg.ocupado), 8000) && pedidos.length === 1, 'al aceptar, sigue a su academia', pedidos);
+  // Si el servidor falla, nadie se queda afuera
+  cae = true; await p.evaluate(() => localStorage.removeItem(K_TERM)); paso = await entra();
+  revisar(paso !== 'terminos', 'si el servidor falla, deja pasar y pregunta la próxima vez', paso);
+  await cerrarTel(t);
+  if (process.env.PILAS_SIN_MIGRACION) return;
+  const s = await p0.evaluate(async () => ({ bien: (await sb.rpc('aceptar_terminos', { p_version: 'prueba' })).error?.message || 'bien', directo: (await sb.from('terminos_aceptados').insert({ usuario_id: nbUid, version: 'x' })).error ? 'error' : 'entró', mio: (await sb.from('terminos_aceptados').select('*')).data.length }));
+  const otro = await A.page.evaluate(async yo => (await sb.from('terminos_aceptados').select('*').eq('usuario_id', yo)).data.length, await p0.evaluate(() => nbUid));
+  revisar(s.bien === 'bien' && s.directo === 'error' && s.mio >= 1 && otro === 0, 'el servidor pone la fecha y cada quien ve solo lo suyo', { s, otro });
+};
+
 // Fin de la prueba gratis, «solo ver» y Excel. El plan se simula en el teléfono; el bloqueo del servidor se prueba con SQL.
 PRUEBAS.cobro = async () => {
   await vaciarTodo(D); await sembrar(D, 6, 8, { marcas: 2, precios: 2 }); await sincronizar(D); await sincronizar(A);
@@ -1338,7 +1424,7 @@ PRUEBAS.ataques = async () => {
 };
 
 // ---------- Correr ----------
-const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'quienDebe', 'noDebeMas', 'cobro', 'duenoNuevo', 'bienvenida', 'ataques', 'borrarTodo', 'limpiar'];
+const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'quienDebe', 'noDebeMas', 'cobro', 'duenoNuevo', 'bienvenida', 'ataques', 'fallas', 'terminos', 'borrarTodo', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;
