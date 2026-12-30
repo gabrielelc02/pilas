@@ -3,7 +3,7 @@
 // traer un nombre adentro: solo salen un código de la lista de abajo, el archivo y la línea, la pantalla y el tipo de equipo.
 // La app lo usa con PilasFallas.avisa(tipo, error). Va antes que lo demás para enterarse también si la app no abre.
 {
-const VERSION=120; // igual al número de caché de sw.js (lo revisan las pruebas): dice a qué versión pertenece la línea
+const VERSION=121; // igual al número de caché de sw.js (lo revisan las pruebas): dice a qué versión pertenece la línea
 const PRU=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||/^\?pruebas\b/.test(location.search);
 const K=PRU?'pilas-v1':'pilas-v1-real',COLA=K+'-fallas',HOY=K+'-fallas-hoy';
 const [URL_,CLAVE]=PRU?['https://tuezazruhcixtoopdlve.supabase.co','sb_publishable_tpEmdp1imYdUz_2goMnFyw_Wkj3U7-f']:['https://lcckqtpyzxelwttujnxz.supabase.co','sb_publishable_ynyYm1FHgYFLp6Xpp4zepQ_WDalcXsr'];
@@ -24,7 +24,7 @@ function codigo(e){
 }
 // "at guardar (https://…/v1/index.html:2700:15)" → "index.html:2700:15". Solo archivos de Pilas; sin la dirección, que puede traer el link de una familia
 function donde(e){
-  const l=[],r=/\/v1\/(?:(index\.html|fallas\.js|bienvenida\.js|importar\.js|supabase\.js|sw\.js))?(?:[?#][^\s:)]*)?:(\d+):(\d+)/g;let m;
+  const l=[],r=/\/v1\/(?:(index\.html|fallas\.js|bienvenida\.js|importar\.js|excel\.js|supabase\.js|sw\.js))?(?:[?#][^\s:)]*)?:(\d+):(\d+)/g;let m;
   const t=String(e&&e.stack||'');while((m=r.exec(t))&&l.length<3)l.push((m[1]||'index.html')+':'+m[2]+':'+m[3]);
   return l.join(' < ');
 }

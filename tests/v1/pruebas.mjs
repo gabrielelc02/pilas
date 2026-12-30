@@ -19,7 +19,7 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const CLAVE = process.env.PILAS_PRUEBA_CLAVE;
 if (!CLAVE) { console.error('Falta PILAS_PRUEBA_CLAVE'); process.exit(2); }
 const DUENO = 'prueba-dueno@pilas.test', AYUDANTE = 'prueba-ayudante@pilas.test', INTRUSO = 'prueba-intruso@pilas.test';
-const ACADEMIA = 'Pruebas automáticas';
+const ACADEMIA = process.env.PILAS_ACADEMIA || 'Pruebas automáticas'; // otra academia: para no chocar con una corrida en marcha
 const SB_URL = 'https://tuezazruhcixtoopdlve.supabase.co', SB_KEY = 'sb_publishable_tpEmdp1imYdUz_2goMnFyw_Wkj3U7-f';
 const MONOS = +(process.env.PILAS_MONOS || 500);
 const SOLO = process.argv.slice(2);
@@ -172,7 +172,7 @@ async function preparar() {
   await d.page.evaluate(async ([id, em]) => { await sb.from('invitaciones').upsert({ academia_id: id, email: em, rol: 'ayudante' }, { onConflict: 'academia_id,email' }); }, [a.academia_id, AYUDANTE]);
   await entrarAcademia(d);
   await vaciarTodo(d);
-  await d.page.evaluate(() => { S.ajustes.academia = 'Pruebas automáticas'; S.ajustes.datosPago = 'Zelle: pruebas@pilas.test'; S.ajustes.descuentoPct = 0; S.ajustes.descuentoMetodos = []; S.ajustes.tasaFuente = 'dolar'; S.ajustes.emoji = '🧪'; guardar(); }); // los toques al azar dejan ajustes cambiados
+  await d.page.evaluate(() => { S.ajustes.academia = nbAcad.nombre; S.ajustes.datosPago = 'Zelle: pruebas@pilas.test'; S.ajustes.descuentoPct = 0; S.ajustes.descuentoMetodos = []; S.ajustes.tasaFuente = 'dolar'; S.ajustes.emoji = '🧪'; guardar(); }); // los toques al azar dejan ajustes cambiados
   await sincronizar(d);
   const h = await telefono(AYUDANTE);
   const ah = h.academias.find(x => x.nombre === ACADEMIA);
@@ -280,7 +280,7 @@ PRUEBAS.entrar = async () => {
   await page.press('#lgPass', 'Enter');
   const paso = await hasta(() => page.evaluate(() => typeof conectado === 'function' && conectado() ? 'dentro' : (document.querySelector('#login.on [data-act="lg-elegir"]') ? 'elegir' : null)), 20000);
   if (paso === 'elegir') { await page.locator('[data-act="lg-elegir"]', { hasText: ACADEMIA }).click(); }
-  revisar(await hasta(() => page.evaluate(() => typeof conectado === 'function' && conectado() && nbAcad.nombre === 'Pruebas automáticas'), 25000), 'con correo y contraseña entra a su academia');
+  revisar(await hasta(() => page.evaluate(n => typeof conectado === 'function' && conectado() && nbAcad.nombre === n, ACADEMIA), 25000), 'con correo y contraseña entra a su academia');
   await cerrarTel(t);
 };
 
@@ -947,7 +947,7 @@ PRUEBAS.revision = async () => {
 };
 
 // Toques al azar en los dos teléfonos a la vez, como un niño con el teléfono
-const NO_TOCAR = /^(nb-salir|nb-salir-ya|nb-entrar|lg-|vaciar|confirm-vaciar|importar|confirm-importar|restaurar|confirm-restaurar|respaldo|instalar|instalar-ya|como-excel)/;
+const NO_TOCAR = /^(nb-salir|nb-salir-ya|nb-entrar|lg-|vaciar|confirm-vaciar|importar|confirm-importar|restaurar|confirm-restaurar|respaldo|excel|instalar|instalar-ya|como-excel)/;
 async function mono(t, n, semilla) {
   let x = semilla; const azar = k => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x % k; };
   const vistos = {};
@@ -1091,6 +1091,7 @@ PRUEBAS.borrarTodo = async () => {
   revisar(await boton.isDisabled(), 'sin escribir el nombre no se puede borrar');
   await D.page.fill('#vaNom', 'otra cosa'); revisar(await boton.isDisabled(), 'con otro nombre tampoco');
   await D.page.fill('#vaNom', ACADEMIA.toUpperCase()); revisar(await boton.isEnabled(), 'con el nombre sí, aunque vaya en mayúsculas');
+  await D.page.waitForFunction(() => !shCorriendo); // mientras guarda, el botón pide esperar
   await Promise.all([D.page.waitForNavigation({ timeout: 60000 }), boton.click()]);
   await D.page.waitForFunction(() => typeof conectado === 'function' && conectado(), null, { timeout: 30000 });
   await sincronizar(D);
@@ -1255,6 +1256,54 @@ PRUEBAS.terminos = async () => {
   revisar(s.bien === 'bien' && s.directo === 'error' && s.mio >= 1 && otro === 0, 'el servidor pone la fecha y cada quien ve solo lo suyo', { s, otro });
 };
 
+// Fin de la prueba gratis, «solo ver» y Excel. El plan se simula en el teléfono; el bloqueo del servidor se prueba con SQL.
+PRUEBAS.cobro = async () => {
+  await vaciarTodo(D); await sembrar(D, 6, 8, { marcas: 2, precios: 2 }); await sincronizar(D); await sincronizar(A);
+  const real = await D.page.evaluate(async () => { const { data, error } = await sb.rpc('mi_plan', { p_academia: nbAcad.id }); return error ? error.code : data.estado; });
+  if (real === 'PGRST202') console.log('  (el servidor todavía no tiene mi_plan: se revisa solo la app)');
+  else {
+    const m = await D.page.evaluate(async () => { const r = async p => { const x = await p; return x.error ? 'error' : (x.data || []).length; };
+      return [await r(sb.from('suscripciones').select('*')), await r(sb.from('suscripciones').update({ exenta: true }).eq('academia_id', nbAcad.id).select()), await r(sb.rpc('mi_plan', { p_academia: '00000000-0000-0000-0000-000000000000' }))]; });
+    revisar(m.every(x => x === 'error'), 'el dueño no puede tocar su plan ni ver uno ajeno', m);
+  }
+  const poner = async (t, pl) => { await t.page.unroute('**/rpc/mi_plan').catch(() => { }); await t.page.route('**/rpc/mi_plan', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(pl) })); await t.page.evaluate(async () => { cerrar(); ocultarToast(); ir('ini'); await leerPlan(); pintarInicio(); }); };
+  const F = { precio: 15, cubierta: '2027-02-28', limite: '2027-03-15' }, ini = t => t.page.locator('#v-ini').innerText(), pag = D.page;
+  await poner(D, { ...F, estado: 'prueba' });
+  await pag.evaluate(() => abrirAjustes());
+  revisar(/Gratis hasta el 28 de febrero/.test(await pag.locator('.sheet').innerText()), 'Ajustes dice hasta cuándo es gratis');
+  await poner(D, { ...F, estado: 'por_pagar' }); await poner(A, { ...F, estado: 'por_pagar' });
+  revisar(/Falta tu pago de Pilas de marzo/.test(await ini(D)) && /15 de marzo/.test(await ini(D)), 'el dueño ve qué falta y hasta cuándo');
+  revisar(!/pago de Pilas/.test(await ini(A)), 'el ayudante no ve la deuda de la academia');
+  await toca(D, '#v-ini [data-tab="reg"]'); revisar(await pag.evaluate(() => tab === 'reg'), 'por pagar, todavía se anota');
+  for (const t of [D, A]) {
+    await poner(t, { ...F, estado: 'solo_ver' });
+    revisar(/solo ver/.test(await ini(t)), 'sale el aviso de «solo ver»');
+    const antes = await foto(t);
+    for (const s of ['#v-ini [data-tab="reg"]', '#v-ini [data-act="gasto"]']) { await toca(t, s); revisar(/solo ver/i.test(await t.page.locator('.sheet.on').innerText()) && await t.page.evaluate(() => tab === 'ini'), 'no deja anotar: ' + s); await t.page.evaluate(() => cerrar()); }
+    await t.page.evaluate(() => { ir('alu'); verAlumno(D.alumnos[1].nombre); });
+    revisar(await t.page.locator('.f-hero').isVisible(), 'la ficha se sigue viendo');
+    await toca(t, '.sheet [data-act="editar-alu"]'); revisar(/solo ver/i.test(await t.page.locator('.sheet.on').innerText()), 'y no se puede editar');
+    await t.page.evaluate(() => { cerrar(); ir('ini'); });
+    revisar(await foto(t) === antes, 'nada cambió');
+  }
+  await toca(A, '#v-ini [data-act="plan"]'); revisar(!/\$/.test(await A.page.locator('.sheet.on').innerText()), 'al ayudante no le habla de plata');
+  // Lo que quedó sin subir no se pierde: sube al volver a la normalidad
+  await pag.evaluate(() => { S.gastos.push({ id: ++S.seq, fecha: HOY, categoria: 'Otro', descripcion: 'antes del corte', metodo: 'Zelle', monto: 7, nota: '' }); guardarLocal(); return shSync(true); });
+  await hasta(async () => (await estado(D)).error === 'SOLO_VER', 8000); const e = await estado(D); revisar(e.error === 'SOLO_VER' && e.pend === 1, 'lo pendiente espera en el teléfono', e);
+  await poner(D, { ...F, cubierta: '2027-03-31', limite: '2027-04-15', estado: 'al_dia' }); await sincronizar(D);
+  revisar((await servidor(D)).gastos.some(g => g.descripcion === 'antes del corte'), 'al pagar, sube solo');
+  // Excel
+  await pag.evaluate(() => { S.alumnos[0].nombre = '=Ñandú & <Cía> "1"'; S.ingresos.forEach(r => { if (r.alumno === 'Alumno 0') r.alumno = S.alumnos[0].nombre; }); guardar(); refrescar(); }); await sincronizar(D);
+  await pag.evaluate(() => { cerrar(); ocultarToast(); abrirAjustes(); });
+  const [bajada] = await Promise.all([pag.waitForEvent('download', { timeout: 15000 }), toca(D, '.sheet [data-act="excel"]')]);
+  const arch = path.join(process.env.PILAS_FOTOS || '/tmp', 'pilas-prueba.xlsx'); await bajada.saveAs(arch);
+  const b = fs.readFileSync(arch).toString('utf8');
+  revisar(/\.xlsx$/.test(bajada.suggestedFilename()) && ['Alumnos', 'Pagos', 'Gastos', 'Meses especiales', 'Comprobantes'].every(h => b.includes(`name="${h}"`)), 'baja un Excel con sus cinco hojas', bajada.suggestedFilename());
+  revisar(b.includes('=Ñandú &amp; &lt;Cía&gt; &quot;1&quot;') && !b.includes('<f>'), 'los nombres raros van como texto, nunca como fórmula');
+  revisar(await A.page.evaluate(() => { abrirAjustes(); const s = !document.querySelector('.sheet [data-act="excel"]'); cerrar(); return s; }), 'el ayudante no lo puede bajar');
+  for (const t of [D, A]) { await t.page.unroute('**/rpc/mi_plan').catch(() => { }); await t.page.evaluate(() => { cerrar(); ocultarToast(); return leerPlan(); }); }
+};
+
 PRUEBAS.limpiar = async () => {
   await vaciarTodo(D); await sincronizar(A);
   const s = await servidor(D);
@@ -1262,7 +1311,7 @@ PRUEBAS.limpiar = async () => {
 };
 
 // ---------- Correr ----------
-const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'quienDebe', 'noDebeMas', 'bienvenida', 'fallas', 'terminos', 'borrarTodo', 'limpiar'];
+const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'carga', 'monos', 'logo', 'acabado', 'quienDebe', 'noDebeMas', 'cobro', 'bienvenida', 'fallas', 'terminos', 'borrarTodo', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;

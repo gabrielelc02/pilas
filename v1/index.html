@@ -1074,6 +1074,7 @@ body.sin-alu .ojo-n{display:none!important}
 <script src="fallas.js"></script>
 <script src="importar.js"></script>
 <script src="bienvenida.js"></script>
+<script src="excel.js"></script>
 <script src="supabase.js"></script>
 <script>
 const LABEL={ok:'Al día',par:'Pagó menos',debe:'Debe',pausa:'No vino',gris:'Sin cobro',fut:'Próximo'};
@@ -1501,7 +1502,7 @@ function pintarInicio(){
   const pct=c.esp?Math.min(100,Math.round(c.cob/c.esp*100)):0;
   let h='';
   if(!D.alumnos.length){
-    h+=tipSh()+avisosImport();
+    h+=tipPlan()+tipSh()+avisosImport();
     h+=tarjetaTraer();
     if(WEB&&!instalada())h+='<div class="lineas">'+tipInstalar()+'</div>';
     $('v-ini').innerHTML=h;return;}
@@ -1518,7 +1519,7 @@ function pintarInicio(){
   // Solo lo que pide una acción tuya
   const pend=pendientes().length;
   if(pend)h+=`<button class="aviso-ini" data-act="ir-bandeja"><span class="av" style="background:#F3E6CC" aria-hidden="true">${ic('inbox','s')}<span class="av-e">${icon('par',24)}</span></span><span class="tx"><b>${pend===1?'Una familia mandó un pago':pend+' familias mandaron su pago'}</b><small>Por confirmar</small></span><span class="pl">Revisar</span></button>`;
-  h+=tipSh()+avisosImport();
+  h+=tipPlan()+tipSh()+avisosImport();
   // Quién falta: cada uno con su botón para cobrar
   const falta=c.deb.map(x=>[x[0],x[1],'debe']).concat(c.par.map(x=>[x[0],x[1],'par'])).sort((x,y)=>y[1].debe-x[1].debe||x[0].nombre.localeCompare(y[0].nombre));
   const antes=m-1>=M0?cobranza(m-1):null,debeAntes={};
@@ -2183,10 +2184,12 @@ ${cobros}
 <h3 class="aj-h">Tu academia</h3>
 ${ren('equipo','Equipo','Quién entra y qué puede hacer')}
 ${ren('reporte','Quién debe','La lista del mes, para verla o mandarla')}
+${!due?'':ren('excel','Descargar en Excel','Alumnos, pagos, gastos y comprobantes')}
 ${ren('respaldo','Descargar respaldo',textoResp())}
 ${!due?'':ren('importar',S.importado?'Actualizar desde el Excel':'Traer datos de un Excel',(S.importado?'Último: '+esc(fechaImp())+'. ':'')+'Reemplaza todo lo que hay en la academia')+ren('como-excel','Cómo sacar el Excel del Sheet')}
 <h3 class="aj-h">Tu cuenta</h3>
 <button class="aj-r" data-act="sh-sync"><span>${esc(nbAcad?nbAcad.email:'')}<small>${due?'Dueño':'Ayudante'} · <span id="shEstado">${esc(textoEstadoSh())}</span></small></span><b style="font-size:14px;font-weight:600">Actualizar</b></button>
+${filaPlan()}
 ${shEst.error==='MUCHOS'?ren('nb-masivo','Subir los borrados igual','','mal'):''}${shEst.pend&&shEst.error&&shEst.error!=='SIN_RED'?ren('nb-descartar','Descartar cambios sin subir','','mal'):''}
 ${WEB&&!instalada()?ren('instalar','Instalar Pilas en el teléfono'):''}
 ${OPINION_WA?`<a class="aj-r" href="${esc(opinionHref())}" target="_blank" rel="noopener"><span>Dinos qué te parece Pilas</span>${ic('chev','s')}</a>`:''}
@@ -2744,16 +2747,75 @@ async function shSync(leer){
   try{
     if(navigator.onLine===false)throw new Error('SIN_RED');
     const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('SESION');nbUid=session.user.id;
+    if(!nbAcad.plan||soloVer()||(leer&&Date.now()-(leerPlan.t||0)>300000))await leerPlan();
     if(!nbBase){await nbPrimeraVez();}
     else{
       const o=nbOps();
       if(o.borra>15&&!masivoOk())throw new Error('MUCHOS');
+      if(o.n&&soloVer())throw new Error('SOLO_VER');
       if(o.n)await nbSubir(o,snapNube());
       if(leer&&puedoRefrescar())await nbTraer();
     }
     shEst.ultimo=new Date().toISOString();shEst.error='';
-  }catch(e){const m=codigoErr(e);if(m!==shEst.error&&m!=='SIN_RED'&&m!=='RED')toast('⚠️ '+mayus(textoErrSh(m)),'OK',ocultarToast,6000);if(m!==shEst.error&&m!=='SESION')falla('guardar',e);shEst.error=m;try{console.warn('Pilas nube',e);}catch(x){}}
+  }catch(e){let m=codigoErr(e);if(m==='PERMISO'){await leerPlan();if(soloVer())m='SOLO_VER';}if(m!==shEst.error&&m!=='SIN_RED'&&m!=='RED')toast('⚠️ '+mayus(textoErrSh(m)),'OK',ocultarToast,6000);if(m!==shEst.error&&m!=='SESION'&&m!=='SOLO_VER')falla('guardar',e);shEst.error=m;try{console.warn('Pilas nube',e);}catch(x){}}
   finally{shCorriendo=false;shEst.pend=nbOps().n;pintarEstadoSh();if(shOtraVez){shOtraVez=false;programarSync(400,true);}}
+}
+// ---------- El plan de la academia: prueba gratis, pagado, por pagar o «solo ver» ----------
+// Lo calcula y lo hace cumplir el servidor. Aquí solo se avisa y no se abre lo que igual no se podría guardar.
+async function leerPlan(){
+  const A=nbAcad;if(!A)return;
+  try{const {data,error}=await sb.rpc('mi_plan',{p_academia:A.id});if(nbAcad!==A)return;
+    if(error){if(error.code!=='PGRST202')return;}
+    leerPlan.t=Date.now();
+    const antes=soloVer(),nuevo=(!error&&data)||{estado:'libre'};if(JSON.stringify(nuevo)===JSON.stringify(A.plan))return;
+    A.plan=nuevo;guardarAcad();if(antes!==soloVer()&&puedoRefrescar())pintarInicio();
+    if(antes&&!soloVer())toast('✓ '+ACAD()+' volvió a la normalidad. Ya puedes anotar.','OK',ocultarToast,6000);
+  }catch(e){}
+}
+const plan=()=>(nbAcad&&nbAcad.plan)||{estado:'libre'};
+const soloVer=()=>plan().estado==='solo_ver';
+const ANOTA=/^(novino|no-debe|cobrar|cobrar-ficha|confirmar|guardar-pago|guardar-igual|deshacer-pago|marcar|precio|guardar-precio|quitar-precio|guardar-contacto|editar-alu|guardar-alu|guardar-tarifa|activo|nuevo|crear-alumno|gasto|guardar-gasto|deshacer-gasto|logo-quitar|guardar-ajustes|importar|confirm-importar|rep-aprobar|rep-ok|rep-ajustar|rep-rechazar|rep-no)$/;
+const diaMes=iso=>{const f=iso.split('-');return +f[2]+' de '+MESL[+f[1]-1].toLowerCase();};
+const mesPorPagar=()=>MESL[+plan().cubierta.slice(5,7)%12].toLowerCase(); // el que sigue al último cubierto
+const pagoPilasHref=()=>waHref(OPINION_WA,'¡Epa! Les escribo por el pago de Pilas de '+mesPorPagar()+' de '+ACAD()+'.');
+function tipPlan(){const p=plan();
+  if(p.estado==='solo_ver')return `<button class="tip" data-act="plan"><span class="ico">${ic('bell')}</span><span><b>Tu academia está en «solo ver»</b><span class="t">${esDueno()?'Falta el pago de Pilas de '+mesPorPagar()+'.':'Ves todo, pero por ahora no se puede anotar.'} Toca para ver qué hacer.</span></span></button>`;
+  if(p.estado==='por_pagar'&&esDueno())return `<a class="tip" style="text-decoration:none;color:inherit" href="${esc(pagoPilasHref())}" target="_blank" rel="noopener"><span class="ico">${ic('bell')}</span><span><b>Falta tu pago de Pilas de ${mesPorPagar()}</b><span class="t">Son ${money(+p.precio)}. Hasta el ${diaMes(p.limite)} usas todo normal. Toca para escribirnos.</span></span></a>`;
+  return '';}
+function avisoSoloVer(){
+  if(!soloVer())return;
+  abrir(esDueno()?`<h2 id="sheetTitle">Estás en «solo ver»</h2><div class="muted" style="margin:6px 0 4px;font-size:15px;line-height:1.5">Falta el pago de Pilas de ${mesPorPagar()}: ${money(+plan().precio)}. Puedes ver y descargar todo, pero no anotar.<br><br>No se borró nada y las familias siguen entrando a su link. Cuando confirmemos tu pago, vuelves a anotar.</div>
+<a class="btn wa" href="${esc(pagoPilasHref())}" target="_blank" rel="noopener">${ic('wa','s')}Escribirle a Pilas</a><button class="btn sec" data-act="excel">${ic('doc','s')}Descargar mis datos en Excel</button>`
+  :`<h2 id="sheetTitle">Por ahora, solo ver</h2><div class="muted" style="margin:6px 0 4px;font-size:15px;line-height:1.5">Puedes ver todo, pero no anotar. No se borró nada. El dueño de ${esc(ACAD())} puede volver a activarla.</div><button class="btn" data-act="cerrar">Entendido</button>`);}
+function filaPlan(){const p=plan();if(!esDueno()||p.estado==='libre')return '';
+  const t={prueba:'Gratis hasta el '+diaMes(p.cubierta)+'. Después, '+money(+p.precio)+' al mes',al_dia:'Pagado hasta el '+diaMes(p.cubierta)+' · '+money(+p.precio)+' al mes',
+    por_pagar:'Falta '+mesPorPagar()+' · '+money(+p.precio)+', hasta el '+diaMes(p.limite),solo_ver:'En «solo ver»: falta '+mesPorPagar()}[p.estado]||'';
+  return p.estado==='solo_ver'?`<button class="aj-r" data-act="plan"><span>Tu plan<small>${t}</small></span>${ic('chev','s')}</button>`:`<div class="aj-r"><span>Tu plan<small>${t}</small></span></div>`;}
+// ---------- Descargar todo en Excel (excel.js): se arma en el teléfono ----------
+async function descargarExcel(){
+  if(!nbAcad||!esDueno()||descargarExcel.va)return;
+  if(!conectado()||!window.PilasExcel){err('Los datos todavía no cargan. Prueba en unos segundos.');return;}
+  descargarExcel.va=true;toast('Armando tu Excel…','',null,15000);
+  try{
+    // Los comprobantes viejos no están en el teléfono: se piden todos. Sin ellos no se entrega a medias.
+    const co=await nbTodas('comprobantes','creado'),fam={},al=S.alumnos.slice().sort((x,y)=>x.nombre.localeCompare(y.nombre));
+    al.forEach(a=>{if(a.fid&&!fam[a.fid])fam[a.fid]=famNombre(a);});
+    const par=k=>{const i=k.lastIndexOf('|');return [k.slice(0,i),k.slice(i+1)];},debe={};D.alumnos.forEach(a=>{debe[a.nombre]=a.activo&&a.tipo==='Mensual'?deudaAnio(a):0;});
+    const cambios=Object.keys(S.marcas).filter(k=>S.marcas[k]).map(k=>[...par(k),S.marcas[k]==='Prorrateo'?'Prorrateo':'No vino','','']).concat(Object.keys(S.precios).map(k=>[...par(k),'Precio del mes',S.precios[k].precio,S.precios[k].motivo||''])).sort((x,y)=>x[1].localeCompare(y[1])||x[0].localeCompare(y[0]));
+    const fecha=(x,y)=>String(x.fecha).localeCompare(String(y.fecha));
+    const blob=PilasExcel.crear([
+      {nombre:'Alumnos',cols:[['Alumno','t',30],['Familia','t',22],['WhatsApp','t',18],['Mensualidad','usd',14],['Tipo','t',12],['Activo','t',10],['Desde','m',12],['Debe hoy','usd',12]],filas:al.map(a=>[a.nombre,a.familia,a.whatsapp,a.tarifa,a.tipo==='Suelta'?'Clase suelta':'Mensual',a.activo?'Sí':'No',a.alta,debe[a.nombre]||0])},
+      {nombre:'Pagos',cols:[['Fecha','f',12],['Alumno','t',30],['Concepto','t',16],['Mes que cubre','m',15],['Monto en dólares','usd',18],['Forma de pago','t',16],['Monto en bolívares','bs',20],['Tasa','bs',14],['Nota','t',34],['Lo anotó','t',20]],filas:S.ingresos.slice().sort(fecha).map(r=>[r.fecha,r.alumno,r.concepto,r.ym,r.monto,r.metodo,r.bs,r.tasa,r.nota,r.por])},
+      {nombre:'Gastos',cols:[['Fecha','f',12],['Categoría','t',22],['Descripción','t',34],['Monto en dólares','usd',18],['Forma de pago','t',16],['Nota','t',34]],filas:S.gastos.slice().sort(fecha).map(g=>[g.fecha,g.categoria,g.descripcion,g.monto,g.metodo,g.nota])},
+      {nombre:'Meses especiales',cols:[['Alumno','t',30],['Mes','m',12],['Qué pasó','t',18],['Precio de ese mes','usd',18],['Motivo','t',34]],filas:cambios},
+      {nombre:'Comprobantes',cols:[['Enviado','f',12],['Familia','t',30],['Monto en dólares','usd',18],['Monto en bolívares','bs',20],['Forma de pago','t',16],['Referencia','t',22],['Estado','t',16],['Motivo','t',26],['Con foto','t',10]],filas:co.map(c=>[horaLocal(c.creado),fam[c.familia_id]||'',c.monto_usd!=null?c.monto_usd:(c.moneda==='USD'?c.monto:''),c.moneda==='VES'?c.monto:'',c.metodo,c.referencia,{por_confirmar:'Por confirmar',aprobado:'Aprobado',rechazado:'Rechazado'}[c.estado]||c.estado,c.motivo,c.foto?'Sí':'No'])}
+    ]);
+    const nombre='Pilas '+ACAD().replace(/[^\p{L}\p{N} _-]/gu,'').trim()+' '+HOY+'.xlsx';
+    if(esMovil())try{const f=new File([blob],nombre,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Datos de '+ACAD()});ocultarToast();return;}}catch(e){if(e&&e.name==='AbortError'){ocultarToast();return;}}
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    toast('✓ Excel listo: revisa tus descargas. Tiene datos de tus alumnos, guárdalo bien.','OK',ocultarToast,7000);
+  }catch(e){falla('excel',e);try{console.warn('Pilas excel',e);}catch(x){}err(navigator.onLine===false?'Para descargar el Excel hace falta internet.':'No se pudo armar el Excel. Prueba otra vez.');}
+  finally{descargarExcel.va=false;}
 }
 // ---------- Borrar todos los datos de la academia ----------
 // Las fotos se guardan en f/<token de la familia>/: se borran con la familia todavía viva, porque el permiso sale de ella.
@@ -2805,6 +2867,7 @@ async function nbPrimeraVez(){
 const mayus=t=>t.charAt(0).toUpperCase()+t.slice(1);
 function textoErrSh(m){return ({SIN_RED:'sin internet. Lo que anotes se sube cuando vuelva.',RED:'no pude hablar con el servidor. Lo intento de nuevo.',
   MUCHOS:'hay muchos borrados sin subir y no los subí por seguridad. En Ajustes puedes subirlos o descartarlos.',SESION:'tu sesión se cerró. Entra de nuevo con tu correo: lo anotado no se pierde.',
+  SOLO_VER:'la academia está en «solo ver». Lo anotado en este teléfono se sube cuando vuelva a la normalidad.',
   PERMISO:'el servidor no te dejó guardar. Puede que ya no estés en esta academia.',SERVIDOR:'el servidor rechazó un cambio. Revisa en Ajustes.'})[m]||('no se pudo guardar ('+m+').');}
 function pintarEstadoSh(){try{pintarSello();}catch(e){}if(tab==='ini'&&!shCorriendo)try{pintarInicio();}catch(e){}if($('shEstado'))$('shEstado').textContent=textoEstadoSh();}
 function textoEstadoSh(){if(shCorriendo)return 'Guardando en el servidor…';
@@ -3156,9 +3219,10 @@ function guardarAlumno(n){
 
 // ---------- Eventos ----------
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-tab]');if(t){ir(t.dataset.tab);return;}
+  const t=e.target.closest('[data-tab]');if(t){if(t.dataset.tab==='reg'&&soloVer()){avisoSoloVer();return;}ir(t.dataset.tab);return;}
   const el=e.target.closest('[data-act]');if(!el)return;
   const k=el.dataset.act,n=el.dataset.n,m=el.dataset.m!==undefined?parseInt(el.dataset.m,10):undefined,v=el.dataset.v;
+  if(soloVer()&&ANOTA.test(k)&&!(k==='guardar-ajustes'&&!esDueno())){avisoSoloVer();return;}
   switch(k){
     case 'cerrar':cerrar();break;
     case 'toast-btn':if(toastFn)toastFn();break;
@@ -3234,6 +3298,8 @@ document.addEventListener('click',e=>{
     case 'copiar':{const ta=$('waTxt');if(ta)copiar(ta.value);break;}
     case 'instalar':instalar();break;
     case 'bcv-ya':cerrar();refrescarBCV(true);break;
+    case 'plan':avisoSoloVer();break;
+    case 'excel':descargarExcel();break;
     case 'respaldo':descargarResp();break;
     case 'restaurar':abrirRestaurar();break;
     case 'resp-ok':marcarResp();break;
@@ -3308,6 +3374,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='ajLogo'&&soloVer()){avisoSoloVer();return;}
   if(t.id==='ajLogo'&&t.files&&t.files[0]){leerLogo(t.files[0],(url,rec)=>{if(!url){err('No pude leer esa imagen. Prueba con un PNG o un JPG.');return;}ponerLogo(url,rec);});return;}
   if(t.id==='repFile'&&t.files&&t.files[0]){leerRep();leerImagen(t.files[0],url=>{if(!url){err('No pude leer esa imagen. Prueba con otra captura.');return;}rep.img=url;pintarRep(true);});return;}
   if(t.dataset&&t.dataset.esp!==undefined){reg.especial[t.dataset.esp]=t.checked;pintarTotal();}
