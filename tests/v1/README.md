@@ -18,6 +18,7 @@ servidor de **pruebas** (`pilas-pruebas` en Supabase) y revisan:
 - **bienvenida**: las preguntas para quien crea su cuenta, el camino de condominios y quién puede ver las respuestas.
 - **quienDebe**: el ojo de la barra dice cuántos deben y abre la lista completa, en los dos roles.
 - **noDebeMas**: quien pagó medio mes queda al día con un toque, solo ese mes, y se puede deshacer.
+- **cobro**: avisos del plan, «solo ver» en los dos roles, lo pendiente sube al pagar y la descarga en Excel. Lo del servidor usa la migración `cobro`.
 - **monos**: cientos de toques al azar en los dos teléfonos a la vez; al final todo tiene que coincidir.
 
 La página abierta en local usa siempre el servidor de pruebas. En internet, `v1/` usa el servidor real y `v1/?pruebas` el de pruebas.
