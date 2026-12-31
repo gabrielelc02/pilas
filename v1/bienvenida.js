@@ -35,7 +35,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 /* el ojo: uno solo, viaja entre pantallas */
 #ojo{position:absolute;left:0;top:0;width:320px;height:320px;transform-origin:0 0;pointer-events:none;z-index:5;transition:transform .75s var(--sale);will-change:transform}
 #ojo.ya{transition:none}
-#ojo svg{display:block;width:100%;height:100%;overflow:visible}
+#ojo svg{opacity:.999;display:block;width:100%;height:100%;overflow:visible}
 #parp{clip-path:ellipse(var(--an,75%) var(--ab,75%) at 50% 50%);transition:clip-path .45s var(--salta)}
 #parp.cierra{clip-path:ellipse(60% 2.5% at 50% 50%);transition:clip-path .09s}
 #pup{transition:transform .28s var(--sale)}
@@ -87,7 +87,7 @@ i.a{display:block;pointer-events:none}
 .dice{min-height:52px;padding-top:14px;color:var(--g)}
 /* frases */
 .q-pas .cab{--o:min(86vw,39dvh,400px);height:var(--o)}
-.q-pas .a{position:absolute;right:calc(var(--o)*-.3 - 24px);top:0;width:var(--o);height:var(--o)}
+.q-pas .a{position:absolute;right:-6px;top:0;width:var(--o);height:var(--o)}
 .q-pas .cpo{justify-content:flex-end;padding-bottom:26px}
 .frase{font-size:clamp(36px,10.6vw,54px);line-height:1.06;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;text-wrap:balance}
 .quien{color:var(--g);margin-bottom:12px}
@@ -261,12 +261,13 @@ function pintar(){const p=R.paso,[h,b]=V[p]();const e=$('esc');e.innerHTML=h;$('
  e.className=(p==='ini'?'ini ':'')+'q-'+p+(['ini','fin','listo'].includes(p)?'':' dos');
  barra();
  vestir(p==='que'?R.que||'otra':'otra');
- abrir(75);/^(que|nom|don|pas|can|pag)$/.test(p)?mira(...(p==='que'?[2,-34]:innerWidth<900?p==='pas'?[-26,24]:[-24,24]:[32,p==='pas'?0:14])):natural();
+ abrir(p==='pas'?nivel():75);/^(que|nom|don|pas|can|pag)$/.test(p)?mira(...(p==='que'?[2,-34]:p==='pas'?[28.8,-22.7]:innerWidth<900?[-24,24]:[32,14])):natural();
  MONTA[p]&&MONTA[p]();const s=$('sig');if(s)s.onclick=p==='fin'?termina:sigue;const x=$('salir');if(x)x.onclick=()=>{olvida();op.salir()};
  $('salta').style.visibility=p==='nom'&&!condo()?'hidden':'';recuerda()}
 function ir(p,atras){if(ocupado)return;ocupado=true;const e=$('esc');e.classList.add('sal');
  setTimeout(()=>{R.paso=p;pintar();host.scrollTop=0;anclar(quieto);e.classList.add('ent');const h=e.querySelector('h1');if(p!=='nom')h&&h.focus({preventScroll:true});ocupado=false;setTimeout(()=>e.classList.remove('ent'),520)},quieto?0:170)}
 function sig(p){const PASOS=pasos();let i=PASOS.indexOf(p)+1;if(PASOS[i]==='can'&&duele().length<2){R.can=duele()[0]||'';i++}else if(PASOS[i]==='can'&&!duele().includes(R.can))R.can='';return PASOS[i]}
+const nivel=()=>{const v=Object.values(R.pas).reduce((s,x)=>s+x,0);return Math.min(75,24+v*7)};
 function sigue(){if(R.paso==='pas'&&R.f<FK.length-1){R.f++;return ir('pas')}ir(sig(R.paso))}
 $('atras').onclick=()=>{if(R.paso==='pas'&&R.f>0){R.f--;return ir('pas')}const PASOS=pasos();let i=PASOS.indexOf(R.paso)-1;if(PASOS[i]==='can'&&duele().length<2)i--;ir(PASOS[i])};
 $('salta').onclick=()=>{const p=R.paso;if(p==='pas')return ir(sig('pas'));const v=vacio();if(p==='que')R.que='';else if(p in v)R[p]=v[p];ir(sig(p))};
@@ -295,7 +296,7 @@ cua(){const g=$('gente'),is=[...g.children];
  tecla(g,d=>pon(R.cua+d));raiz.querySelectorAll('.aj button').forEach(b=>b.onclick=()=>pon(R.cua+ +b.dataset.d))},
 don(){varias(raiz.querySelector('.objs'),R.don,(k,on)=>$('dice').textContent=on?DON.find(d=>d[0]===k)[2]:R.don.length?'':'Toca todo lo que uses.')},
 pas(){const z=$('fz'),bs=[...raiz.querySelectorAll('#tres button')];let x0=null,dx=0;
- const di=v=>{if(ocupado)return;R.pas[FK[R.f]]=v;bs.forEach((b,i)=>b.classList.toggle('on',i===v));guino();z.style.transform=`translateX(${(v-1)*70}px)`;z.style.opacity=.35;setTimeout(sigue,quieto?0:300)};
+ const di=v=>{if(ocupado)return;R.pas[FK[R.f]]=v;bs.forEach((b,i)=>b.classList.toggle('on',i===v));abrir(nivel());if(!v)guino();z.style.transform=`translateX(${(v-1)*70}px)`;z.style.opacity=.35;setTimeout(sigue,quieto?0:300)};
  bs.forEach(b=>b.onclick=()=>di(+b.dataset.v));
  const mov=v=>bs.forEach((b,i)=>b.classList.toggle('on',v===i));
  z.onpointerdown=e=>{x0=e.clientX;dx=0;z.style.transition='none';try{z.setPointerCapture(e.pointerId)}catch(x){}};
