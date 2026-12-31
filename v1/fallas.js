@@ -3,7 +3,7 @@
 // traer un nombre adentro: solo salen un código de la lista de abajo, el archivo y la línea, la pantalla y el tipo de equipo.
 // La app lo usa con PilasFallas.avisa(tipo, error). Va antes que lo demás para enterarse también si la app no abre.
 {
-const VERSION=126; // igual al número de caché de sw.js (lo revisan las pruebas): dice a qué versión pertenece la línea
+const VERSION=127; // igual al número de caché de sw.js (lo revisan las pruebas): dice a qué versión pertenece la línea
 const PRU=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||/^\?pruebas\b/.test(location.search);
 const K=PRU?'pilas-v1':'pilas-v1-real',COLA=K+'-fallas',HOY=K+'-fallas-hoy';
 const [URL_,CLAVE]=PRU?['https://tuezazruhcixtoopdlve.supabase.co','sb_publishable_tpEmdp1imYdUz_2goMnFyw_Wkj3U7-f']:['https://lcckqtpyzxelwttujnxz.supabase.co','sb_publishable_ynyYm1FHgYFLp6Xpp4zepQ_WDalcXsr'];
