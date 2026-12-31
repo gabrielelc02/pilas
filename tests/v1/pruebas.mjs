@@ -997,7 +997,7 @@ PRUEBAS.revision = async () => {
 };
 
 // Toques al azar en los dos teléfonos a la vez, como un niño con el teléfono
-const NO_TOCAR = /^(nb-salir|nb-salir-ya|nb-entrar|lg-|vaciar|confirm-vaciar|importar|confirm-importar|restaurar|confirm-restaurar|respaldo|excel|instalar|instalar-ya|como-excel)/;
+const NO_TOCAR = /^(nb-salir|nb-salir-ya|nb-entrar|lg-|vaciar|confirm-vaciar|importar|confirm-importar|restaurar|confirm-restaurar|respaldo|lista-archivo|excel|instalar|instalar-ya|como-excel)/;
 async function mono(t, n, semilla) {
   let x = semilla; const azar = k => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x % k; };
   const vistos = {};
@@ -1045,7 +1045,7 @@ PRUEBAS.lista = async () => {
   await p.evaluate(() => { S.alumnos.push({ nombre: 'Sofia Martinez', tarifa: 60, activo: true, tipo: 'Mensual', alta: ymDe(MES_HOY), whatsapp: '', familia: '' }); guardar(); cerrar(); refrescar(); ir('alu'); });
   await toca(D, '[data-act="nuevo"]'); await toca(D, '.sheet [data-act="lista"]');
   await p.locator('#liTxt').fill('Sofía Martínez 60\nAna Pérez Gil 60 0414 555 1234\nLuis Pérez Gil 50 04145551234\nDiego Rojas\nDiego Rojas 40\nIván Paz 57000\nEva <b>Ruiz</b> 45\nMartes y jueves');
-  await p.evaluate(() => { cerrar(); abrirLista(); });
+  await p.evaluate(() => { cerrar(); abrirLista(); }); // lo pegado no se pierde al cerrar
   await toca(D, '[data-act="lista-ver"]'); const hoja = () => p.locator('.sheet').innerText();
   let h = await hoja();
   revisar(/Agregar 5 alumnos/.test(h) && /Sofía Martínez \(ya está en pilas\), Diego Rojas \(repetido en la lista\)/i.test(h) && /Martes y jueves/.test(h), 'dice cuántos van, cuáles no y qué no entendió', h);
@@ -1057,6 +1057,25 @@ PRUEBAS.lista = async () => {
   revisar(await foto(D) === await foto(A), 'el ayudante ve la misma lista');
   const t0 = Date.now(); await p.evaluate(() => { pegada.txt = Array.from({ length: 300 }, (_, i) => 'Alumno Largo ' + 'ABCDEFGHIJ'[i % 10] + 'abcdefghij'[(i / 10 | 0) % 10] + 'klmnopqrst'[(i / 100 | 0) % 10] + ' 50').join('\n'); abrirLista(); }); await toca(D, '[data-act="lista-ver"]'); await toca(D, '[data-act="lista-ok"]');
   revisar(await sincronizar(D) && (await servidor(D)).alumnos.length === 305, '300 alumnos de una vez', Date.now() - t0);
+  // El archivo: dos pestañas de alumnos, una de gastos, títulos arriba y uno retirado
+  await vaciarTodo(D); await p.evaluate(() => { cerrar(); ir('alu'); }); await toca(D, '[data-act="lista"]');
+  const subir = async f => { const [c] = await Promise.all([p.waitForEvent('filechooser'), toca(D, '[data-act="lista-archivo"]')]); await c.setFiles(f); };
+  await subir({ name: 'foto.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from([137, 80, 78, 71, 0, 0, 0]) });
+  revisar(await hasta(async () => /no es un Excel/.test(await p.locator('#toastTxt').textContent()), 5000), 'una foto no es un Excel');
+  await subir({ name: 'viejo.xls', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from([0xD0, 0xCF, 0x11, 0xE0]) });
+  revisar(await hasta(async () => /formato viejo/.test(await p.locator('#toastTxt').textContent()), 5000), 'un Excel viejo dice cómo guardarlo');
+  await subir({ name: 'lista.csv', mimeType: 'text/csv', buffer: Buffer.from('Nombre;Mensualidad;Teléfono\r\n"Peña, Sofía";60,50;0414-1234567\r\nIván Núñez;50;\r\n', 'latin1') });
+  await hasta(() => p.locator('#liOk').isVisible(), 5000); h = await hoja();
+  revisar(/Sofía Peña/.test(h) && /Iván Núñez/.test(h) && await p.locator('[data-lim]').first().inputValue() === '60,5', 'un CSV de Excel, con sus acentos', h);
+  await toca(D, '[data-act="lista-volver"]');
+  await p.evaluate(() => { const d = new DataTransfer(); d.items.add(new File(['Nombre,Mensualidad\nEva Mar,40'], 'l.csv')); document.body.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: d })); });
+  revisar(await hasta(async () => /Eva Mar/.test(await hoja()), 5000), 'se puede arrastrar el archivo');
+  await toca(D, '[data-act="lista-volver"]'); await subir(path.join(RAIZ, 'tests/v1/lista-ejemplo.xlsx')); await hasta(() => p.locator('#liHoja').isVisible(), 5000); h = await hoja();
+  revisar(/Agregar 3 alumnos/.test(h) && /Inactivo en tu lista/.test(h) && !/Gastos/.test(h), 'el Excel: el retirado sale sin marca y los gastos no cuentan', h);
+  await p.locator('#liHoja').selectOption('-1'); await p.locator('#liTar').fill('55'); h = await hoja();
+  revisar(/Agregar 4 alumnos/.test(h) && /Sofía Martínez \(repetido/i.test(h), 'con todas las pestañas no repite a nadie', h);
+  await p.locator('#liMes').selectOption({ index: 2 }); await toca(D, '[data-act="lista-ok"]'); await sincronizar(D); const x = (await servidor(D)).alumnos, dx = n => x.find(a => a.nombre === n) || {};
+  revisar(x.length === 4 && +dx('Ana Gil').tarifa === 55 && +dx('Diego Rojas').tarifa === 50 && dx('Diego Rojas').whatsapp === '04247654321' && dx('Luis Peña').alta > new Date().toISOString().slice(0, 10), 'quedan guardados con lo que traía el Excel', x.map(a => [a.nombre, a.tarifa, a.whatsapp, a.alta]));
 };
 
 PRUEBAS.monos = async () => {
