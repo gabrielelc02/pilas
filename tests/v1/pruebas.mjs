@@ -529,6 +529,8 @@ PRUEBAS.borrados = async () => {
 
 // Un monto absurdo no entra. Y si uno ya entró (versión vieja), no frena a los demás: se dice cuál es y se corrige solo ese.
 PRUEBAS.rechazos = async () => {
+  // shSync vuelve enseguida si ya hay una subida en marcha: se espera a que esa termine antes y después
+  const subirYa = () => A.page.evaluate(async () => { const libre = async () => { while (shCorriendo) await new Promise(r => setTimeout(r, 50)); }; await libre(); await shSync(true); await libre(); });
   await vaciarTodo(D); await sembrar(D, 4, 4); await sincronizar(D); await sincronizar(A);
   const a = A.page, aviso = () => a.locator('#toastTxt').textContent(), ini = () => a.locator('#v-ini').innerText();
   await a.evaluate(() => { cerrar(); ir('ini'); }); await toca(A, '#v-ini [data-act="gasto"]');
@@ -544,14 +546,14 @@ PRUEBAS.rechazos = async () => {
   await pago('Alumno 1', 4145551234); await pago('Alumno 2', 40); await pago('Alumno 3', 55);
   await a.evaluate(() => { S.gastos.push({ id: ++S.seq, fecha: HOY, categoria: 'Otro', descripcion: 'bueno', metodo: 'Zelle', monto: 9, nota: '' }); S.alumnos.push({ nombre: 'Nueva Absurda', tarifa: 4145551234, activo: true, tipo: 'Mensual', alta: ymDe(MES_HOY), whatsapp: '', familia: '' }); guardarLocal(); });
   await pago('Nueva Absurda', 33);
-  await a.evaluate(() => shSync(true));
+  await subirYa();
   let v = await servidor(D), e = await estado(A);
   revisar(v.pagos.filter(p => p.nota === 'rech').map(p => +p.monto_usd).sort().join() === '40,55' && v.gastos.length === 1, 'los pagos y el gasto buenos suben aunque haya uno malo', v.pagos.filter(p => p.nota === 'rech').map(p => p.monto_usd));
   revisar(e.error === 'RECHAZO' && e.pend === 3, 'lo rechazado sigue pendiente en el teléfono', e);
   revisar(/No se pudieron guardar 2 cambios/.test(await ini()) && /4\.145\.551\.234/.test(await ini()), 'Inicio dice cuál no se guardó');
   // Mientras tanto sigue recibiendo lo de los demás, y aguanta cerrar y abrir
   await D.page.evaluate(() => { S.gastos.push({ id: ++S.seq, fecha: HOY, categoria: 'Otro', descripcion: 'del dueño', metodo: 'Zelle', monto: 8, nota: '' }); guardar(); }); await sincronizar(D);
-  await a.evaluate(() => shSync(true)); await a.reload(); await a.waitForFunction(() => typeof conectado === 'function' && conectado() && !shCorriendo && shEst.error === 'RECHAZO', null, { timeout: 20000 });
+  await subirYa(); await a.reload(); await a.waitForFunction(() => typeof conectado === 'function' && conectado() && !shCorriendo && shEst.error === 'RECHAZO', null, { timeout: 20000 });
   revisar(await a.evaluate(() => S.gastos.some(g => g.descripcion === 'del dueño') && S.ingresos.some(r => r.monto === 4145551234) && S.ingresos.some(r => r.alumno === 'Nueva Absurda' && r.monto === 33)), 'recibe lo de los demás sin perder lo suyo');
   // Corregir el pago
   await toca(A, '#v-ini [data-act="rech"]');
@@ -567,7 +569,7 @@ PRUEBAS.rechazos = async () => {
   // Un cambio malo a algo que ya estaba: al quitarlo vuelve lo de antes, aunque se haya cambiado también el nombre
   const antes = await a.evaluate(() => S.alumnos.find(x => x.nombre === 'Alumno 1').tarifa);
   await a.evaluate(() => { renombrarEn(S, 'Alumno 1', 'Alumno Uno'); S.alumnos.find(x => x.nombre === 'Alumno Uno').tarifa = 4145551234; S.precios['Alumno 2|' + ymDe(MES_HOY)] = { precio: 4145551234, motivo: '' }; guardarLocal(); }); await pago('Alumno Uno', 21);
-  await a.evaluate(() => shSync(true)); await a.evaluate(() => shSync(true)); e = await estado(A);
+  await subirYa(); await subirYa(); e = await estado(A);
   revisar(e.pend === 2 && (await servidor(D)).pagos.some(p => +p.monto_usd === 21), 'el pago de un alumno que ya existía no espera', e);
   for (let k = 0; k < 2; k++) { await a.evaluate(() => { if (!document.querySelector('.sheet.on')) abrirRech(); }); await toca(A, '.sheet [data-act="rech-no"]'); await hasta(async () => (await estado(A)).pend === 1 - k, 8000); }
   await sincronizar(A); await sincronizar(D);
@@ -1270,8 +1272,22 @@ PRUEBAS.duenoNuevo = async () => {
   const pago = await p.evaluate(() => { const v = S.ajustes.datosPago; S.ajustes.datosPago = ''; S.alumnos[0].alta = ymDe(MES_HOY); guardar(); refrescar(); ir('ini'); return v; });
   revisar(await p.locator('.aviso-ini[data-act="datos-pago"]').isVisible(), 'Inicio recuerda decir dónde te pagan');
   await p.evaluate(() => recordar('Seguido Uno', true)); await toca(D, '#sheetBody [data-act="datos-pago"]');
-  await p.fill('#dpTxt', 'Pago móvil: prueba 0414'); await toca(D, '[data-act="guardar-datos-pago"]');
-  revisar(/Datos para pagar:\*\nPago móvil: prueba 0414/.test(await p.inputValue('#waTxt')), 'al guardarlos vuelve al cobro, ya con los datos');
+  await toca(D, '[data-act="dp-ver"][data-v="Pago móvil"]'); await p.selectOption('#dp_banco', 'Banesco (0134)'); await p.fill('#dp_tel', '0414 123'); await p.fill('#dp_ced', '12.345.678'); await toca(D, '[data-act="dp-guardar"]');
+  revisar(/11 números/.test(await p.locator('#toastTxt').textContent()) && await p.locator('#dp_tel').isVisible(), 'un teléfono incompleto no se guarda');
+  await p.fill('#dp_tel', '+58 414-123.45.67'); await toca(D, '[data-act="dp-guardar"]');
+  await toca(D, '[data-act="dp-ver"][data-v="Zelle"]'); await p.fill('#dp_cta', 'ana@correo.com'); await p.fill('#dp_nom', 'Ana Gil'); await toca(D, '[data-act="dp-guardar"]');
+  await toca(D, '[data-act="dp-ver"][data-v="Otra forma"]'); await p.fill('#dp_otra', 'Efectivo en la cancha'); await toca(D, '[data-act="dp-guardar"]'); await toca(D, '[data-act="dp-listo"]');
+  revisar((await p.inputValue('#waTxt')).includes('*Datos para pagar:*\nPago móvil\nBanco: Banesco (0134)\nTeléfono: 04141234567\nCédula: V-12345678\n\nZelle\nCorreo: ana@correo.com\nA nombre de: Ana Gil\n\nEfectivo en la cancha'), 'al terminar vuelve al cobro, ya con los datos', await p.inputValue('#waTxt'));
+  const lp = await p.evaluate(() => { const v = t => { const x = leerPagos(t); return JSON.stringify([x.pagos, x.otra]); }, igual = t => textoPagos(leerPagos(t)) === t;
+    return [igual(S.ajustes.datosPago), v('Pago móvil: Banesco, 0414-1234567, V-12.345.678\nZelle: ana@correo.com, Ana Gil\nBinance: 123456789'),
+      ['Pago móvil prueba 0414', 'Zelle: ana@correo.com, Banco Chase', 'Zelle de mi mamá: ana@correo.com', 'Banesco 0134\n0414 1234567\n12345678', 'Pago móvil\nBanco: Banesco (0134)\nTeléfono: 04141234567\nCédula: V-12345678\nPreguntar por Ana', 'Zelle: a@b.com\nZelle: c@d.com'].map(v)]; });
+  revisar(lp[0] && lp[1] === '[{"Pago móvil":{"banco":"Banesco (0134)","tel":"04141234567","ced":"V-12345678"},"Zelle":{"cta":"ana@correo.com","nom":"Ana Gil"},"Binance":{"cta":"123456789"}},""]', 'reconoce los datos que ya estaban escritos a mano', lp[1]);
+  revisar(lp[2].slice(0, 5).every(x => x.startsWith('[{},"')) && JSON.parse(lp[2][4])[1].endsWith('Preguntar por Ana') && lp[2][5] === '[{"Zelle":{"cta":"a@b.com"}},"Zelle: c@d.com"]', 'lo que no entiende queda tal cual en «Otra forma»', lp[2]);
+  await p.evaluate(() => { cerrar(); abrirAjustes(); }); await p.fill('#ajPct', '7'); await toca(D, '#ajPago'); await toca(D, '[data-act="dp-ver"][data-v="Zelle"]'); await toca(D, '[data-act="dp-quitar"]'); await toca(D, '[data-act="dp-listo"]');
+  revisar(await p.inputValue('#ajPct') === '7' && /Pago móvil, Otra forma/.test(await p.locator('#ajPago').textContent()), 'desde Ajustes se quita una forma y no se pierde lo que se estaba cambiando');
+  await toca(D, '[data-act="guardar-ajustes"]'); await sincronizar(D);
+  revisar(await p.evaluate(async () => { const a = (await sb.from('academias').select('ajustes').eq('id', nbAcad.id).single()).data.ajustes; return a.descuentoPct === 7 && /Banesco/.test(a.datosPago) && !/Zelle/.test(a.datosPago); }), 'los datos para pagar quedan en el servidor');
+  await p.evaluate(() => { S.ajustes.descuentoPct = 0; });
   await p.evaluate(v => { cerrar(); S.ajustes.datosPago = v; guardar(); refrescar(); }, pago);
 
   await p.evaluate(() => { abrirGasto(); $('gMonto').value = '20'; sheet.scrollTop = 9999; }); await esperar(400);
