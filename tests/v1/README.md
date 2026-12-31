@@ -21,6 +21,7 @@ servidor de **pruebas** (`pilas-pruebas` en Supabase) y revisan:
 - **rechazos**: tope de los montos; un cambio que el servidor rechaza no frena a los demás, se dice cuál es y se corrige o se quita solo ese.
 - **ataques**: lo que sí pasaba en la revisión de seguridad del 30 dic 2026 (fotos de otra academia, invitaciones sin permiso, montos inflados, código en los ajustes, firmar por otro, links filtrados). Necesita la migración `revision_de_seguridad`.
 - **duenoNuevo**: lo que trababa a un dueño nuevo: contraseña que no se borra, corregir el correo, varios alumnos seguidos y datos para pagar.
+- **lista**: pegar la lista completa de alumnos desde Excel o WhatsApp, revisarla y guardarla.
 - **cobro**: avisos del plan, «solo ver» en los dos roles, lo pendiente sube al pagar y la descarga en Excel. Lo del servidor usa la migración `cobro`.
 - **fallas**: el aviso que recibe Pilas cuando algo se rompe no lleva nombres, teléfonos, montos ni links. Necesita la migración `avisos_de_fallas_y_terminos`.
 - **terminos**: la casilla al crear la cuenta y al entrar, encendida solo en el teléfono de prueba (en la app está apagada hasta tener los textos aprobados).

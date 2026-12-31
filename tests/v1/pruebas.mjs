@@ -1028,6 +1028,37 @@ async function mono(t, n, semilla) {
   }
   return vistos;
 }
+// Pegar la lista completa: lo que se entiende, lo que se avisa y lo que queda guardado
+PRUEBAS.lista = async () => {
+  await vaciarTodo(D); await sincronizar(A); const p = D.page;
+  const leer = t => p.evaluate(t => { const r = PilasLista.leer(t); return { l: r.alumnos.map(a => [a.nombre, a.monto, a.tel, a.familia].join('|')), fuera: r.fuera.length }; }, t);
+  const es = async (t, l, fuera, q) => { const r = await leer(t); revisar(r.l.join('\n') === l.join('\n') && r.fuera === fuera, 'lista: ' + q, r); };
+  await es('N°\tNombre\tApellido\tEdad\tMensualidad\tTeléfono\n1\tSOFÍA\tMARTÍNEZ\t9\t$60,00\t4141234567\n2\tDIEGO\tDE LA ROSA\t11\t50\t0424-765.43.21\n\t\tTOTAL\t\t110\t', ['Sofía Martínez|60|04141234567|', 'Diego de la Rosa|50|04247654321|'], 1, 'tabla de Excel con encabezados');
+  await es('1\tAna Gil\t12\t60\t0414 123 4567\n2\tLuis Paz\t10\t50\t0424 7654321', ['Ana Gil|60|04141234567|', 'Luis Paz|50|04247654321|'], 0, 'tabla sin encabezados, con número y edad');
+  await es('Nombre\tFamilia\tMonto Bs\tMonto $\nAna Gil\tGil\t57000\t60', ['Ana Gil|60||Gil'], 0, 'toma los dólares y no los bolívares');
+  await es('[30/12/26, 8:01:22 p. m.] Orlando: Lista de alumnos\n1. Sofía Martínez 60$ 0414 123 4567\n2) Diego Rojas - 50 - +58 424 765 43 21\n*Valeria Pérez* 45,5\n• José O\'Brien: $1.200\n- Andrés Gil 🎾\nTotal 215', ['Sofía Martínez|60|04141234567|', 'Diego Rojas|50|04247654321|', 'Valeria Pérez|45.5||', "José O'Brien|1200||", 'Andrés Gil|0||'], 2, 'mensaje de WhatsApp');
+  await es('Ana Gil Sub 12 60\nLuis Paz 9 años 50\nEva Ruiz V-12.345.678 40\nIván Mar Bs 57.000\nPía Sol +34 612 345 678 70', ['Ana Gil|60||', 'Luis Paz|50||', 'Eva Ruiz|40||', 'Iván Mar|0||', 'Pía Sol|70|+34612345678|'], 0, 'categoría, edad, cédula y bolívares no son el monto');
+  await es('Sofía Martínez, Diego Rojas y Ana Pérez', ['Sofía Martínez|0||', 'Diego Rojas|0||', 'Ana Pérez|0||'], 0, 'todos en una línea');
+  await es('Martínez, Sofía\nRojas, Diego', ['Sofía Martínez|0||', 'Diego Rojas|0||'], 0, 'apellido y nombre');
+  await es('Sofía Martínez\n0414-1234567\n60\nDiego Rojas\n50', ['Sofía Martínez|60|04141234567|', 'Diego Rojas|50||'], 0, 'los datos en la línea de abajo');
+  // De verdad, tocando
+  await p.evaluate(() => { S.alumnos.push({ nombre: 'Sofia Martinez', tarifa: 60, activo: true, tipo: 'Mensual', alta: ymDe(MES_HOY), whatsapp: '', familia: '' }); guardar(); cerrar(); refrescar(); ir('alu'); });
+  await toca(D, '[data-act="nuevo"]'); await toca(D, '.sheet [data-act="lista"]');
+  await p.locator('#liTxt').fill('Sofía Martínez 60\nAna Pérez Gil 60 0414 555 1234\nLuis Pérez Gil 50 04145551234\nDiego Rojas\nDiego Rojas 40\nIván Paz 57000\nEva <b>Ruiz</b> 45\nMartes y jueves');
+  await p.evaluate(() => { cerrar(); abrirLista(); });
+  await toca(D, '[data-act="lista-ver"]'); const hoja = () => p.locator('.sheet').innerText();
+  let h = await hoja();
+  revisar(/Agregar 5 alumnos/.test(h) && /Sofía Martínez \(ya está en pilas\), Diego Rojas \(repetido en la lista\)/i.test(h) && /Martes y jueves/.test(h), 'dice cuántos van, cuáles no y qué no entendió', h);
+  revisar(/Ana Pérez Gil y Luis Pérez Gil/.test(h) && /va en dólares/.test(h), 'reconoce hermanos por el WhatsApp y avisa del monto en bolívares');
+  await toca(D, '[data-act="lista-ok"]'); revisar(await p.evaluate(() => S.alumnos.length) === 1 && /Faltan 2 mensualidades/.test(await p.locator('#toastTxt').textContent()), 'sin mensualidad no agrega a nadie');
+  await p.locator('[data-lim]').nth(2).fill('55'); await p.locator('[data-li]').nth(3).uncheck(); await toca(D, '[data-act="lista-ok"]');
+  await sincronizar(D); await sincronizar(A); const v = await servidor(D), de = n => v.alumnos.find(a => a.nombre === n) || {};
+  revisar(v.alumnos.length === 5 && +de('Diego Rojas').tarifa === 55 && !de('Iván Paz').id && de('Ana Pérez Gil').familia_id && de('Ana Pérez Gil').familia_id === de('Luis Pérez Gil').familia_id, 'quedan guardados con su mensualidad y los hermanos juntos', v.alumnos.map(a => [a.nombre, a.tarifa, a.familia]));
+  revisar(await foto(D) === await foto(A), 'el ayudante ve la misma lista');
+  const t0 = Date.now(); await p.evaluate(() => { pegada.txt = Array.from({ length: 300 }, (_, i) => 'Alumno Largo ' + 'ABCDEFGHIJ'[i % 10] + 'abcdefghij'[(i / 10 | 0) % 10] + 'klmnopqrst'[(i / 100 | 0) % 10] + ' 50').join('\n'); abrirLista(); }); await toca(D, '[data-act="lista-ver"]'); await toca(D, '[data-act="lista-ok"]');
+  revisar(await sincronizar(D) && (await servidor(D)).alumnos.length === 305, '300 alumnos de una vez', Date.now() - t0);
+};
+
 PRUEBAS.monos = async () => {
   await vaciarTodo(D);
   await sembrar(D, 25, 60, { marcas: 5, precios: 3, gastos: 4 });
@@ -1472,7 +1503,7 @@ PRUEBAS.ataques = async () => {
 };
 
 // ---------- Correr ----------
-const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'rechazos', 'carga', 'monos', 'logo', 'acabado', 'quienDebe', 'noDebeMas', 'cobro', 'duenoNuevo', 'bienvenida', 'ataques', 'fallas', 'terminos', 'borrarTodo', 'limpiar'];
+const ORDEN = ['entrar', 'seguridad', 'interfaz', 'ajustes', 'familia', 'anioNuevo', 'revision', 'recorrido', 'sinInternet', 'internetLento', 'conflictos', 'borrados', 'rechazos', 'carga', 'monos', 'logo', 'acabado', 'quienDebe', 'noDebeMas', 'cobro', 'duenoNuevo', 'lista', 'bienvenida', 'ataques', 'fallas', 'terminos', 'borrarTodo', 'limpiar'];
 (async () => {
   const srv = await servir();
   base = 'http://127.0.0.1:' + srv.address().port;
