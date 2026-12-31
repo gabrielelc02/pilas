@@ -153,7 +153,7 @@ const HTML=`<main id="app">
 <div id="barra" hidden><button id="atras" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 4l-8 8 8 8"/></svg></button><div id="av" role="img" aria-label="Avance"></div><button id="salta">Saltar</button></div>
 <div id="esc"></div>
 <div id="pie"></div>
-<div id="ojo" class="ya" aria-hidden="true"><div id="parp"><svg viewBox="-130 -130 260 260"><circle r="130" fill="#F5F3EE"/><circle r="86" fill="#FFD23F"/><g id="piel"></g><g id="pup"><circle r="42" fill="#0F1B3D" stroke="#FFD23F" stroke-width="8" paint-order="stroke"/></g></svg></div></div>
+<div id="ojo" class="ya" aria-hidden="true"><div id="parp"><svg viewBox="-130 -130 260 260"><clipPath id="iris"><circle r="86"/></clipPath><circle r="130" fill="#F5F3EE"/><circle r="86" fill="#FFD23F"/><g id="piel"></g><g id="pup"><circle r="42" fill="#0F1B3D" stroke="#FFD23F" stroke-width="8" paint-order="stroke"/></g></svg></div></div>
 </main>`;
 let host=null;
 const cerrar=()=>{if(host)host.remove();host=null};
@@ -170,23 +170,25 @@ const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const linN=(d,w=7)=>`<path d="${d}" stroke="${N}" stroke-width="${w}"/>`,linM=(d,w=9)=>`<path d="${d}" stroke="${M}" stroke-width="${w}"/>`;
 const giro=(n,f)=>Array.from({length:n},(_,i)=>`<g style="animation:none" transform="rotate(${i*360/n})">${f}</g>`).join('');
 const EMOJI={tenis:'🎾',padel:'🎾',futbol:'⚽',basquet:'🏀',voley:'🏐',natacion:'🏊',baile:'🩰',artes:'🥋',gimnasia:'🤸',musica:'🎵',arte:'🎨',idiomas:'🗣️',tareas:'📚',ajedrez:'♟️'};
+// Pocos trazos y gruesos. La pupila descansa arriba, en (2,-34): cada dibujo vive debajo o alrededor de ella.
+const fijo=(t,f)=>`<g style="animation:none" transform="${t}">${f}</g>`;
 const PIEL={
- tenis:linM('M-58 -62Q-8 0 -58 62M58 -62Q8 0 58 62',10),
- padel:[-50,-25,0,25,50].map(x=>[-50,-25,0,25,50].map(y=>x*x+y*y<4600?`<circle cx="${x}" cy="${y}" r="6" fill="${N}"/>`:'').join('')).join(''),
- futbol:giro(5,`<path d="M0 -44V-62" stroke="${N}" stroke-width="7"/><path d="M-26 -82L-17 -62H17L26 -82Q0 -90 -26 -82Z" style="fill:${N}"/>`)+linN('M0 -44L42 -14L26 36H-26L-42 -14Z'),
- beisbol:linN('M-54 -66Q-14 0 -54 66M54 -66Q14 0 54 66',5)+[-42,-21,0,21,42].map(y=>{const x=34+y*y/110;return linN(`M${-x-10} ${y-5}L${-x+10} ${y+5}M${x-10} ${y+5}L${x+10} ${y-5}`,5)}).join(''),
- basquet:linN('M-86 0H86M0 -86V86M-60 -61Q-14 0 -60 61M60 -61Q14 0 60 61',6),
- natacion:linM('M-78 34q19.500 -16 39 0t39 0t39 0t39 0M-62 58q15.500 -13 31 0t31 0t31 0t31 0',9),
- baile:linM('M-70 44C-40 84 -10 60 -26 34S-70 -6 -34 -30S30 -40 54 -66',11),
- musica:[52,64,76].map(r=>`<circle r="${r}" fill="none" stroke="${N}" stroke-width="3"/>`).join(''),
- artes:`<rect x="-130" y="36" width="260" height="30" fill="${N}"/><path d="M-40 52L-62 104M-40 52L-24 108" stroke="${N}" stroke-width="20" style="stroke-linecap:butt"/><rect x="-56" y="32" width="32" height="38" rx="4" fill="${N}"/>`,
- gimnasia:linM('M-74 30C-50 -10 -40 74 -14 40S10 -4 26 36S56 66 72 28',10),
- tareas:linM('M-74 -40H74M-85 -8H85M-82 24H82M-66 54H66',7),
- condominio:[-48,-16,16,48].map(x=>[-48,-16,16,48].map(y=>x*x+y*y<4700?`<rect x="${x-10}" y="${y-10}" width="20" height="20" fill="${(x+y)%3?N:M}"/>`:'').join('')).join(''),
- voley:giro(3,`<path d="M0 0Q34 -40 14 -86M0 0Q-2 -44 -36 -78M26 -16Q58 -34 56 -66" stroke="${N}" stroke-width="5"/>`),
- arte:`<circle cx="-52" cy="-18" r="15" fill="${N}"/><circle cx="-38" cy="28" r="13" fill="${M}"/><circle cx="4" cy="54" r="15" fill="${N}"/><circle cx="-12" cy="-56" r="12" fill="${M}"/><circle cx="48" cy="40" r="11" fill="${M}"/>`,
- idiomas:linN('M-86 0H86M-72 -46H72M-72 46H72M0 -86V86M0 -86Q-76 0 0 86M0 -86Q76 0 0 86',4),
- ajedrez:[-3,-2,-1,0,1,2].map(x=>[-3,-2,-1,0,1,2].map(y=>(x+y)%2&&(x*26+13)**2+(y*26+13)**2<4300?`<rect x="${x*26}" y="${y*26}" width="26" height="26" fill="${N}"/>`:'').join('')).join(''),
+ tenis:linM('M-88 6Q14 -4 22 88',11),
+ padel:[[-48,28],[-16,28],[16,28],[48,28],[-32,56],[0,56],[32,56]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="${N}"/>`).join(''),
+ futbol:linN('M0 -34L38 52M0 -34L-38 52M0 -34L-70 -23M0 -34L70 -23',8)+[72,144,216,288].map(a=>fijo(`rotate(${a})`,`<path d="M-28 -81.500L-17 -60H17L28 -81.500A86 86 0 0 0 -28 -81.500Z" style="fill:${N}"/>`)).join(''),
+ beisbol:fijo('rotate(-52)',linN('M-62 -60Q0 0 -62 60',7)+[-40,-20,0,20,40].map(y=>{const x=-31-y*y*.0086;return linN(`M${x-11} ${y-y*.15}L${x+11} ${y+y*.15}`,6)}).join('')),
+ basquet:linN('M-84 -8Q0 70 84 -8M2 0V84M-60 -58Q-66 14 -34 76M60 -58Q66 14 34 76',7),
+ natacion:linM('M-76 30q12.700 -16 25.300 0t25.300 0t25.300 0t25.300 0t25.300 0t25.300 0M-61 58q10.200 -14 20.300 0t20.300 0t20.300 0t20.300 0t20.300 0t20.300 0',10),
+ baile:linM('M-60 2A64 64 0 0 0 44 44M-40 -2A44 44 0 0 0 22 22',10),
+ musica:`<ellipse cx="-28" cy="59" rx="13" ry="10" fill="${N}"/><ellipse cx="22" cy="53" rx="13" ry="10" fill="${N}"/><path d="M-19 58V26L31 20V52" stroke="${N}" stroke-width="8" style="stroke-linecap:butt;stroke-linejoin:miter"/><path d="M-19 30L31 24" stroke="${N}" stroke-width="13" style="stroke-linecap:butt"/>`,
+ artes:`<rect x="-130" y="32" width="260" height="28" fill="${N}"/><path d="M-6 46L-30 100M-2 46L22 100" stroke="${N}" stroke-width="20" style="stroke-linecap:butt"/><rect x="-22" y="26" width="36" height="40" rx="5" fill="${N}" stroke="${M}" stroke-width="5"/>`,
+ gimnasia:linM('M-64 22C-50 2 -26 24 -30 48S-52 60 -46 42S-6 16 -2 46S-24 62 -18 42S22 16 26 46S4 62 10 42S40 18 60 34',8),
+ tareas:linM('M-58 24H58M-52 44H52M-40 64H6',9),
+ condominio:[-34,-2,30].flatMap(x=>[30,60].map(y=>`<rect x="${x-11}" y="${y-11}" width="22" height="22" fill="${x==-2&&y==30?M:N}"/>`)).join(''),
+ voley:`<g style="animation:none" clip-path="url(#iris)">${linN('M-4 -34Q-8 40 50 90M-100 -6Q-40 -8 -2 22M-90 40Q-40 22 12 48M20 -20Q44 14 100 20',7)}</g>`,
+ arte:[196,158,120,82,44].map((a,i)=>`<circle cx="${(60*Math.cos(a*Math.PI/180)).toFixed(1)}" cy="${(60*Math.sin(a*Math.PI/180)).toFixed(1)}" r="13" fill="${i%2?M:N}"/>`).join(''),
+ idiomas:`<path d="M-54 18H50V58H-18L-36 76V58H-54Z" fill="${M}" style="fill:${M}"/><text x="-2" y="47" text-anchor="middle" fill="${N}" style="font:800 28px Manrope,system-ui,sans-serif;letter-spacing:-.03em">hello</text>`,
+ ajedrez:`<g style="animation:none" clip-path="url(#iris)">${[-3,-2,-1,0,1,2].flatMap(x=>[-3,-2,-1,0,1,2].map(y=>(x+y)%2?`<rect x="${x*32}" y="${y*32}" width="32" height="32" fill="${N}"/>`:'')).join('')}</g>`,
  otra:''};
 const RUB=[['tenis','Tenis'],['padel','Pádel'],['futbol','Fútbol'],['beisbol','Béisbol'],['basquet','Básquet'],['voley','Voleibol'],['natacion','Natación'],['baile','Baile'],['artes','Artes marciales'],['gimnasia','Gimnasia'],['musica','Música'],['arte','Arte'],['idiomas','Idiomas'],['tareas','Tareas dirigidas'],['ajedrez','Ajedrez'],['condominio','Un condominio'],['otra','Otra cosa']];
 const dib=s=>`<svg viewBox="0 0 58 58" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${s}</svg>`;
@@ -259,7 +261,7 @@ function pintar(){const p=R.paso,[h,b]=V[p]();const e=$('esc');e.innerHTML=h;$('
  e.className=(p==='ini'?'ini ':'')+'q-'+p+(['ini','fin','listo'].includes(p)?'':' dos');
  barra();
  vestir(p==='que'?R.que||'otra':'otra');
- abrir(75);/^(que|nom|don|pas|can|pag)$/.test(p)?mira(...(innerWidth<900?p==='pas'?[-26,24]:p==='que'?[2,-34]:[-24,24]:p==='que'?[28.8,-22.7]:[32,p==='pas'?0:14])):natural();
+ abrir(75);/^(que|nom|don|pas|can|pag)$/.test(p)?mira(...(p==='que'?[2,-34]:innerWidth<900?p==='pas'?[-26,24]:[-24,24]:[32,p==='pas'?0:14])):natural();
  MONTA[p]&&MONTA[p]();const s=$('sig');if(s)s.onclick=p==='fin'?termina:sigue;const x=$('salir');if(x)x.onclick=()=>{olvida();op.salir()};
  $('salta').style.visibility=p==='nom'&&!condo()?'hidden':'';recuerda()}
 function ir(p,atras){if(ocupado)return;ocupado=true;const e=$('esc');e.classList.add('sal');
