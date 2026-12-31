@@ -16,7 +16,7 @@ servidor de **pruebas** (`pilas-pruebas` en Supabase) y revisan:
 - **borrarTodo**: "Borrar todos los datos" quita también familias, comprobantes y fotos; el ayudante no puede borrar fotos. Necesita la migración `borrar_fotos_de_la_academia` en el servidor.
 - **carga**: 120 alumnos y 600 pagos.
 - **bienvenida**: las preguntas para quien crea su cuenta, el camino de condominios y quién puede ver las respuestas.
-- **quienDebe**: el ojo de la barra dice cuántos deben y abre la lista completa, en los dos roles.
+- **quienDebe**: el ojo de la barra dice cuántos deben y abre la lista, que se ve por mes o completa, en los dos roles.
 - **noDebeMas**: quien pagó medio mes queda al día con un toque, solo ese mes, y se puede deshacer.
 - **rechazos**: tope de los montos; un cambio que el servidor rechaza no frena a los demás, se dice cuál es y se corrige o se quita solo ese.
 - **ataques**: lo que sí pasaba en la revisión de seguridad del 30 dic 2026 (fotos de otra academia, invitaciones sin permiso, montos inflados, código en los ajustes, firmar por otro, links filtrados). Necesita la migración `revision_de_seguridad`.
