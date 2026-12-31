@@ -87,7 +87,7 @@ i.a{display:block;pointer-events:none}
 .dice{min-height:52px;padding-top:14px;color:var(--g)}
 /* frases */
 .q-pas .cab{--o:min(86vw,39dvh,400px);height:var(--o)}
-.q-pas .a{position:absolute;right:-6px;top:0;width:var(--o);height:var(--o)}
+.q-pas .a{position:absolute;right:calc(var(--o)*-.3 - 24px);top:0;width:var(--o);height:var(--o)}
 .q-pas .cpo{justify-content:flex-end;padding-bottom:26px}
 .frase{font-size:clamp(36px,10.6vw,54px);line-height:1.06;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;text-wrap:balance}
 .quien{color:var(--g);margin-bottom:12px}
@@ -261,7 +261,7 @@ function pintar(){const p=R.paso,[h,b]=V[p]();const e=$('esc');e.innerHTML=h;$('
  e.className=(p==='ini'?'ini ':'')+'q-'+p+(['ini','fin','listo'].includes(p)?'':' dos');
  barra();
  vestir(p==='que'?R.que||'otra':'otra');
- abrir(p==='pas'?nivel():75);/^(que|nom|don|pas|can|pag)$/.test(p)?mira(...(p==='que'?[2,-34]:p==='pas'?[28.8,-22.7]:innerWidth<900?[-24,24]:[32,14])):natural();
+ abrir(p==='pas'?nivel():75);/^(que|nom|don|pas|can|pag)$/.test(p)?mira(...(p==='que'?[2,-34]:innerWidth<900?p==='pas'?[-28,6]:[-24,24]:p==='pas'?[28.8,-22.7]:[32,14])):natural();
  MONTA[p]&&MONTA[p]();const s=$('sig');if(s)s.onclick=p==='fin'?termina:sigue;const x=$('salir');if(x)x.onclick=()=>{olvida();op.salir()};
  $('salta').style.visibility=p==='nom'&&!condo()?'hidden':'';recuerda()}
 function ir(p,atras){if(ocupado)return;ocupado=true;const e=$('esc');e.classList.add('sal');
