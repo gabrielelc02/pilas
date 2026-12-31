@@ -1258,6 +1258,9 @@ PRUEBAS.quienDebe = async () => {
 // cargar varios alumnos seguidos, decir dónde le pagan y encontrar lo que falta en un gasto
 PRUEBAS.duenoNuevo = async () => {
   const ctx = await nuevoContexto(), q = await ctx.newPage();
+  await q.goto(base + '/v1/#registro'); await q.waitForSelector('#lgPass', { state: 'visible' });
+  revisar(await q.locator('[data-act="lg-registrar"]').isVisible(), 'el link «Regístrate» de la página abre directo Crear cuenta');
+  await q.goto('about:blank');
   await ctx.route('**/auth/v1/signup*', r => r.fulfill({ status: 500, contentType: 'application/json', body: '{"code":500,"msg":"x"}' }));
   await q.goto(base + '/v1/'); await q.waitForSelector('#lgPass', { state: 'visible' });
   await q.locator('[data-act="lg-paso"][data-v="registro"]').click();

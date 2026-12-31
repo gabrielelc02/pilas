@@ -3479,11 +3479,13 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('online',()=>{if(nbAcad)programarSync(200,true);});
 setInterval(()=>{if(document.visibilityState==='visible'&&nbAcad&&!shCorriendo)shSync(true);},60000);
 const RECUPERAR=/type=recovery/.test(location.hash);
+// La página de presentación manda a v1/#registro a quien toca «Regístrate»
+const REGISTRO=location.hash==='#registro';
 const LINK_MALO=(()=>{const h=location.hash+location.search;if(!/error_code=|error=access_denied/.test(h))return '';try{history.replaceState(null,'',location.pathname+location.search.replace(/[?&](error|error_code|error_description)=[^&]*/g,''));}catch(e){}return /otp_expired|expired/i.test(h)?'vencido':'malo';})();
 async function nbArrancar(){
   let session=null;try{session=(await sb.auth.getSession()).data.session;}catch(e){}
   if(RECUPERAR&&session){lg.email=session.user.email||'';mostrarLogin('nueva');return;}
-  if(!session||!nbAcad){if(session&&!nbAcad){lg.email=session.user.email||'';mostrarLogin('correo');lgAcademias();}else mostrarLogin('correo');return;}
+  if(!session||!nbAcad){if(session&&!nbAcad){lg.email=session.user.email||'';mostrarLogin('correo');lgAcademias();}else mostrarLogin(REGISTRO?'registro':'correo');return;}
   lg.email=nbAcad.email||'';nbEscuchar();shSync(true);terminosListos();
   // Revisa en segundo plano que sigue en la academia
   sb.rpc('entrar').then(({data,error})=>{if(error||!data)return;const a=data.find(x=>x.academia_id===nbAcad.id);
