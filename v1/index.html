@@ -183,6 +183,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--btn-bg);flex:none
 .fe-l label.hidden{display:none}
 .fe-l small{display:block;color:var(--muted);font-size:13px}
 .fe-l .no{padding:14px;color:var(--muted);font-size:14px}
+.li-l{background:var(--surface);margin:18px -16px 0;padding:0 16px}.li-f{display:flex;align-items:center;gap:12px;padding:8px 0}.li-f+.li-f{border-top:1px solid var(--line)}
+.li-f label,.li-h{display:flex;gap:12px;align-items:center;min-height:48px;flex:1;min-width:0;cursor:pointer;font-weight:600}.li-f label span,.li-h span{min-width:0;overflow-wrap:anywhere}.li-f small,.li-h small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.li-f input[type=checkbox],.li-h input{width:22px;height:22px;flex:none;accent-color:var(--primary)}.li-f .money{width:104px;flex:none;padding:0 10px}.li-f.no{opacity:.5}.li-h{margin:14px 0 0}.li-n{margin:14px 0 0;overflow-wrap:anywhere}
 .sw{width:52px;height:32px;border-radius:999px;border:0;background:var(--line-strong);position:relative;flex:none;transition:background .2s;padding:0}
 .sw::after{content:'';position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .sw.on{background:var(--btn-bg)}.sw.on::after{transform:translateX(20px)}
@@ -1073,10 +1076,12 @@ body.sin-alu .ojo-n{display:none!important}
 <div class="rep" id="rep" role="dialog" aria-modal="true" aria-label="Link de la familia"><div class="rep-bar"><span>Así lo ve la familia en su teléfono</span><button data-act="rep-cerrar">Cerrar</button></div><div class="rep-in" id="repIn"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastTxt"></span><button id="toastBtn" data-act="toast-btn" class="hidden"></button></div>
 
+<input type="file" id="archivoLista" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
 <input type="file" id="archivoExcel" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
 <script src="fallas.js"></script>
 <script src="importar.js"></script>
 <script src="bienvenida.js"></script>
+<script src="lista.js"></script>
 <script src="excel.js"></script>
 <script src="supabase.js"></script>
 <script>
@@ -1622,7 +1627,7 @@ function pistaDeuda(a,s,m){
   if(otros.length)return 'También debe '+(otros.length>2?otros.length+' meses más':otros.join(' y '));
   const u=a.historial.find(h=>h.monto>0);return u?'Último pago: '+fechaMov(u.fecha):'Sin pagos todavía';}
 function filtroCob(){const q=sinAc($('busCob').value);return a=>coincide(a,q);}
-const btnPrimero=()=>`<button class="btn" data-act="nuevo">${ic('plus','s')}Agregar un alumno</button>`;
+const btnPrimero=()=>`<button class="btn" data-act="lista">${ic('doc','s')}Subir mi lista completa</button><button class="btn sec" data-act="nuevo">${ic('plus','s')}Agregar uno por uno</button>`;
 const sinAlumnos=()=>vacio('👋','Todavía no hay alumnos','Cuando agregues a tus alumnos, aquí ves quién falta por pagar.'+btnPrimero());
 function pintarAnio(){
   let esp=0,cob=0,fal=0;const lista=[],pasa=filtroCob();
@@ -1667,7 +1672,7 @@ function sugerir(){
   // Sin escribir nada, ya salen los que más deben
   const l=!q?D.alumnos.filter(a=>a.activo&&deudaAnio(a)>0).sort((x,y)=>deudaAnio(y)-deudaAnio(x)||x.nombre.localeCompare(y.nombre)).slice(0,8):D.alumnos.filter(a=>coincide(a,q))
     .sort((x,y)=>(y.activo-x.activo)||x.nombre.localeCompare(y.nombre)).slice(0,10);
-  if(!D.alumnos.length){box.innerHTML='<div class="empty"><b>Todavía no hay alumnos</b>Agrega el primero y vuelve para anotar su pago.<button class="btn" data-act="nuevo">'+ic('plus','s')+'Agregar un alumno</button></div>';box.classList.remove('hidden');return;}
+  if(!D.alumnos.length){box.innerHTML='<div class="empty"><b>Todavía no hay alumnos</b>Agrégalos y vuelve para anotar sus pagos.'+btnPrimero()+'</div>';box.classList.remove('hidden');return;}
   if(!q&&!l.length){box.classList.add('hidden');return;}
   box.innerHTML=l.length?(q?'':'<div class="lst-h2"><span>Los que más deben</span><span>Deben</span></div>')+l.map(a=>{const debe=deudaAnio(a);
     return `<button class="row" data-act="elegir" data-n="${esc(a.nombre)}"><span class="ic">${avatar(a.nombre,ojoDe(a))}</span><div class="tx"><div class="n">${esc(a.nombre)}</div><div class="s">${a.familia?'Familia '+esc(a.familia)+' · ':''}${money(a.tarifa)} al mes${a.activo?'':' · inactivo'}</div></div>${debe?`<span class="amt num s-bad">${money(debe)}</span>`:'<span class="muted">Al día</span>'}</button>`;}).join(''):'<div class="empty" style="padding:14px">No hay alumnos con ese nombre</div>';
@@ -1930,7 +1935,7 @@ function pintarAlumnos(){
   $('aluSub').innerHTML=`Suman <b class="num">${money(mens)}</b> al mes`+(nf?` · ${nf} familia${nf===1?'':'s'}`:'');
   $('aluFiltros').innerHTML=[['act','Todos'],['deben','Deben'],['sinwa','Sin WhatsApp'],['ina','Inactivos']].filter(f=>f[0]==='act'||f[0]==='deben'||F[f[0]].length||filtroAlu===f[0]).map(f=>`<button class="${filtroAlu===f[0]?'on':''}" data-act="filtro" data-f="${f[0]}" aria-pressed="${filtroAlu===f[0]}">${f[1]}<small class="num">${F[f[0]].length}</small></button>`).join('');
   const l=F[filtroAlu].filter(a=>coincide(a,q)).sort((x,y)=>x.nombre.localeCompare(y.nombre));
-  const vac={act:['👋','Todavía no hay alumnos','Toca “+ Alumno” para agregar el primero.'],deben:['🎉','Nadie debe nada','Todos los activos están al día.'],sinwa:['✅','Todos tienen WhatsApp','Puedes cobrar a cualquiera con un toque.'],ina:['📭','No hay inactivos','']};
+  const vac={act:['👋','Todavía no hay alumnos',D.alumnos.length?'Toca “+ Alumno” para agregar uno.':'Trae tu lista de una vez o agrégalos uno por uno.'+btnPrimero()],deben:['🎉','Nadie debe nada','Todos los activos están al día.'],sinwa:['✅','Todos tienen WhatsApp','Puedes cobrar a cualquiera con un toque.'],ina:['📭','No hay inactivos','']};
   const deb=filtroAlu==='deben',letras=l.length>14&&!q&&!deb;let ult='';
   $('listaAlu').innerHTML=l.length?`<div class="lst-h2"><span>${l.length} alumno${l.length===1?'':'s'}</span>${PC.matches?`<span class="anio12">${mesesTabla().map(m=>`<span${m===MES_HOY?' class="hoy"':''}>${MES[m]}</span>`).join('')}</span>`:''}<span>${deb?'Deben':'Mensualidad'}</span></div>`+l.map(a=>{
     const debe=deudaAnio(a);
@@ -2052,11 +2057,15 @@ function guardarPrecio(n,m){const v=num($('peMonto').value);
   if(!(v>0)){err('Escribe un monto mayor que 0. Si no vino ese mes, usa “No vino”.');return;}if(muyAlto(v))return;
   S.precios[n+'|'+ymDe(m)]={precio:v,motivo:$('peMotivo').value.trim()};guardar();cerrar();refrescar();toast('✓ '+n+' · '+MESL[m]+': le toca '+money(v));}
 function quitarPrecio(n,m){delete S.precios[n+'|'+ymDe(m)];guardar();cerrar();refrescar();toast('✓ '+MESL[m]+' vuelve a la tarifa normal');}
+// Desde qué mes se le cobra a quien se agrega: el pasado, este o el que viene (en diciembre, enero del otro año)
+function mesesDesde(mes){
+  const sig=MES_HOY<11?[ymDe(MES_HOY+1),mesA(MES_HOY+1)]:[(ANIO+1)+'-01','Enero '+(ANIO+1)];mes=mes||ymDe(MES_HOY);
+  return {sig,opts:[[ymDe(MES_HOY-1),mesA(MES_HOY-1)],[ymDe(MES_HOY),mesA(MES_HOY)],sig].map(([v,t])=>`<option value="${v}"${v===mes?' selected':''}>${t}</option>`).join('')};
+}
 // "otro" trae la mensualidad y el mes del que se acaba de agregar: casi siempre se repiten
 function abrirNuevo(otro){
-  let opts='';const sig=MES_HOY<11?[ymDe(MES_HOY+1),mesA(MES_HOY+1)]:[(ANIO+1)+'-01','Enero '+(ANIO+1)],mes=otro?otro.mes:ymDe(MES_HOY);
-  [[ymDe(MES_HOY-1),mesA(MES_HOY-1)],[ymDe(MES_HOY),mesA(MES_HOY)],sig].forEach(([v,t])=>{opts+=`<option value="${v}"${v===mes?' selected':''}>${t}</option>`;});
-  abrir(`<h2 id="sheetTitle">Nuevo alumno</h2><label class="f" for="nvNom">Nombre y apellido</label><input class="inp" id="nvNom" placeholder="Ej: Sofía Martínez" autocapitalize="words" autocomplete="off">
+  const {opts,sig}=mesesDesde(otro&&otro.mes);
+  abrir(`<h2 id="sheetTitle">Nuevo alumno</h2>${otro?'':`<button class="btn sec" data-act="lista">${ic('doc','s')}Subir Excel o pegar la lista</button>`}<label class="f" for="nvNom">Nombre y apellido</label><input class="inp" id="nvNom" placeholder="Ej: Sofía Martínez" autocapitalize="words" autocomplete="off">
 <label class="f" for="nvTar">Mensualidad</label><div class="money"><span>$</span><input id="nvTar" type="text" inputmode="decimal" placeholder="60" value="${otro?coma(otro.tarifa):''}"></div>
 <label class="f" for="nvMes">Cobrarle desde</label><select id="nvMes">${opts}</select><div class="muted" style="margin-top:6px">Si ya te pagó ${MESL[MES_HOY].toLowerCase()}, elige ${sig[1].split(' ')[0].toLowerCase()}.</div>
 <label class="f" for="nvWa">WhatsApp del representante (opcional)</label><input class="inp" id="nvWa" type="tel" placeholder="0414 123 4567">
@@ -2074,6 +2083,73 @@ function crearAlumno(seguir){
   guardar();filtroAlu='act';refrescar();
   const otro=()=>{ocultarToast();abrirNuevo({tarifa:t,mes:m});$('nvNom').focus({preventScroll:true});};
   if(seguir){otro();toast('✓ '+n+' agregado');}else{cerrar();ir('alu');toast('✓ '+n+' agregado','Agregar otro',otro,7000);}
+}
+
+// ---------- Traer la lista completa: un archivo de Excel o un texto pegado (lista.js lo entiende) ----------
+let pegada={txt:'',tar:'',mes:'',l:[],hojas:[],h:0,hermanos:true};
+function abrirLista(){
+  abrir(`<h2 id="sheetTitle">Trae tu lista</h2><div class="muted" style="margin:6px 0 4px;font-size:15px;line-height:1.5">Sube el Excel donde llevas a tus alumnos. Leo nombre, mensualidad y WhatsApp, y tú revisas antes de agregar.</div>
+<button class="btn" data-act="lista-archivo">${ic('doc','s')}Subir archivo de Excel</button><p class="muted pc" style="text-align:center;margin:8px 0 0">También puedes arrastrarlo hasta aquí.</p>
+<label class="f" for="liTxt" style="margin-top:24px">¿No tienes Excel? Pega la lista, un alumno por línea</label><textarea class="inp" id="liTxt" autocapitalize="words" autocomplete="off" spellcheck="false" placeholder="Sofía Martínez 60 0414 123 4567&#10;Diego Rojas 50&#10;Valeria Pérez">${esc(pegada.txt)}</textarea>
+<button class="btn sec" data-act="lista-ver">Revisar lo que pegué</button>`);
+}
+const nomIgual=t=>sinAc(t).replace(/\s+/g,' ');
+function verLista(){
+  pegada.txt=$('liTxt').value;if(!pegada.txt.trim()){err('Pega primero tu lista');return;}
+  const r=PilasLista.leer(pegada.txt);if(!r.alumnos.length){err('No encontré nombres en ese texto. Pon un alumno por línea.');return;}
+  pegada.hojas=[r];pegada.h=0;armarLista();
+}
+const ERR_LISTA={VIEJO:'Ese Excel es de un formato viejo o tiene clave. Ábrelo y guárdalo como «Libro de Excel (.xlsx)», sin clave.',NO_XLSX:'Ese archivo no es un Excel. Busca el que termina en .xlsx',NAVEGADOR:'Este navegador no puede abrir el Excel. Actualízalo, o copia la lista y pégala aquí.',GRANDE:'Ese archivo es muy pesado. Copia solo la lista y pégala aquí.'};
+async function archivoLista(f){
+  toast('Leyendo el Excel…');
+  try{
+    const h=await PilasLista.leerArchivo(await f.arrayBuffer(),PilasImportar.leerLibro);
+    if(!$('liTxt'))return; // cerró la hoja mientras se leía
+    if(!h.length){err('No encontré alumnos en ese archivo. Ponle el título «Nombre» a la columna de los nombres.');return;}
+    ocultarToast();pegada.hojas=h;pegada.h=h.reduce((a,x,i)=>x.alumnos.length>h[a].alumnos.length?i:a,0);armarLista();
+  }catch(x){if(!ERR_LISTA[x&&x.message])falla('excel',x);err(ERR_LISTA[x&&x.message]||'No pude leer ese archivo. Copia la lista y pégala aquí.');}
+}
+// Un Excel puede tener una pestaña por grupo o por mes: se elige una o todas
+function armarLista(){
+  const hs=pegada.h<0?pegada.hojas:[pegada.hojas[pegada.h]],al=[].concat(...hs.map(x=>x.alumnos));
+  if(al.length>500&&pegada.hojas.length<2){err('Son '+al.length+' alumnos. Tráelos en grupos de hasta 500.');return;}
+  const hay=new Set(S.alumnos.map(a=>nomIgual(a.nombre))),van=new Set();
+  pegada.l=al.slice(0,500).map(a=>{const k=nomIgual(a.nombre),no=hay.has(k)?'Ya está en Pilas':van.has(k)?'Repetido en la lista':'';van.add(k);
+    const mal=a.monto>TOPE,ok=a.monto>0&&!mal;return {nombre:a.nombre,tel:waNum(a.tel).length<10?'':a.tel,familia:a.familia,no,si:!no&&!a.baja,baja:a.baja,mal,falta:!ok,monto:ok?coma(a.monto):pegada.tar};});
+  pegada.fuera=[].concat(...hs.map(x=>x.fuera));pegada.hermanos=true;pintarLista();
+}
+// Con el mismo WhatsApp son hermanos. Si lo comparten más de 5, es el de la academia o el del profe.
+function hermanosLista(){
+  const g={};pegada.l.forEach(a=>{if(a.si&&a.tel&&!a.familia)(g[waNum(a.tel)]=g[waNum(a.tel)]||[]).push(a);});
+  return Object.values(g).filter(x=>x.length>1&&x.length<6);
+}
+function pintarLista(){
+  const no=pegada.l.filter(a=>a.no),h=hermanosLista(),{opts,sig}=mesesDesde(pegada.mes),hs=pegada.hojas,algunos=(l,n)=>l.slice(0,n).join(', ')+(l.length>n?' y '+(l.length-n)+' más':'');
+  abrir(`<h2 id="sheetTitle">Revisa antes de agregar</h2><div class="muted" style="margin:6px 0 4px;font-size:15px;line-height:1.5">Quita la marca a quien no vaya y corrige las mensualidades.</div>
+${hs.length>1?`<label class="f" for="liHoja">Pestaña del Excel</label><select id="liHoja">${hs.map((x,i)=>`<option value="${i}"${i===pegada.h?' selected':''}>${esc(x.nombre)} (${x.alumnos.length})</option>`).join('')}<option value="-1"${pegada.h<0?' selected':''}>Todas las pestañas</option></select>`:''}
+<label class="f" for="liMes">Cobrarles desde</label><select id="liMes">${opts}</select><div class="muted" style="margin-top:6px">Si ya te pagaron ${MESL[MES_HOY].toLowerCase()}, elige ${sig[1].split(' ')[0].toLowerCase()}.</div>
+${pegada.l.some(a=>!a.no&&a.falta)?`<label class="f" for="liTar">Mensualidad de los que no la traen</label><div class="money"><span>$</span><input id="liTar" type="text" inputmode="decimal" placeholder="60" value="${esc(pegada.tar)}"></div>`:''}
+<div class="li-l">${pegada.l.map((a,i)=>a.no?'':`<div class="li-f${a.si?'':' no'}"><label><input type="checkbox" data-li="${i}"${a.si?' checked':''}><span>${esc(a.nombre)}<small>${a.tel?esc(telVe(a.tel)):'Sin WhatsApp'}${a.familia?' · Familia '+esc(a.familia):''}${a.baja?' · Inactivo en tu lista':''}${a.mal?' · Revisa el monto: va en dólares':''}</small></span></label><div class="money"><span>$</span><input data-lim="${i}" type="text" inputmode="decimal" placeholder="60" aria-label="Mensualidad de ${esc(a.nombre)}" value="${esc(a.monto)}"></div></div>`).join('')}</div>
+${h.length?`<label class="li-h"><input type="checkbox" id="liHer"${pegada.hermanos?' checked':''}><span>Cobrarles juntos a los hermanos<small>Tienen el mismo WhatsApp: ${esc(h.map(x=>listaY(x.map(a=>a.nombre))).join('; '))}</small></span></label>`:''}
+${no.length?`<p class="muted li-n"><b>No los agrego:</b> ${esc(algunos(no.map(a=>a.nombre+' ('+a.no.toLowerCase()+')'),8))}.</p>`:''}
+${pegada.fuera.length?`<p class="muted li-n"><b>Líneas que no parecen un alumno:</b> ${esc(algunos(pegada.fuera.map(t=>t.length>60?t.slice(0,60)+'…':t),6))}</p>`:''}
+<button class="btn" data-act="lista-ok" id="liOk"></button><button class="btn sec" data-act="lista-volver">Volver</button>`);
+  contarLista();
+}
+function contarLista(){const n=pegada.l.filter(a=>a.si).length,b=$('liOk');b.textContent=n?'Agregar '+n+(n===1?' alumno':' alumnos'):'No hay a quién agregar';b.disabled=!n;}
+function agregarLista(){
+  pegada.mes=$('liMes').value;
+  const van=pegada.l.filter(a=>a.si);if(!van.length)return;
+  const mal=van.find(a=>!(num(a.monto)>0)||num(a.monto)>TOPE);
+  if(mal){const x=$('sheetBody').querySelector('[data-lim="'+pegada.l.indexOf(mal)+'"]');if(x){x.scrollIntoView({block:'center'});x.focus({preventScroll:true});}
+    if(!muyAlto(num(mal.monto))){const f=van.filter(a=>!(num(a.monto)>0)).length;err(f>1?'Faltan '+f+' mensualidades. Empieza por '+mal.nombre:'Falta la mensualidad de '+mal.nombre);}return;}
+  // Mientras se revisaba, otro teléfono pudo agregar a alguno
+  const hay=new Set(S.alumnos.map(a=>nomIgual(a.nombre))),nuevos=van.filter(a=>!hay.has(nomIgual(a.nombre)));
+  if(pegada.hermanos){const usada=f=>S.alumnos.concat(van).some(x=>mismaFam(x.familia,f));
+    hermanosLista().forEach(g=>{const ap=g[0].nombre.split(' ').slice(1),b=ap.length?(ap.length>2?ap.slice(-2):ap).join(' '):g[0].nombre;let f=b,k=2;while(usada(f))f=b+' '+k++;g.forEach(a=>a.familia=f);});}
+  nuevos.forEach(a=>S.alumnos.push({nombre:a.nombre,tarifa:num(a.monto),activo:true,tipo:'Mensual',alta:pegada.mes,whatsapp:a.tel,familia:a.familia}));
+  pegada={txt:'',tar:'',mes:'',l:[],hojas:[],h:0,hermanos:true};
+  guardar();filtroAlu='act';cerrar();refrescar();ir('alu');toast('✓ '+(nuevos.length===1?'1 alumno agregado':nuevos.length+' alumnos agregados'));
 }
 
 // ---------- Finanzas ----------
@@ -2482,8 +2558,8 @@ function textoSello(){pintarLado();const el=$('sello');if(!el)return;
   else{el.textContent='Sin datos';el.setAttribute('aria-label','Todavía no hay datos: abrir ajustes');}}
 function tarjetaTraer(){
   return `<div class="card traer"><div class="k">${esc(ACAD())}</div><h2>Empieza con tus alumnos</h2>
-<div class="muted" style="font-size:15px;line-height:1.5">Agrega a tus alumnos con su mensualidad. Desde ahí, Pilas te dice quién te debe y te deja cobrar por WhatsApp.</div>
-<button class="btn" data-act="nuevo">${ic('plus','s')}Agregar un alumno</button></div>`;}
+<div class="muted" style="font-size:15px;line-height:1.5">Sube tu Excel o pega la lista que ya tienes. Desde ahí, Pilas te dice quién te debe y te deja cobrar por WhatsApp.</div>
+${btnPrimero()}</div>`;}
 function avisosImport(){return '';
   const tip=(b,t)=>`<button class="tip" data-act="importar"><span class="ico">${ic('doc')}</span><span><b>${b}</b><span class="t">${t}</span></span></button>`;
   if(ANIO_DATOS)return tip('Estás viendo '+ANIO_DATOS+' completo','Pilas trabaja un año a la vez. Cuando el Sheet tenga '+(ANIO_DATOS+1)+', trae el Excel de nuevo.');
@@ -2562,6 +2638,10 @@ function confirmarImport(){
 }
 function recargarCon(t){try{sessionStorage.setItem('pilas-slice-aviso',t);}catch(e){}location.reload();}
 function toastTrasRecarga(){try{const t=sessionStorage.getItem('pilas-slice-aviso');if(t){sessionStorage.removeItem('pilas-slice-aviso');setTimeout(()=>toast(t),1400);}}catch(e){}}
+$('archivoLista').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)archivoLista(f);});
+// En computador se puede soltar el archivo sobre la hoja (y si cae afuera, que el navegador no lo abra encima de Pilas)
+['dragover','drop'].forEach(n=>document.addEventListener(n,e=>{if(!e.dataTransfer||[...e.dataTransfer.types].indexOf('Files')<0)return;e.preventDefault();
+  if(n==='drop'&&$('liTxt')&&sheet.classList.contains('on')&&e.dataTransfer.files[0])archivoLista(e.dataTransfer.files[0]);}));
 $('archivoExcel').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f){cerrar();leerExcel(f);}});
 
 // ---------- Respaldo: descargar y restaurar los datos de este teléfono ----------
@@ -2847,7 +2927,7 @@ async function leerPlan(){
 }
 const plan=()=>(nbAcad&&nbAcad.plan)||{estado:'libre'};
 const soloVer=()=>plan().estado==='solo_ver';
-const ANOTA=/^(novino|no-debe|cobrar|cobrar-ficha|confirmar|guardar-pago|guardar-igual|deshacer-pago|marcar|precio|guardar-precio|quitar-precio|guardar-contacto|editar-alu|guardar-alu|guardar-tarifa|activo|nuevo|crear-alumno|crear-otro|datos-pago|guardar-datos-pago|gasto|guardar-gasto|deshacer-gasto|logo-quitar|guardar-ajustes|importar|confirm-importar|rep-aprobar|rep-ok|rep-ajustar|rep-rechazar|rep-no|rech-ok|rech-no|nb-recuperar)$/;
+const ANOTA=/^(novino|no-debe|cobrar|cobrar-ficha|confirmar|guardar-pago|guardar-igual|deshacer-pago|marcar|precio|guardar-precio|quitar-precio|guardar-contacto|editar-alu|guardar-alu|guardar-tarifa|activo|nuevo|crear-alumno|crear-otro|lista|lista-archivo|lista-ver|lista-ok|datos-pago|guardar-datos-pago|gasto|guardar-gasto|deshacer-gasto|logo-quitar|guardar-ajustes|importar|confirm-importar|rep-aprobar|rep-ok|rep-ajustar|rep-rechazar|rep-no|rech-ok|rech-no|nb-recuperar)$/;
 const diaMes=iso=>{const f=iso.split('-');return +f[2]+' de '+MESL[+f[1]-1].toLowerCase();};
 const mesPorPagar=()=>MESL[+plan().cubierta.slice(5,7)%12].toLowerCase(); // el que sigue al último cubierto
 const pagoPilasHref=()=>waHref(OPINION_WA,'¡Epa! Les escribo por el pago de Pilas de '+mesPorPagar()+' de '+ACAD()+'.');
@@ -3387,6 +3467,11 @@ document.addEventListener('click',e=>{
     case 'ir-fin':resSel=m;pintarResumen();ir('fin');break;
     case 'sinwa':filtroAlu='sinwa';pintarAlumnos();ir('alu');break;
     case 'aviso':abrirAviso();break;
+    case 'lista':if(tab!=='alu')ir('alu');abrirLista();break;
+    case 'lista-volver':abrirLista();break;
+    case 'lista-archivo':{const i=$('archivoLista');i.value='';i.click();break;}
+    case 'lista-ver':verLista();break;
+    case 'lista-ok':agregarLista();break;
     case 'nuevo':if(tab!=='alu')ir('alu');abrirNuevo();break;
     case 'gasto':abrirGasto();break;
     case 'ajustes':abrirAjustes();break;
@@ -3527,6 +3612,9 @@ document.addEventListener('input',e=>{
   else if(t.id==='busLista')pintarAlumnos();
   else if(t.id==='busAl')sugerir();
   else if(t.id==='feBus')feBuscar(t.value);
+  else if(t.id==='liTxt')pegada.txt=t.value; // si la hoja se cierra sin querer, no se pierde
+  else if(t.dataset&&t.dataset.lim!==undefined){const a=pegada.l[+t.dataset.lim];a.monto=t.value;a.falta=false;}
+  else if(t.id==='liTar'){pegada.tar=t.value;pegada.l.forEach((a,i)=>{if(a.falta){a.monto=t.value;const x=$('sheetBody').querySelector('[data-lim="'+i+'"]');if(x)x.value=t.value;}});}
   else if(fe&&t.id===fe.id)fe.auto=false;
   else if(t.dataset&&t.dataset.mto!==undefined){reg.montos[t.dataset.mto]=num(t.value);pintarTotal();}
   else if(t.id==='conv')convertirPago(t.value);
@@ -3539,6 +3627,10 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.dataset&&t.dataset.li!==undefined){pegada.l[+t.dataset.li].si=t.checked;t.closest('.li-f').classList.toggle('no',!t.checked);contarLista();return;}
+  if(t.id==='liMes'){pegada.mes=t.value;return;}
+  if(t.id==='liHoja'){pegada.h=+t.value;armarLista();return;}
+  if(t.id==='liHer'){pegada.hermanos=t.checked;return;}
   if(t.id==='ajLogo'&&soloVer()){avisoSoloVer();return;}
   if(t.id==='ajLogo'&&t.files&&t.files[0]){leerLogo(t.files[0],(url,rec)=>{if(!url){err('No pude leer esa imagen. Prueba con un PNG o un JPG.');return;}ponerLogo(url,rec);});return;}
   if(t.id==='repFile'&&t.files&&t.files[0]){leerRep();leerImagen(t.files[0],url=>{if(!url){err('No pude leer esa imagen. Prueba con otra captura.');return;}rep.img=url;pintarRep(true);});return;}
