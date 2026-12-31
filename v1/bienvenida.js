@@ -181,6 +181,7 @@ const PIEL={
  musica:[52,64,76].map(r=>`<circle r="${r}" fill="none" stroke="${N}" stroke-width="3"/>`).join(''),
  artes:`<rect x="-130" y="36" width="260" height="30" fill="${N}"/><path d="M-40 52L-62 104M-40 52L-24 108" stroke="${N}" stroke-width="20" style="stroke-linecap:butt"/><rect x="-56" y="32" width="32" height="38" rx="4" fill="${N}"/>`,
  gimnasia:linM('M-74 30C-50 -10 -40 74 -14 40S10 -4 26 36S56 66 72 28',10),
+ tareas:linM('M-74 -40H74M-85 -8H85M-82 24H82M-66 54H66',7),
  condominio:[-48,-16,16,48].map(x=>[-48,-16,16,48].map(y=>x*x+y*y<4700?`<rect x="${x-10}" y="${y-10}" width="20" height="20" fill="${(x+y)%3?N:M}"/>`:'').join('')).join(''),
  voley:giro(3,`<path d="M0 0Q34 -40 14 -86M0 0Q-2 -44 -36 -78M26 -16Q58 -34 56 -66" stroke="${N}" stroke-width="5"/>`),
  arte:`<circle cx="-52" cy="-18" r="15" fill="${N}"/><circle cx="-38" cy="28" r="13" fill="${M}"/><circle cx="4" cy="54" r="15" fill="${N}"/><circle cx="-12" cy="-56" r="12" fill="${M}"/><circle cx="48" cy="40" r="11" fill="${M}"/>`,
@@ -226,8 +227,7 @@ const natural=()=>mira(28.8,-22.7);
 const abrir=v=>{parp.style.setProperty('--ab',v+'%');parp.style.setProperty('--an',(v<40?49:50.5+(v-40)*.7)+'%')};
 function guino(){if(quieto)return;parp.classList.add('cierra');setTimeout(()=>parp.classList.remove('cierra'),130)}
 (function vive(){setTimeout(()=>{if(!host.isConnected)return;guino();vive()},2800+Math.random()*3200)})();
-// En el teléfono el ojo sale cortado por el borde y el dibujo no se entiende: ahí va liso
-function vestir(k){if(innerWidth<900)k='otra';if(k===piel)return;piel=k;$('piel').innerHTML=PIEL[k]?`<g>${PIEL[k]}</g>`:''}
+function vestir(k){if(k===piel)return;piel=k;$('piel').innerHTML=PIEL[k]?`<g>${PIEL[k]}</g>`:''}
 host.addEventListener('pointermove',e=>{if(R.paso!=='hor')miraA(e.clientX,e.clientY)},{passive:true});
 host.addEventListener('pointerdown',e=>{if(R.paso!=='hor')miraA(e.clientX,e.clientY)},{passive:true});
 
@@ -259,7 +259,7 @@ function pintar(){const p=R.paso,[h,b]=V[p]();const e=$('esc');e.innerHTML=h;$('
  e.className=(p==='ini'?'ini ':'')+'q-'+p+(['ini','fin','listo'].includes(p)?'':' dos');
  barra();
  vestir(p==='que'?R.que||'otra':'otra');
- abrir(75);/^(que|nom|don|pas|can|pag)$/.test(p)?mira(...(innerWidth<900?p==='pas'?[-26,24]:p==='que'?[-30,14]:[-24,24]:p==='que'?[28.8,-22.7]:[32,p==='pas'?0:14])):natural();
+ abrir(75);/^(que|nom|don|pas|can|pag)$/.test(p)?mira(...(innerWidth<900?p==='pas'?[-26,24]:p==='que'?[2,-34]:[-24,24]:p==='que'?[28.8,-22.7]:[32,p==='pas'?0:14])):natural();
  MONTA[p]&&MONTA[p]();const s=$('sig');if(s)s.onclick=p==='fin'?termina:sigue;const x=$('salir');if(x)x.onclick=()=>{olvida();op.salir()};
  $('salta').style.visibility=p==='nom'&&!condo()?'hidden':'';recuerda()}
 function ir(p,atras){if(ocupado)return;ocupado=true;const e=$('esc');e.classList.add('sal');
