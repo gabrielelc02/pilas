@@ -629,10 +629,9 @@ nav.tabs button{border-radius:0!important}
 .aj-r .inp#ajUsu{flex-basis:44%}
 .sheet:has(.aj-hero) .x{background:var(--s2);color:var(--on-primary);box-shadow:none}
 .sheet:has(.aj-hero) .grab{position:relative;z-index:2;background:rgba(245,243,238,.35)}
+.dp-l{border-top:1px solid var(--line);margin-bottom:18px}.dp-r{min-height:62px;font-weight:600}.dp-r small{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}.dp-c{display:flex;gap:8px}.dp-c select{width:78px;flex:none}.dp-c input{flex:1;min-width:0}
 .aj-c{padding:14px 0;border-bottom:1px solid var(--line)}
 .aj-c>label,.aj-c>span{display:block;font-size:15.5px;font-weight:500}
-.aj-c textarea{border:0;box-shadow:none;background:none;border-radius:0!important;padding:8px 0 0;min-height:92px;resize:none;font-weight:600;line-height:1.5}
-.aj-c textarea:focus{outline:0;box-shadow:inset 0 -2px 0 var(--primary)}
 .aj-ops{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:4px}
 .aj-ops button{border:0;background:none;padding:8px 0 6px;min-height:42px;font-size:15px;font-weight:600;color:var(--muted);border-bottom:2.5px solid transparent}
 .aj-ops button.on{color:var(--ink);border-bottom-color:var(--primary)}
@@ -1409,14 +1408,72 @@ function abrirMensaje(titulo,para,msg,tel,extra){
 }
 // Quien empieza todavía no ha dicho dónde le pagan, y el cobro saldría sin esos datos. Quien solo cobra en efectivo no los necesita
 const faltaPago=()=>{const u=AJ().metodos||[];return !!nbAcad&&esDueno()&&!(AJ().datosPago||'').trim()&&!(u.length&&u.every(x=>/efectivo/i.test(x)));};
-function abrirDatosPago(n){
-  const u=AJ().metodos||[],ej=[['Pago móvil','Pago móvil: banco, teléfono y cédula'],['Zelle','Zelle: correo y nombre'],['Binance','Binance: correo']],mias=ej.filter(x=>u.indexOf(x[0])>=0);
-  abrir(`<h2 id="sheetTitle">¿Dónde te pagan?</h2><p class="muted" style="margin:6px 0 12px">Sale en cada cobro por WhatsApp y en el link de la familia. Después lo cambias en Ajustes.</p>
-<label class="f" for="dpTxt">Datos para pagar</label><textarea class="inp" id="dpTxt" rows="4" placeholder="${(mias.length?mias:ej).map(x=>x[1]).join('&#10;')}"></textarea>
-<button class="btn" data-act="guardar-datos-pago" data-n="${esc(n||'')}">Guardar</button><button class="btn sec" ${n?`data-act="wa-anio" data-n="${esc(n)}"`:'data-act="cerrar"'}>${n?'Volver al cobro':'Ahora no'}</button>`);
+// Los datos se piden uno por uno, pero se guardan como el texto de siempre (ajustes.datosPago): así el cobro, el link y los teléfonos sin actualizar lo muestran igual
+const BANCOS=[['0156','100% Banco'],['0172','Bancamiga'],['0114','Bancaribe'],['0171','Banco Activo'],['0166','Banco Agrícola'],['0128','Banco Caroní'],['0102','Banco de Venezuela'],['0175','Banco Digital de los Trabajadores'],['0115','Banco Exterior'],['0151','Banco Fondo Común'],['0173','Banco Internacional de Desarrollo'],['0105','Banco Mercantil'],['0191','Banco Nacional de Crédito'],['0138','Banco Plaza'],['0108','Banco Provincial'],['0137','Banco Sofitasa'],['0163','Banco del Tesoro'],['0104','Banco Venezolano de Crédito'],['0168','Bancrecer'],['0134','Banesco'],['0177','Banfanb'],['0146','Bangente'],['0174','Banplus'],['0157','DelSur'],['0178','N58 Banco Digital'],['0169','R4']].map(b=>b[1]+' ('+b[0]+')');
+const BANCO_DE={bdv:'0102',venezuela:'0102',mercantil:'0105',provincial:'0108',bbva:'0108',bnc:'0191',tesoro:'0163',exterior:'0115',bicentenario:'0175',bdt:'0175',bfc:'0151',activo:'0171',plaza:'0138',caroni:'0128',sofitasa:'0137'};
+const esCorreo=t=>/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;.]{2,}$/.test(t);
+const bancoDe=t=>{if(BANCOS.indexOf(t)>=0)return t;const k=sinAc(t).replace(/^banco\s+(?=\S)|[^a-z0-9% ]/g,'').trim(),c=BANCO_DE[k]||(/^\d{4}$/.test(k)?k:'');return BANCOS.find(b=>c?b.indexOf('('+c+')')>0:sinAc(b).replace(/ \(.*/,'').replace(/^banco /,'')===k)||'';};
+const telPago=t=>{const d=String(t).replace(/\D/g,'').replace(/^(00)?58(?=4\d{9}$)/,'').replace(/^(?=4\d{9}$)/,'0');return /^04\d{9}$/.test(d)?d:'';};
+const cedPago=t=>{const m=/^\s*([VEJGP])?[\s.-]*(\d[\d.\s-]*)$/i.exec(t),d=m?m[2].replace(/\D/g,''):'';return d.length>=6&&d.length<=9?(m[1]||'V').toUpperCase()+'-'+d:'';};
+const cuentaPago=t=>{t=t.trim();if(esCorreo(t))return t;const d=t.replace(/[\s().+-]/g,'');return /^\d{6,15}$/.test(d)?d:'';};
+// [clave, etiqueta en el mensaje, cómo se revisa, qué decir si está mal, opcional]
+const PAGOS=[
+  {k:'Pago móvil',f:[['banco','Banco',bancoDe,'Elige el banco'],['tel','Teléfono',telPago,'Revisa el teléfono: son 11 números, como 04141234567'],['ced','Cédula o RIF',cedPago,'Revisa la cédula o el RIF']]},
+  {k:'Zelle',f:[['cta','Correo o teléfono',cuentaPago,'Revisa el correo o el teléfono de tu Zelle'],['nom','A nombre de',t=>t.trim(),'',1]]},
+  {k:'Binance',f:[['cta','Correo o Binance ID',cuentaPago,'Revisa el correo o el Binance ID'],['nom','A nombre de',t=>t.trim(),'',1]]}];
+// En el mensaje sale el nombre exacto del dato: «Correo» y no «Correo o teléfono»
+const etiqueta=(f,v)=>{const o=f[1].split(' o ');return o.length<2?f[1]:o[f[0]==='ced'?(/^[JG]/.test(v)?1:0):(esCorreo(v)?0:1)].replace(/^./,x=>x.toUpperCase());};
+const pagoTxt=(P,d)=>P.k+'\n'+P.f.filter(f=>d[f[0]]).map(f=>etiqueta(f,d[f[0]])+': '+d[f[0]]).join('\n');
+// Lee lo guardado: {pagos:{'Zelle':{cta,nom}}, otra:'lo que alguien escribió a mano, tal cual'}
+function leerPagos(txt){
+  const L=String(txt||'').replace(/\r/g,'').split('\n'),pagos={},otra=[];
+  for(let i=0;i<L.length;i++){
+    const P=PAGOS.find(P=>sinAc(L[i]).indexOf(sinAc(P.k))===0);
+    if(P&&!pagos[P.k]){
+      const d={},cola=L[i].trim().slice(P.k.length).replace(/^\s*:\s*/,'').trim();let j=i+1,bien=true;
+      if(!cola)for(;j<L.length&&L[j].trim();j++){const c=L[j].split(': '),t=c.slice(1).join(': '),f=P.f.find(f=>f[2](t)&&etiqueta(f,f[2](t))===c[0]),v=f&&!d[f[0]]&&f[2](t);if(!v){bien=false;break;}d[f[0]]=v;}
+      else cola.split(/\s*[,;|]\s*|\s+[-–/]\s+/).filter(Boolean).forEach(t=>{const f=P.f.find(f=>!d[f[0]]&&f[2](t)&&(f[0]!=='nom'||/^[^\d:@]+$/.test(t)&&!/banco|bank|solo|pago/i.test(t)));if(f)d[f[0]]=f[2](t);else bien=false;}); // «Zelle: correo, nombre», escrito a mano
+      if(bien&&P.f.every(f=>f[4]||d[f[0]])){pagos[P.k]=d;i=j-1;continue;}
+    }
+    otra.push(L[i]);
+  }
+  return {pagos,otra:otra.join('\n').replace(/\n{3,}/g,'\n\n').trim()};
 }
-function guardarDatosPago(n){const t=$('dpTxt').value.trim();if(!t){err('Escribe tus datos para pagar');return;}
-  S.ajustes.datosPago=t;guardar();refrescar();if(n)recordar(n,true);else cerrar();toast('✓ Datos para pagar guardados');}
+const textoPagos=x=>PAGOS.filter(P=>x.pagos[P.k]).map(P=>pagoTxt(P,x.pagos[P.k])).concat(x.otra||[]).join('\n\n');
+const resumenPagos=t=>{const x=leerPagos(t);return Object.keys(x.pagos).concat(x.otra?'Otra forma':[]).join(', ');};
+let dp={n:'',aj:false}; // desde dónde se abrió: el cobro de alguien, Ajustes o Inicio
+function abrirDatosPago(n,aj){
+  dp={n:n||'',aj:!!aj};
+  const x=leerPagos(AJ().datosPago),u=AJ().metodos||[],hay=!!(AJ().datosPago||'').trim(),l=PAGOS.filter(P=>u.indexOf(P.k)>=0).concat(PAGOS.filter(P=>u.indexOf(P.k)<0));
+  const fila=(k,sub)=>`<button class="aj-r dp-r" data-act="dp-ver" data-v="${esc(k)}"><span>${esc(k)}<small>${esc(sub)}</small></span>${ic(sub?'chev':'plus','s')}</button>`.replace('<small></small>','');
+  abrir(`<h2 id="sheetTitle">¿Dónde te pagan?</h2><p class="muted" style="margin:6px 0 12px">Toca cada forma de pago que uses y pon sus datos. Salen en cada cobro por WhatsApp y en el link de la familia.</p>
+<div class="dp-l">${l.map(P=>{const d=x.pagos[P.k];return fila(P.k,d?P.f.map(f=>d[f[0]]).filter(Boolean).join(' · '):'');}).join('')}${fila('Otra forma',x.otra.replace(/\s*\n\s*/g,' · '))}</div>
+${hay?'<button class="btn" data-act="dp-listo">Listo</button>':`<button class="btn sec" data-act="dp-listo">${dp.n?'Volver al cobro':dp.aj?'Volver a Ajustes':'Ahora no'}</button>`}`);
+}
+function verFormaPago(k){
+  const x=leerPagos(AJ().datosPago),P=PAGOS.find(P=>P.k===k),d=P&&x.pagos[k]||{},ced=/^([VEJGP])-(.*)$/.exec(d.ced||'')||[0,'V',''];
+  const inp=(id,v,ph,tipo)=>`<input class="inp" id="${id}" value="${esc(v||'')}" placeholder="${ph}" ${tipo}>`;
+  const campo={banco:()=>`<select class="inp" id="dp_banco"><option value="">Elige el banco</option>${BANCOS.map(b=>`<option${b===d.banco?' selected':''}>${b}</option>`).join('')}</select>`,
+    tel:()=>inp('dp_tel',d.tel,'0414 123 4567','type="tel" inputmode="tel" autocomplete="off"'),
+    ced:()=>`<div class="dp-c"><select class="inp" id="dp_letra" aria-label="Letra de la cédula o el RIF">${['V','E','J','G','P'].map(l=>`<option${l===ced[1]?' selected':''}>${l}</option>`).join('')}</select>${inp('dp_ced',ced[2],'12345678','inputmode="numeric" autocomplete="off"')}</div>`,
+    cta:()=>inp('dp_cta',d.cta,k==='Zelle'?'nombre@correo.com':'nombre@correo.com o 123456789','inputmode="email" autocapitalize="off" autocomplete="off" spellcheck="false"'),
+    nom:()=>inp('dp_nom',d.nom,'Como sale en la cuenta','autocapitalize="words" autocomplete="off"')};
+  const mano=P&&!d[P.f[0][0]]&&x.otra.split('\n').find(t=>sinAc(t).indexOf(sinAc(k))>=0);
+  abrir(`<h2 id="sheetTitle">${esc(k)}</h2>${mano?`<p class="muted" style="margin:6px 0 0">Ya tenías escrito «${esc(mano.trim())}». Sigue en «Otra forma»: bórralo ahí si se repite.</p>`:''}
+${P?P.f.map(f=>`<label class="f" for="dp_${f[0]}">${f[1]}${f[4]?' (opcional)':''}</label>${campo[f[0]]()}`).join('')
+  :`<label class="f" for="dp_otra">Escríbelo como quieres que salga</label><textarea class="inp" id="dp_otra" rows="5" placeholder="Transferencia: banco, número de cuenta, nombre y cédula">${esc(x.otra)}</textarea>`}
+<button class="btn" data-act="dp-guardar" data-v="${esc(k)}">Guardar</button><button class="btn sec" data-act="dp-volver">Volver</button>${(P?d[P.f[0][0]]:x.otra)?`<button class="btn lk mal" data-act="dp-quitar" data-v="${esc(k)}">Quitar</button>`:''}`);
+}
+function guardarFormaPago(k,quitar){
+  const x=leerPagos(AJ().datosPago),P=PAGOS.find(P=>P.k===k);
+  if(quitar){if(P)delete x.pagos[k];else x.otra='';}
+  else if(!P){x.otra=$('dp_otra').value.trim();if(!x.otra){err('Escribe los datos para pagar');return;}}
+  else{const d={};for(const f of P.f){let t=$('dp_'+f[0]).value;if(f[0]==='ced'&&/^\s*\d/.test(t))t=$('dp_letra').value+t;
+      const v=f[2](t);if(!v&&(!f[4]||t.trim())){err(f[3]);$('dp_'+f[0]).focus();return;}if(v)d[f[0]]=v;}
+    x.pagos[k]=d;}
+  S.ajustes.datosPago=textoPagos(x);if(ajE)ajE.datosPago=S.ajustes.datosPago;guardar();refrescar();abrirDatosPago(dp.n,dp.aj);toast(quitar?k+' ya no sale en los cobros':'✓ '+k+' guardado');
+}
+function listoPago(){if(dp.aj&&ajE)pintarAjustes();else if(dp.n)recordar(dp.n,true);else cerrar();}
 // El mensaje se ve completo antes de mandarlo
 function altoMsg(){const t=$('waTxt');if(!t)return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,Math.max(170,innerHeight*.48))+'px';}
 function recordar(n,todoElAnio,delOjo){
@@ -2260,9 +2317,9 @@ function abrirAjustes(){ajE=JSON.parse(JSON.stringify(AJ()));pintarAjustes();}
 function leerAjustes(){
   if(!ajE)return;
   if($('ajUsu'))ajE.usuario=$('ajUsu').value;
-  if(!$('ajPago'))return;
+  if(!$('ajAcad'))return;
   if($('ajEmo'))ajE.emoji=$('ajEmo').value;
-  ajE.academia=$('ajAcad').value;if($('ajLugar'))ajE.lugar=$('ajLugar').value;ajE.datosPago=$('ajPago').value;ajE.descuentoPct=num($('ajPct').value);
+  ajE.academia=$('ajAcad').value;if($('ajLugar'))ajE.lugar=$('ajLugar').value;ajE.descuentoPct=num($('ajPct').value);
   if($('ajTasa'))ajE.tasaPropiaTxt=$('ajTasa').value;
 }
 function pintarAjustes(keep){
@@ -2271,7 +2328,7 @@ function pintarAjustes(keep){
   const cabeza=due?`<label for="ajLogo" tabindex="-1">${logoOIni()}</label><div class="aj-id"><h2 id="sheetTitle">Ajustes</h2><label class="sr" for="ajAcad">Nombre de la academia</label><input type="text" id="ajAcad" value="${esc(ajE.academia)}" autocomplete="off"><div class="aj-sub"><label><input type="file" id="ajLogo" accept="image/*" class="sr">${hay?'Cambiar logo':'Pon tu logo'}</label>${hay?'<button data-act="logo-quitar">Quitar</button>':''}</div></div>`
     :`${logoOIni()}<div class="aj-id"><h2 id="sheetTitle">Ajustes</h2><b>${esc(ACAD())}</b></div>`;
   const cobros=!due?'':`<h3 class="aj-h">Cómo cobras</h3>
-<div class="aj-c"><label for="ajPago">Datos para pagar</label><textarea id="ajPago" placeholder="Pago móvil: banco, teléfono y cédula&#10;Zelle: correo&#10;Binance: correo">${esc(ajE.datosPago||'')}</textarea></div>
+<button class="aj-r" id="ajPago" data-act="aj-pago"><span>Datos para pagar<small>${esc(resumenPagos(ajE.datosPago)||'Falta decir dónde te pagan')}</small></span>${ic('chev','s')}</button>
 <div class="aj-c"><span>Tasa para bolívares</span><div class="aj-ops" role="group" aria-label="Tasa para bolívares">${[['dolar','BCV dólar'],['euro','BCV euro'],['propia','Propia']].map(x=>`<button class="${f===x[0]?'on':''}" data-act="ajtasa" data-v="${x[0]}" aria-pressed="${f===x[0]}">${x[1]}</button>`).join('')}</div></div>
 ${f==='propia'?`<label class="aj-r"><span>Bolívares por dólar<small>Queda hasta que la cambies</small></span><input class="inp" id="ajTasa" type="text" inputmode="decimal" placeholder="${BCV.dolar?fmt(BCV.dolar.valor,2):'950,25'}" value="${esc(ajE.tasaPropiaTxt!==undefined?ajE.tasaPropiaTxt:(ajE.tasaPropia?coma(ajE.tasaPropia):''))}"></label>`:''}
 <label class="aj-r"><span>Descuento en divisas (%)</span><input class="inp" id="ajPct" type="text" inputmode="decimal" value="${esc(ajE.descuentoPct||0)}"></label>
@@ -2927,7 +2984,7 @@ async function leerPlan(){
 }
 const plan=()=>(nbAcad&&nbAcad.plan)||{estado:'libre'};
 const soloVer=()=>plan().estado==='solo_ver';
-const ANOTA=/^(novino|no-debe|cobrar|cobrar-ficha|confirmar|guardar-pago|guardar-igual|deshacer-pago|marcar|precio|guardar-precio|quitar-precio|guardar-contacto|editar-alu|guardar-alu|guardar-tarifa|activo|nuevo|crear-alumno|crear-otro|lista|lista-archivo|lista-ver|lista-ok|datos-pago|guardar-datos-pago|gasto|guardar-gasto|deshacer-gasto|logo-quitar|guardar-ajustes|importar|confirm-importar|rep-aprobar|rep-ok|rep-ajustar|rep-rechazar|rep-no|rech-ok|rech-no|nb-recuperar)$/;
+const ANOTA=/^(novino|no-debe|cobrar|cobrar-ficha|confirmar|guardar-pago|guardar-igual|deshacer-pago|marcar|precio|guardar-precio|quitar-precio|guardar-contacto|editar-alu|guardar-alu|guardar-tarifa|activo|nuevo|crear-alumno|crear-otro|lista|lista-archivo|lista-ver|lista-ok|datos-pago|aj-pago|dp-ver|dp-guardar|dp-quitar|gasto|guardar-gasto|deshacer-gasto|logo-quitar|guardar-ajustes|importar|confirm-importar|rep-aprobar|rep-ok|rep-ajustar|rep-rechazar|rep-no|rech-ok|rech-no|nb-recuperar)$/;
 const diaMes=iso=>{const f=iso.split('-');return +f[2]+' de '+MESL[+f[1]-1].toLowerCase();};
 const mesPorPagar=()=>MESL[+plan().cubierta.slice(5,7)%12].toLowerCase(); // el que sigue al último cubierto
 const pagoPilasHref=()=>waHref(OPINION_WA,'¡Epa! Les escribo por el pago de Pilas de '+mesPorPagar()+' de '+ACAD()+'.');
@@ -3482,7 +3539,12 @@ document.addEventListener('click',e=>{
     case 'wa':recordar(n,false);break;
     case 'wa-anio':recordar(n,true);break;
     case 'datos-pago':abrirDatosPago(n);break;
-    case 'guardar-datos-pago':guardarDatosPago(n);break;
+    case 'aj-pago':leerAjustes();abrirDatosPago('',true);break;
+    case 'dp-ver':verFormaPago(v);break;
+    case 'dp-guardar':guardarFormaPago(v);break;
+    case 'dp-quitar':guardarFormaPago(v,true);break;
+    case 'dp-volver':abrirDatosPago(dp.n,dp.aj);break;
+    case 'dp-listo':listoPago();break;
     case 'quien-debe':quienDebe();break;
     case 'wa-ojo':recordar(n,true,true);break;
     case 'novino':reg=nuevoReg();noVino(n,m);ir('cob');break;
