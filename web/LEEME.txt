@@ -1,2 +1,5 @@
 Página de presentación de Pilas (https://usapilas.com). La carpeta se publica tal cual, sin construir nada.
-Mientras Gabriele no diga lo contrario, no sale en Google: meta robots en index.html y X-Robots-Tag en _headers.
+Cómo llega al dominio: GitHub Pages la publica en app.usapilas.com/web/ y el Worker «pilas-web» de Cloudflare
+(plan gratis) la muestra en usapilas.com. El Worker lee GitHub Pages, no tiene acceso al repositorio.
+Un cambio en main se ve solo; las fotos y videos se guardan un día en los navegadores (al cambiar una, darle otro nombre).
+Mientras Gabriele no diga lo contrario, no sale en Google: meta robots en index.html y X-Robots-Tag en el Worker.
