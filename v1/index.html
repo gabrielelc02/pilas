@@ -979,6 +979,7 @@ body.sin-alu .ojo-n{display:none!important}
 .sheet .qd{margin-top:0;margin-bottom:0;padding-top:4px;padding-bottom:4px}
 .qd small.ya{color:var(--warn-ink);font-weight:600}
 @media(max-width:1023px){
+.sheet:has(#qdMeses){min-height:92vh}
 .ojo-n .o{width:34px;height:34px;margin:-9px 0 -2px}
 .ojo-n .o .ojo-c{top:-1px;right:-17px;min-width:18px;height:18px;line-height:18px;padding:0 4px;border-radius:5px;font-size:11.5px}
 }
@@ -1473,16 +1474,17 @@ function guardarFormaPago(k,quitar){
     x.pagos[k]=d;}
   S.ajustes.datosPago=textoPagos(x);if(ajE)ajE.datosPago=S.ajustes.datosPago;guardar();refrescar();abrirDatosPago(dp.n,dp.aj);toast(quitar?k+' ya no sale en los cobros':'✓ '+k+' guardado');
 }
-function listoPago(){if(dp.aj&&ajE)pintarAjustes();else if(dp.n)recordar(dp.n,true);else cerrar();}
+function listoPago(){if(dp.aj&&ajE)pintarAjustes();else if(dp.n)recordar(...(recordar.u&&recordar.u[0]===dp.n?recordar.u:[dp.n,true]));else cerrar();}
 // El mensaje se ve completo antes de mandarlo
 function altoMsg(){const t=$('waTxt');if(!t)return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,Math.max(170,innerHeight*.48))+'px';}
 function recordar(n,todoElAnio,delOjo){
+  recordar.u=[n,todoElAnio,delOjo]; // para volver al mismo cobro después de poner los datos de pago
   const a=buscar(n);if(!a)return;
-  const meses=[];if(todoElAnio||mesSel===TODO){for(let m=M0;m<=MES_HOY;m++)meses.push(m);}else meses.push(mesSel);
+  const meses=[];if(delOjo!==undefined&&delOjo!==TODO)meses.push(delOjo);else if(todoElAnio||mesSel===TODO){for(let m=M0;m<=MES_HOY;m++)meses.push(m);}else meses.push(mesSel);
   const r=mensajeCobro(a,meses);
   if(!r){toast(n+' no tiene pagos pendientes');return;}
   const nombres=r.grupo.length>1?'la familia '+esc(a.familia)+' ('+r.grupo.length+' alumnos)':esc(a.nombre);
-  abrirMensaje('Cobrar por WhatsApp','Recordatorio para '+nombres+' · total '+money(r.total)+(faltaPago()?`. <button class="linkbtn" data-act="datos-pago" data-n="${esc(n)}">Falta decir dónde te pagan</button>`:''),r.msg+pieLink(a),telDe(r.grupo),`<button class="btn sec" data-act="rep-ver" data-n="${esc(n)}">${ic('link','s')}Link de la familia</button>${delOjo?'<button class="btn lk" data-act="quien-debe">Volver a quién debe</button>':''}`);
+  abrirMensaje('Cobrar por WhatsApp','Recordatorio para '+nombres+' · total '+money(r.total)+(faltaPago()?`. <button class="linkbtn" data-act="datos-pago" data-n="${esc(n)}">Falta decir dónde te pagan</button>`:''),r.msg+pieLink(a),telDe(r.grupo),`<button class="btn sec" data-act="rep-ver" data-n="${esc(n)}">${ic('link','s')}Link de la familia</button>${delOjo!==undefined?`<button class="btn lk" data-act="quien-debe" data-m="${delOjo}">Volver a quién debe</button>`:''}`);
 }
 function enviarEstado(n){const a=buscar(n);if(!a)return;const g=grupoDe(a);
   abrirMensaje('Estado de cuenta','Todo '+ANIO+(g.length>1?' de la familia '+esc(a.familia):' de '+esc(a.nombre))+', en un solo mensaje',textoEstado(a)+pieLink(a),telDe(g));}
@@ -1658,12 +1660,25 @@ function pintarOjo(){const n=deudores().length;if(pintarOjo.n===n)return;pintarO
   const t='Quién debe: '+(n?n+(n===1?' alumno':' alumnos'):'nadie');
   $('ojo').innerHTML='<span class="o">'+ojoBoton(n)+'</span>Quién debe';
   $('ojo').setAttribute('aria-label',t);}
-function quienDebe(){
-  const l=deudores(),tot=r2(l.reduce((t,x)=>t+x.debe,0)),mando=new Set(pendientes().flatMap(r=>r.alumnos||[]));
-  abrir(`<div class="qd-hero"><h2 id="sheetTitle">Quién debe</h2>${l.length?`<div class="hv-big num">${cents(money(tot))}</div><p>${l.length===1?'Lo debe 1 alumno':'Entre '+l.length+' alumnos'}, contando los meses atrasados</p>`:'<p>Hoy, nadie.</p>'}</div>`+
-    (l.length?`<div class="card qd">${l.map(({a,meses,debe})=>{const dn=` data-n="${esc(a.nombre)}"`,ms=meses.length>3?meses.length+' meses, desde '+MESL[meses[0]].toLowerCase():meses.map(m=>MESL[m]).join(', ').replace(/, ([^,]*)$/,(x,u)=>' y '+u.toLowerCase());
-      return `<div class="falta-f" data-act="cobrar"${dn} data-ms="${meses.join(',')}">${avatar(a.nombre)}<span class="tx" role="button" tabindex="0" aria-label="Registrar pago de ${esc(a.nombre)}, debe ${money(debe)}"><b>${esc(a.nombre)}</b>${mando.has(a.nombre)?'<small class="ya">Mandó un pago, por confirmar</small>':`<small>${ms}</small>`}</span><span class="mt num">${money(debe)}</span><button class="cobrar"${dn} data-act="wa-ojo" aria-label="Cobrarle a ${esc(a.nombre)} por WhatsApp">${ic('wa','s')}<span class="pc">Cobrar</span></button></div>`;}).join('')}</div>`
-    :vacio('🎉','¡Nadie debe nada!','Todos los alumnos están al día.')));
+// Se elige el mes: abre en el actual, y al lado están los otros que alguien debe y «Todos»
+let qdMes=TODO;
+function quienDebe(mes,keep){
+  const todos=deudores(),mando=new Set(pendientes().flatMap(r=>r.alumnos||[])),ms=[];
+  for(let m=MES_HOY;m>=M0;m--)if(m===MES_HOY||todos.some(x=>x.meses.indexOf(m)>=0))ms.push(m);
+  qdMes=ms.indexOf(mes)>=0?mes:mes===TODO?TODO:MES_HOY;
+  const cada=m=>m===TODO?todos:todos.filter(x=>x.meses.indexOf(m)>=0).map(x=>({a:x.a,meses:[m],debe:estado(x.a,m).debe})).sort((x,y)=>y.debe-x.debe||x.a.nombre.localeCompare(y.a.nombre));
+  const l=cada(qdMes),tot=r2(l.reduce((t,x)=>t+x.debe,0)),mn=qdMes===TODO?'':MESL[qdMes].toLowerCase();
+  const sub=({a,meses})=>{if(mando.has(a.nombre))return '<small class="ya">Mandó un pago, por confirmar</small>';
+    const s=estado(a,meses[0]);let t;
+    if(qdMes!==TODO)t=s.e==='par'?'Pagó '+money(s.pag)+' de '+money(s.tar):pistaDeuda(a,s,qdMes);
+    else if(meses.length>3)t=meses.length+' meses, desde '+MESL[meses[0]].toLowerCase();
+    else{t=listaY(meses.map(m=>MESL[m].toLowerCase()));t=t[0].toUpperCase()+t.slice(1);}
+    return `<small>${t}</small>`;};
+  abrir(`<div class="qd-hero"><h2 id="sheetTitle">Quién debe</h2>${l.length?`<div class="hv-big num">${cents(money(tot))}</div><p>${l.length===1?'Lo debe 1 alumno':'Entre '+l.length+' alumnos'}${mn?' en '+mn:', contando los meses atrasados'}</p>`:`<p>${todos.length?'En '+mn:'Hoy'}, nadie.</p>`}${todos.length?`<div class="tabs-u" id="qdMeses" role="group" aria-label="Mes">${[TODO].concat(ms).map(m=>`<button class="${m===qdMes?'on':''}" data-act="qd-mes" data-m="${m}" aria-pressed="${m===qdMes}">${m===TODO?'Todos':MESL[m]} <small class="num">${cada(m).length}</small></button>`).join('')}</div>`:''}</div>`+
+    (l.length?`<div class="card qd">${l.map(x=>{const {a,meses,debe}=x,dn=` data-n="${esc(a.nombre)}"`;
+      return `<div class="falta-f" data-act="cobrar"${dn} data-ms="${meses.join(',')}">${avatar(a.nombre)}<span class="tx" role="button" tabindex="0" aria-label="Registrar pago de ${esc(a.nombre)}, debe ${money(debe)}"><b>${esc(a.nombre)}</b>${sub(x)}</span><span class="mt num">${money(debe)}</span><button class="cobrar"${dn} data-m="${qdMes}" data-act="wa-ojo" aria-label="Cobrarle a ${esc(a.nombre)} por WhatsApp">${ic('wa','s')}<span class="pc">Cobrar</span></button></div>`;}).join('')}</div>`
+    :todos.length?vacio('🎉','¡Nadie debe '+mn+'!','Lo que falta es de otros meses: míralo arriba.'):vacio('🎉','¡Nadie debe nada!','Todos los alumnos están al día.')),keep);
+  const c=$('qdMeses'),on=c&&c.querySelector('.on');if(on){c.scrollLeft=on.offsetLeft-c.offsetLeft-60;if(keep)on.focus({preventScroll:true});}
 }
 
 // ---------- Cobros ----------
@@ -3545,8 +3560,9 @@ document.addEventListener('click',e=>{
     case 'dp-quitar':guardarFormaPago(v,true);break;
     case 'dp-volver':abrirDatosPago(dp.n,dp.aj);break;
     case 'dp-listo':listoPago();break;
-    case 'quien-debe':quienDebe();break;
-    case 'wa-ojo':recordar(n,true,true);break;
+    case 'quien-debe':quienDebe(m===undefined?MES_HOY:m);break;
+    case 'qd-mes':quienDebe(m,true);break;
+    case 'wa-ojo':recordar(n,true,m);break;
     case 'novino':reg=nuevoReg();noVino(n,m);ir('cob');break;
     case 'no-debe':if(tab==='reg'&&reg.al&&!sheet.classList.contains('on')){reg=nuevoReg();noDebeMas(n,m);ir('cob');}else{noDebeMas(n,m);if(sheet.classList.contains('on'))verAlumno(n,true);}break;
     case 'elegir':elegirAlumno(n);break;
