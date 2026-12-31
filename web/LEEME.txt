@@ -1,0 +1,2 @@
+Página de presentación de Pilas (https://usapilas.com). La carpeta se publica tal cual, sin construir nada.
+Mientras Gabriele no diga lo contrario, no sale en Google: meta robots en index.html y X-Robots-Tag en _headers.
