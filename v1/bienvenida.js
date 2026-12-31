@@ -183,7 +183,7 @@ const PIEL={
  musica:`<ellipse cx="-28" cy="59" rx="13" ry="10" fill="${N}"/><ellipse cx="22" cy="53" rx="13" ry="10" fill="${N}"/><path d="M-19 58V26L31 20V52" stroke="${N}" stroke-width="8" style="stroke-linecap:butt;stroke-linejoin:miter"/><path d="M-19 30L31 24" stroke="${N}" stroke-width="13" style="stroke-linecap:butt"/>`,
  artes:`<rect x="-130" y="32" width="260" height="28" fill="${N}"/><path d="M-6 46L-30 100M-2 46L22 100" stroke="${N}" stroke-width="20" style="stroke-linecap:butt"/><rect x="-22" y="26" width="36" height="40" rx="5" fill="${N}" stroke="${M}" stroke-width="5"/>`,
  gimnasia:linM('M-64 22C-50 2 -26 24 -30 48S-52 60 -46 42S-6 16 -2 46S-24 62 -18 42S22 16 26 46S4 62 10 42S40 18 60 34',8),
- tareas:linM('M-58 24H58M-52 44H52M-40 64H6',9),
+ tareas:linM('M-74 -40H74M-85 -8H85M-82 24H82M-66 54H66',7),
  condominio:[-34,-2,30].flatMap(x=>[30,60].map(y=>`<rect x="${x-11}" y="${y-11}" width="22" height="22" fill="${x==-2&&y==30?M:N}"/>`)).join(''),
  voley:`<g style="animation:none" clip-path="url(#iris)">${linN('M-4 -34Q-8 40 50 90M-100 -6Q-40 -8 -2 22M-90 40Q-40 22 12 48M20 -20Q44 14 100 20',7)}</g>`,
  arte:[196,158,120,82,44].map((a,i)=>`<circle cx="${(60*Math.cos(a*Math.PI/180)).toFixed(1)}" cy="${(60*Math.sin(a*Math.PI/180)).toFixed(1)}" r="13" fill="${i%2?M:N}"/>`).join(''),
