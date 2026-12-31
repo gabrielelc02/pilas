@@ -1231,7 +1231,7 @@ PRUEBAS.quienDebe = async () => {
     revisar(esp[0] > 0 && +await t.page.locator('#ojo .ojo-c').innerText() === esp[0], 'el ojo dice cuántos deben', esp);
     await toca(t, '#ojo');
     revisar(await t.page.evaluate(() => document.querySelector('#qdMeses .on').dataset.m === String(MES_HOY)), 'abre en el mes actual');
-    await toca(t, '#qdMeses [data-m="99"]');
+    await toca(t, '#qdBtn'); await toca(t, '#qdMeses [data-m="99"]');
     const v = await t.page.evaluate(() => [document.querySelectorAll('.qd .falta-f').length, document.querySelector('.qd-hero .hv-big').textContent.replace(/,00$/, '')]);
     revisar(v[0] === esp[0] && v[1] === esp[1].replace(/,00$/, ''), 'la lista trae a todos y el total cuadra', [v, esp]);
     await toca(t, '.qd [data-act="wa-ojo"]');
@@ -1239,8 +1239,8 @@ PRUEBAS.quienDebe = async () => {
     await toca(t, '.sheet [data-act="quien-debe"]');
     revisar(await t.page.locator('.qd-hero').isVisible(), 'y se vuelve a la lista');
     // Cada mes: cantidad, total y mensaje solo de ese mes
-    for (const m of await t.page.locator('#qdMeses button').evaluateAll(b => b.map(x => +x.dataset.m).filter(x => x !== 99))) {
-      await toca(t, '#qdMeses [data-m="' + m + '"]');
+    for (const m of await t.page.locator('#qdPanel button').evaluateAll(b => b.map(x => +x.dataset.m).filter(x => x !== 99))) {
+      await toca(t, '#qdBtn'); await toca(t, '#qdMeses [data-m="' + m + '"]');
       const w = await t.page.evaluate(m => { const l = D.alumnos.filter(a => a.activo && estado(a, m).debe > 0), h = document.querySelector('.qd-hero .hv-big'); return [document.querySelectorAll('.qd .falta-f').length, l.length, h ? h.textContent.replace(/,00$/, '') : '$0', money(r2(l.reduce((s, a) => s + estado(a, m).debe, 0))).replace(/,00$/, '')]; }, m);
       revisar(w[0] === w[1] && w[2] === w[3], 'al elegir un mes salen solo los que deben ese mes', [m, w]);
       if (!w[0]) continue;
