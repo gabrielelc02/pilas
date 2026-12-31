@@ -39,6 +39,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #parp{clip-path:ellipse(var(--an,75%) var(--ab,75%) at 50% 50%);transition:clip-path .45s var(--salta)}
 #parp.cierra{clip-path:ellipse(60% 2.5% at 50% 50%);transition:clip-path .09s}
 #pup{transition:transform .28s var(--sale)}
+/* los párpados: solo salen para dudar, y el ojo sigue redondo */
+#par1,#par2{transition:transform .5s var(--sale)}
+.duda #par1{transform:rotate(-6deg) translateY(100px)}.duda #par2{transform:rotate(-3deg) translateY(-42px)}
 #piel g{animation:rueda .65s var(--sale)}
 @keyframes rueda{from{transform:rotate(-200deg);opacity:0}}
 #piel path,#piel line{fill:none;stroke-linecap:round}
@@ -153,7 +156,7 @@ const HTML=`<main id="app">
 <div id="barra" hidden><button id="atras" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 4l-8 8 8 8"/></svg></button><div id="av" role="img" aria-label="Avance"></div><button id="salta">Saltar</button></div>
 <div id="esc"></div>
 <div id="pie"></div>
-<div id="ojo" class="ya" aria-hidden="true"><div id="parp"><svg viewBox="-130 -130 260 260"><clipPath id="iris"><circle r="86"/></clipPath><circle r="130" fill="#F5F3EE"/><circle r="86" fill="#FFD23F"/><g id="piel"></g><g id="pup"><circle r="42" fill="#0F1B3D" stroke="#FFD23F" stroke-width="8" paint-order="stroke"/></g></svg></div></div>
+<div id="ojo" class="ya" aria-hidden="true"><div id="parp"><svg viewBox="-130 -130 260 260"><clipPath id="bola"><circle r="131"/></clipPath><clipPath id="iris"><circle r="86"/></clipPath><circle r="130" fill="#F5F3EE"/><circle r="86" fill="#FFD23F"/><g id="piel"></g><g id="pup"><circle r="42" fill="#0F1B3D" stroke="#FFD23F" stroke-width="8" paint-order="stroke"/></g><g clip-path="url(#bola)"><path id="par1" d="M-150 -330H150V-130H-150Z" fill="#3E4D80"/><path id="par2" d="M-150 130H150V330H-150Z" fill="#3E4D80"/></g></svg></div></div>
 </main>`;
 let host=null;
 const cerrar=()=>{if(host)host.remove();host=null};
@@ -261,7 +264,7 @@ function pintar(){const p=R.paso,[h,b]=V[p]();const e=$('esc');e.innerHTML=h;$('
  e.className=(p==='ini'?'ini ':'')+'q-'+p+(['ini','fin','listo'].includes(p)?'':' dos');
  barra();
  vestir(p==='que'?R.que||'otra':'otra');
- abrir(75);/^(que|nom|don|pas|can|pag)$/.test(p)?mira(...(p==='que'?[2,-34]:innerWidth<900?p==='pas'?[-26,24]:[-24,24]:[32,p==='pas'?0:14])):natural();
+ abrir(75);ojo.classList.toggle('duda',p==='pas');/^(que|nom|don|pas|can|pag)$/.test(p)?mira(...(p==='que'?[2,-34]:innerWidth<900?p==='pas'?[-36,14]:[-24,24]:[32,p==='pas'?0:14])):natural();
  MONTA[p]&&MONTA[p]();const s=$('sig');if(s)s.onclick=p==='fin'?termina:sigue;const x=$('salir');if(x)x.onclick=()=>{olvida();op.salir()};
  $('salta').style.visibility=p==='nom'&&!condo()?'hidden':'';recuerda()}
 function ir(p,atras){if(ocupado)return;ocupado=true;const e=$('esc');e.classList.add('sal');
@@ -295,7 +298,7 @@ cua(){const g=$('gente'),is=[...g.children];
  tecla(g,d=>pon(R.cua+d));raiz.querySelectorAll('.aj button').forEach(b=>b.onclick=()=>pon(R.cua+ +b.dataset.d))},
 don(){varias(raiz.querySelector('.objs'),R.don,(k,on)=>$('dice').textContent=on?DON.find(d=>d[0]===k)[2]:R.don.length?'':'Toca todo lo que uses.')},
 pas(){const z=$('fz'),bs=[...raiz.querySelectorAll('#tres button')];let x0=null,dx=0;
- const di=v=>{if(ocupado)return;R.pas[FK[R.f]]=v;bs.forEach((b,i)=>b.classList.toggle('on',i===v));guino();z.style.transform=`translateX(${(v-1)*70}px)`;z.style.opacity=.35;setTimeout(sigue,quieto?0:300)};
+ const di=v=>{if(ocupado)return;R.pas[FK[R.f]]=v;bs.forEach((b,i)=>b.classList.toggle('on',i===v));ojo.classList.toggle('duda',v<2);z.style.transform=`translateX(${(v-1)*70}px)`;z.style.opacity=.35;setTimeout(sigue,quieto?0:300)};
  bs.forEach(b=>b.onclick=()=>di(+b.dataset.v));
  const mov=v=>bs.forEach((b,i)=>b.classList.toggle('on',v===i));
  z.onpointerdown=e=>{x0=e.clientX;dx=0;z.style.transition='none';try{z.setPointerCapture(e.pointerId)}catch(x){}};
